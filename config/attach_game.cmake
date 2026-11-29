@@ -1,5 +1,11 @@
 # Included after PS2Recomp's first project() call. Keep upstream as CMake root,
 # since its dependency modules use CMAKE_SOURCE_DIR-relative paths.
+
+# Declarada aqui no topo (alem da declaracao original mais abaixo) porque o
+# alvo do Setup (orochi_setup, logo abaixo) le OROCHI_PCSX2_GS para saber se
+# oferece o renderizador PCSX2; sem isto, numa configuracao nova a variavel
+# ainda nao existia quando o Setup era definido e ele saia sem o PCSX2.
+option(OROCHI_PCSX2_GS "Build PCSX2's GS (Direct3D 11 hardware renderer)" ON)
 function(warriors_attach_generated_code)
     if(NOT TARGET ps2EntryRunner)
         return()
@@ -195,7 +201,12 @@ cmake_language(DEFER CALL warriors_attach_generated_code)
 # PCSX2's GS as an alternative renderer (relatorios/pcsx2-gs-integracao.md).
 # Deferred: this file runs inside PS2Recomp's project(), where the bundled
 # libraries' own project() calls are not allowed.
-option(OROCHI_PCSX2_GS "Build PCSX2's GS (Direct3D 11 hardware renderer)" OFF)
+# Linha original desativada: o padrao OFF deixava builds novos sem o PCSX2
+# (o renderizador recomendado do Setup). Agora o padrao e ON; tools/workflow.py
+# tambem passa -DOROCHI_PCSX2_GS=ON. Para um build sem PCSX2, use
+# -DOROCHI_PCSX2_GS=OFF de proposito.
+# option(OROCHI_PCSX2_GS "Build PCSX2's GS (Direct3D 11 hardware renderer)" OFF)
+option(OROCHI_PCSX2_GS "Build PCSX2's GS (Direct3D 11 hardware renderer)" ON)
 function(warriors_attach_pcsx2_gs)
     if(OROCHI_PCSX2_GS)
         get_filename_component(WARRIORS_ROOT "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/.." ABSOLUTE)

@@ -30,3 +30,7 @@ Warriors Orochi/data/iop-staging/
 Warriors Orochi/data/mc0/
 Warriors Orochi/data/mc1/
 Warriors Orochi/data/mc0-backup/
+
+# Shaders e recursos do PCSX2 copiados pelo "make install" para a pasta do
+# jogo (saida do build, como os .exe e .dll): nao vao para o repositorio.
+Warriors Orochi/pcsx2-resources/

@@ -1057,6 +1057,10 @@ namespace
             case Row::AutoSave:
                 return s.autoSave ? "Ligado" : "Desligado";
             case Row::Renderer:
+                // Linha travada (build sem PCSX2): o motivo aparece no proprio valor,
+                // porque o foco (e o texto de ajuda) nao para em linha travada.
+                if (!kHasPcsx2)
+                    return "Próprio do port (PCSX2 não compilado)";
                 return s.pcsx2 ? "PCSX2 (recomendado)" : "Próprio do port";
             case Row::Scale:
                 if (!s.pcsx2)
@@ -1140,6 +1144,11 @@ namespace
                 return "Ao fim de cada batalha o jogo salva sozinho, sem perguntar. O save anterior fica "
                        "guardado na pasta mc0-backup. Durante a batalha, salve pelo menu de pausa.";
             case Row::Renderer:
+                // Sem o PCSX2 neste build, a linha fica travada: explica o porque.
+                if (!kHasPcsx2)
+                    return "Este programa foi compilado sem o renderizador do PCSX2, por isso só o próprio do port "
+                           "está disponível. Para ter o PCSX2 (resolução maior e 16:9), compile de novo com "
+                           "\"make install\".";
                 return "PCSX2: o GS do PCSX2 em Direct3D 11, com resolução maior e 16:9. "
                        "Próprio: o renderizador original do port, em 640x448.";
             case Row::Scale:
@@ -1388,7 +1397,22 @@ namespace
                     break;
                 ++index;
             }
-            return {k * 60, k * (kRowsTop + index * kRowPitch), k * 840, k * 42};
+            // Linha original desativada: com espacamento fixo (kRowPitch = 46), a
+            // aba Graficos (9 linhas) passava do painel (kPanelBottom = 556) e a
+            // ultima linha cobria o texto de ajuda.
+            // return {k * 60, k * (kRowsTop + index * kRowPitch), k * 840, k * 42};
+            const float pitch = rowPitchForCurrentTab();
+            return {k * 60, k * (kRowsTop + index * pitch), k * 840, k * (pitch - 4)};
+        }
+        // Espacamento vertical das linhas da aba atual: o normal (46) ou menor,
+        // para todas caberem entre kRowsTop e o fim do painel.
+        // Ex.: 6 linhas -> 46 (cabem); 9 linhas -> (556 - 186 - 4) / 9 = 40,6.
+        float rowPitchForCurrentTab() const
+        {
+            int rows = 0;
+            for (Row other : visible())
+                rows += isButton(other) ? 0 : 1;
+            return rows == 0 ? kRowPitch : std::min(kRowPitch, (kPanelBottom - kRowsTop - 4) / static_cast<float>(rows));
         }
         Rectangle valueRect(Row row) const
         {
@@ -1578,7 +1602,10 @@ namespace
                 if (focused)
                     DrawRectangleRounded(r, 0.2f, 6, focus);
                 const Color color = on ? ink : dim;
-                text(m_fonts.text, label(row), r.x + k * 16, r.y + k * 7, k * 26, color);
+                // Linha original desativada: o nome ficava preso 7 px abaixo do topo;
+                // com linhas mais baixas (rowPitchForCurrentTab) ele e centralizado.
+                // text(m_fonts.text, label(row), r.x + k * 16, r.y + k * 7, k * 26, color);
+                text(m_fonts.text, label(row), r.x + k * 16, r.y + (r.height - k * 26) / 2, k * 26, color);
                 const Rectangle v = valueRect(row);
                 const std::string shown = value(row);
                 const float room = v.width - k * 48, wide = MeasureTextEx(m_fonts.text, shown.c_str(), k * 24, 0.0f).x;

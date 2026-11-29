@@ -90,8 +90,34 @@ def head(repo):
     return output(['git', '-C', repo, 'rev-parse', 'HEAD'])
 
 
+def pcsx2_included_in_repository():
+    """True quando thirdparty/pcsx2 veio dentro do repositorio do port (pasta
+    com os arquivos do PCSX2 ja corrigidos, mas sem um .git proprio). E o caso
+    de quem clona o GitHub do port: nao ha o que baixar nem o que aplicar.
+    Ex.: thirdparty/pcsx2/pcsx2/GS/GS.cpp existe e thirdparty/pcsx2/.git nao."""
+    return (PCSX2 / 'pcsx2/GS/GS.cpp').exists() and not (PCSX2 / '.git').exists()
+
+
+def pcsx2_patch_present_in_files(patch):
+    """Sem .git nao da para usar "git apply --check -R": confere pelo conteudo.
+    Para cada arquivo do patch, a primeira linha ADICIONADA (comecando com "+")
+    tem que existir no arquivo. Ex.: 0002 adiciona "bool g_orochi_sprite_edge_inset"
+    a GSRendererHW.cpp."""
+    target, wanted = None, {}
+    for line in patch.read_text(encoding='utf8').splitlines():
+        if line.startswith('+++ b/'):
+            target = line[6:]
+        elif target and target not in wanted and line.startswith('+') and line[1:].strip():
+            wanted[target] = line[1:].strip()
+    return bool(wanted) and all((PCSX2 / name).exists() and text in (PCSX2 / name).read_text(encoding='utf8', errors='replace')
+                                for name, text in wanted.items())
+
+
 def pcsx2_patches_applied():
     patches = sorted((PORT / 'patches/pcsx2').glob('*.patch'))
+    # PCSX2 dentro do repositorio (sem .git): confere pelo conteudo dos arquivos.
+    if pcsx2_included_in_repository():
+        return all(pcsx2_patch_present_in_files(p) for p in patches), len(patches)
     return all(subprocess.run(['git', '-C', str(PCSX2), 'apply', '--check', '-R', str(p)], capture_output=True).returncode == 0
                for p in patches), len(patches)
 
@@ -134,8 +160,16 @@ def checks():
     ps2 = head(VENDOR) if (VENDOR / '.git').exists() else ''
     rows.append(('PS2Recomp', ps2 == PS2RECOMP[1], ps2[:12] + (' (pinned)' if ps2 == PS2RECOMP[1] else ' (other commit)') if ps2 else 'missing: make deps', True))
     pc = head(PCSX2) if (PCSX2 / '.git').exists() else ''
-    rows.append(('PCSX2', pc == PCSX2_PIN[1], pc[:12] + (' (pinned)' if pc == PCSX2_PIN[1] else ' (other commit)') if pc else 'missing: make deps', True))
-    if pc:
+    # Linha original desativada: so aceitava um clone git do PCSX2. Agora o PCSX2
+    # que vem dentro do repositorio do port (sem .git) tambem conta.
+    # rows.append(('PCSX2', pc == PCSX2_PIN[1], pc[:12] + (' (pinned)' if pc == PCSX2_PIN[1] else ' (other commit)') if pc else 'missing: make deps', True))
+    if pcsx2_included_in_repository():
+        rows.append(('PCSX2', True, 'included in this repository', True))
+    else:
+        rows.append(('PCSX2', pc == PCSX2_PIN[1], pc[:12] + (' (pinned)' if pc == PCSX2_PIN[1] else ' (other commit)') if pc else 'missing: make deps', True))
+    # Linha original desativada: a checagem dos patches tambem vale sem .git.
+    # if pc:
+    if pc or pcsx2_included_in_repository():
         ok, count = pcsx2_patches_applied()
         rows.append(('PCSX2 port patches', ok, f'{count} applied' if ok else 'not applied: make deps', True))
     rows.append(('Game ISO', ISO.exists(), f'{ISO.name} next to this folder' if ISO.exists() else f'put "{ISO.name}" next to this folder', True))
@@ -143,6 +177,10 @@ def checks():
     configured = (BUILD / 'ps2xRuntime/ps2EntryRunner.vcxproj').exists()
     rows.append(('Game build configured', configured, 'yes' if configured else 'not yet: make install configures it', False))
     rows.append(('Player folder', (PLAYER / PROGRAMS[0]).exists(), 'yes' if (PLAYER / PROGRAMS[0]).exists() else 'not yet: make install', False))
+    # O renderizador PCSX2 entra no programa? (pcsx2-resources so existe com ele)
+    has_pcsx2 = (PLAYER / 'pcsx2-resources').exists()
+    rows.append(('PCSX2 renderer in the game', has_pcsx2,
+                 'yes' if has_pcsx2 else 'not yet: make install (it reconfigures with the PCSX2 renderer)', False))
     return rows
 
 
@@ -188,13 +226,31 @@ def deps():
         winget_install('Microsoft.VisualStudio.2022.BuildTools', '--override',
                        '--quiet --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended')
     clone(VENDOR, *PS2RECOMP)
-    clone(PCSX2, *PCSX2_PIN)
-    for patch in sorted((PORT / 'patches/pcsx2').glob('*.patch')):
+    # Linhas originais desativadas (o clone e o laco de patches agora so rodam
+    # quando o PCSX2 nao veio dentro do repositorio):
+    # clone(PCSX2, *PCSX2_PIN)
+    # for patch in sorted((PORT / 'patches/pcsx2').glob('*.patch')):
+    # PCSX2 dentro do repositorio (sem .git): ja vem com os patches; clonar por
+    # cima de uma pasta existente falharia ("already exists and is not empty").
+    if pcsx2_included_in_repository():
+        ok, count = pcsx2_patches_applied()
+        say(f'PCSX2 is included in this repository ({count} port patches {"present" if ok else "NOT all present"})')
+    else:
+        clone(PCSX2, *PCSX2_PIN)
+    for patch in sorted((PORT / 'patches/pcsx2').glob('*.patch')) if not pcsx2_included_in_repository() else []:
         applied = subprocess.run(['git', '-C', str(PCSX2), 'apply', '--check', '-R', str(patch)], capture_output=True).returncode == 0
         if not applied:
             run(['git', '-C', PCSX2, 'apply', patch])
     say('dependencies ready. FFmpeg, raylib and the other libraries are downloaded by the build itself, '
         'which also applies the PS2Recomp patches.')
+
+
+def pcsx2_renderer_disabled_in_cache():
+    """True se build-tools/CMakeCache.txt tem o PCSX2 desligado.
+    Ex.: a linha "OROCHI_PCSX2_GS:BOOL=OFF" -> True; "...=ON" ou cache
+    ausente -> False."""
+    cache = BUILD / 'CMakeCache.txt'
+    return cache.exists() and 'OROCHI_PCSX2_GS:BOOL=OFF' in cache.read_text(encoding='utf8', errors='replace')
 
 
 def build():
@@ -203,7 +259,12 @@ def build():
         sys.exit('[make] no generated game code yet: run "make generate" first (needs the ISO next to this folder)')
     # "make generate" leaves a tools-only configuration (no game project); the
     # game build needs the native one, configured once.
-    if not (BUILD / 'ps2xRuntime/ps2EntryRunner.vcxproj').exists():
+    # Linha original desativada: alem de configurar quando falta o projeto do
+    # jogo, agora tambem reconfigura quando o cache foi criado sem o PCSX2
+    # (OROCHI_PCSX2_GS:BOOL=OFF, padrao antigo): sem isso o build continuaria
+    # sem o renderizador PCSX2 e o Setup travado em "Proprio do port".
+    # if not (BUILD / 'ps2xRuntime/ps2EntryRunner.vcxproj').exists():
+    if not (BUILD / 'ps2xRuntime/ps2EntryRunner.vcxproj').exists() or pcsx2_renderer_disabled_in_cache():
         run([sys.executable, PORT / 'tools/workflow.py', 'configure-native'], cwd=PORT)
     run([cmake_path() or 'cmake', '--build', BUILD, '--config', 'Release', '--target', 'ps2EntryRunner', 'orochi_setup', '--parallel'])
     for name in PROGRAMS:

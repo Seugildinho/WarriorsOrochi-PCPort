@@ -50,6 +50,12 @@ def configure(native=False):
           f'-DPS2X_BUILD_RUNTIME={"ON" if native else "OFF"}']
     if native:
         args += [f'-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES={(PORT/"config/attach_game.cmake").as_posix()}',
+                 # Liga o renderizador do PCSX2 (Direct3D 11, upscale, 16:9), o padrao
+                 # do Setup. Antes ninguem passava esta opcao e ela ficava OFF numa
+                 # configuracao nova: o jogo e o Setup saiam sem o PCSX2 (o Setup
+                 # travava em "Proprio do port", 640x448, 4:3). Precisa de
+                 # thirdparty/pcsx2 (baixado pelo "make deps").
+                 '-DOROCHI_PCSX2_GS=ON',
                  '-DPS2X_ENABLE_DEBUG_UI=OFF','-DPS2X_ENABLE_FFMPEG=ON',
                  # Function entry/exit tracing flushes a file for every call.
                  # Keep ordinary error/runtime logs, disable this expensive trace.
