@@ -87,11 +87,26 @@ void applyOrochiSettings(const OrochiSettings &settings)
     // OROCHI_MOUSE_BUTTONS=0 desliga os botoes do mouse no jogo.
     setDefault("OROCHI_KEYBOARD_MAP", orochiKeyboardMapToText(settings.keyboardMap));
     setDefault("OROCHI_MOUSE_BUTTONS", settings.mouseButtons ? "1" : "0");
-    setDefault("OROCHI_PCSX2_FIXES", std::string("deinterlace=") + (settings.deinterlace ? "0" : "1") +
+    // Linha original desativada: "Desligado" era deinterlace=1 (Off). O jogo
+    // desenha os campos impares meia linha abaixo (truque de TV entrelacada);
+    // com Off isso fazia o fundo dos menus pular 2 px a cada quadro. Agora
+    // "Desligado" usa deinterlace=4 (Bob TFF do PCSX2), que mostra cada campo
+    // na altura certa: medido 0 px de tremor no acampamento e na batalha, com
+    // a mesma nitidez. Bob BFF (5) piora (5 px). "Automatico" continua 0.
+    // setDefault("OROCHI_PCSX2_FIXES", std::string("deinterlace=") + (settings.deinterlace ? "0" : "1") +
+    setDefault("OROCHI_PCSX2_FIXES", std::string("deinterlace=") + (settings.deinterlace ? "0" : "4") +
                                          ",fxaa=" + (settings.fxaa ? "1" : "0") +
                                          (settings.seamFix ? ",edge=1,hpo=5" : ",edge=0"));
     if (!std::getenv("OROCHI_WIDESCREEN"))
         OrochiGamePatches::widescreen = settings.wide();
+    // Correcao de meio pixel dos campos (game_patches.json, fixedFieldOffset):
+    // com o PCSX2 ela fica DESLIGADA, porque o Bob TFF (acima) ja compensa o
+    // meio pixel em todas as telas (menus inclusive, que a correcao nao
+    // alcancava); ligada junto com o Bob, a batalha voltaria a tremer.
+    // Os renderizadores proprios nao fazem Bob: para eles ela continua ligada.
+    // OROCHI_FIELD_OFFSET definida a mao continua mandando (1 = original).
+    if (!std::getenv("OROCHI_FIELD_OFFSET"))
+        OrochiGamePatches::fixedFieldOffset = !settings.pcsx2;
     // The whole window has to fit, title bar and taskbar included: Windows
     // would cut a taller one short and it would stop being 16:9.
     // Tamanho da janela: o tamanho escolhido no Setup e reduzido (mantendo a
