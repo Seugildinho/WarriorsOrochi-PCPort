@@ -277,6 +277,31 @@ namespace
     //   4. Abre o GS (GSopen). Avisa Start() se deu certo (s_ready/s_open).
     //   5. Laco infinito: pega TODOS os comandos da fila de uma vez (batch) e
     //      executa um por um, ate receber Stop.
+    // seedShaderCacheWhenEmpty: OTIMIZACAO DAS TRAVADAS NA PRIMEIRA VEZ.
+    // O PCSX2 compila cada shader (HLSL -> bytecode) na primeira vez que um
+    // efeito aparece; cada compilacao trava o jogo de 100 a 330 ms. O resultado
+    // fica em data\shader-cache (d3d_shaders_sm50.idx/.bin) e e o mesmo em
+    // qualquer PC com este PCSX2 (a chave e o hash do codigo do shader e das
+    // opcoes, nao a placa de video).
+    // O "make install" coloca um cache ja cheio em <pasta do jogo>\shader-cache-seed
+    // (extraido de assets\shader-cache-seed.zip). Se data\shader-cache ainda nao
+    // tem indice, os dois arquivos sao copiados para la antes de abrir o GS.
+    // Um cache existente NUNCA e sobrescrito.
+    // Medido (Battle of Hasedo, 8x): cache vazio = 3 travadas de 130-330 ms na
+    // primeira batalha; com o cache pronto = nenhuma.
+    void seedShaderCacheWhenEmpty(const std::filesystem::path &cache, const std::filesystem::path &seed)
+    {
+        std::error_code error;
+        const char *const files[] = {"d3d_shaders_sm50.idx", "d3d_shaders_sm50.bin"};
+        if (std::filesystem::exists(cache / files[0], error) || !std::filesystem::exists(seed / files[0], error) ||
+            !std::filesystem::exists(seed / files[1], error))
+            return;
+        for (const char *name : files)
+            std::filesystem::copy_file(seed / name, cache / name, std::filesystem::copy_options::skip_existing, error);
+        std::fprintf(stderr, "[Orochi:shader-cache] seeded from %s%s\n", seed.string().c_str(),
+                     error ? " (copy failed; shaders will compile on first use)" : "");
+    }
+
     void run(std::string resources, unsigned upscale, bool widescreen)
     {
         // PCSX2's log (device and shader errors) on stderr.
@@ -291,6 +316,10 @@ namespace
         std::filesystem::create_directories(cache, error);
         if (!error)
             EmuFolders::Cache = cache.string();
+        // Cache de shaders pronto (ver seedShaderCacheWhenEmpty): primeira
+        // abertura sem as travadas de compilacao de shaders.
+        if (!error)
+            seedShaderCacheWhenEmpty(cache, std::filesystem::path(EmuFolders::Resources).parent_path() / "shader-cache-seed");
         Pcsx2Config::GSOptions options;
         options.Renderer = GSRendererType::DX11;
         options.UpscaleMultiplier = static_cast<float>(upscale);

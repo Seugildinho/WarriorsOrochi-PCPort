@@ -288,6 +288,25 @@ def built_programs():
     return [item for item in RELEASE.iterdir() if item.suffix.lower() in ('.exe', '.dll') and item.name != 'orochi_ipu_check.exe']
 
 
+def install_shader_cache_seed():
+    """Extrai assets/shader-cache-seed.zip (2 MB; 41 MB extraido) para
+    "Warriors Orochi/shader-cache-seed". Na primeira abertura, o jogo copia
+    esses shaders ja compilados para data/shader-cache (src/pcsx2_gs_bridge.cpp,
+    seedShaderCacheWhenEmpty) e nao trava compilando shaders na primeira
+    batalha. Sem o zip, nada acontece (os shaders so compilam na hora)."""
+    seed_zip = PORT / 'assets/shader-cache-seed.zip'
+    if not seed_zip.exists():
+        return
+    target = PLAYER / 'shader-cache-seed'
+    target.mkdir(exist_ok=True)
+    with zipfile.ZipFile(seed_zip) as archive:
+        for name in archive.namelist():
+            if '/' in name or '\\' in name or name.startswith('.'):
+                continue  # so os dois arquivos do cache, nada de caminhos
+            (target / name).write_bytes(archive.read(name))
+    say(f'shader cache seed ready: {target.relative_to(PORT)}')
+
+
 def install(build_first=True):
     if build_first:
         build()
@@ -300,6 +319,7 @@ def install(build_first=True):
     for dll in runtime_dlls():
         shutil.copy2(dll, PLAYER / dll.name); copied += 1
     shutil.copy2(PORT / 'assets/player/LEIA-ME.txt', PLAYER / 'LEIA-ME.txt')
+    install_shader_cache_seed()
     for name in ('LICENSE', 'NOTICES.md'):
         shutil.copy2(PORT / name, PLAYER / name)
     say(f'player folder ready ({copied} programs and libraries): {PLAYER}')

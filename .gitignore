@@ -34,3 +34,7 @@ Warriors Orochi/data/mc0-backup/
 # Shaders e recursos do PCSX2 copiados pelo "make install" para a pasta do
 # jogo (saida do build, como os .exe e .dll): nao vao para o repositorio.
 Warriors Orochi/pcsx2-resources/
+
+# Cache de shaders pronto extraido pelo "make install" de
+# assets/shader-cache-seed.zip (o zip e que fica no repositorio).
+Warriors Orochi/shader-cache-seed/
