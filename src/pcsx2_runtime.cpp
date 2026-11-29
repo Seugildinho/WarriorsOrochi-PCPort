@@ -124,7 +124,13 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
             if (last != Clock::time_point{} && gap >= 100 && reported < 300)
             {
                 ++reported;
-                std::cout << "[Orochi:hitch] vsync=" << tick << " ms=" << gap << std::endl;
+                // Linha original desativada: agora o log tambem diz QUANDO a pausa
+                // terminou ("at", ms do relogio steady_clock = QueryPerformanceCounter,
+                // o mesmo de time.perf_counter() no Python), para cruzar com um
+                // perfilador. Ex.: "[Orochi:hitch] vsync=549 ms=330 at=81234567.8".
+                // std::cout << "[Orochi:hitch] vsync=" << tick << " ms=" << gap << std::endl;
+                std::cout << "[Orochi:hitch] vsync=" << tick << " ms=" << gap << " at="
+                          << std::chrono::duration<double, std::milli>(now.time_since_epoch()).count() << std::endl;
             }
             last = now;
         }

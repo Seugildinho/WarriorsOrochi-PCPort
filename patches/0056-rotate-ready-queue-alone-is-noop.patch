@@ -1,0 +1,29 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index fbeb677..85445a7 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -801,6 +801,24 @@ int EeScheduler::rotateReadyQueue(int priority, bool interruptSafe)
+     }
+ 
+     GuestThread *self = currentThread();
++    // [Warriors Orochi port, patch 0056] ROTACAO SEM NINGUEM PARA RODAR = NADA.
++    // Se a thread atual e a UNICA pronta na sua prioridade, girar a fila a
++    // devolve para ela mesma: no PS2 isso nao troca de thread. Aqui, pedir a
++    // troca (m_rescheduleRequested) faz transferIfRequested lancar uma excecao
++    // C++ (EeDispatcherTransfer) e desenrolar toda a pilha do codigo
++    // recompilado so para escolher a mesma thread de novo.
++    // O Warriors Orochi chama RotateThreadReadyQueue em laco (FUN_00114418)
++    // enquanto espera um carregamento na troca entre video e menu; cada volta
++    // custava uma excecao e o jogo parava ~330 ms ([Orochi:hitch] vsync=43,
++    // 549 e 857 no log), em qualquer resolucao.
++    // Ex.: prioridade 32 so com a thread atual -> retorna KE_OK sem trocar;
++    //      prioridade 32 com a thread atual e outra pronta -> troca (abaixo).
++    // Um pedido de troca que ja existia (ex.: thread mais prioritaria acordou)
++    // continua valendo, porque m_rescheduleRequested nao e mexido aqui.
++    if (self && self->currentPriority == priority && m_readyQueues[priority].empty())
++    {
++        return KE_OK;
++    }
+     if (self && self->currentPriority == priority)
+     {
+         enqueueReady(*self);
