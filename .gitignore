@@ -26,6 +26,7 @@ __pycache__/
 # Exemplo: depois de jogar, "git status" nao deve listar nada disso.
 # ---------------------------------------------------------------------------
 Warriors Orochi/data/SLUS_216.62
+Warriors Orochi/data/SLES_548.75
 Warriors Orochi/data/iop-staging/
 Warriors Orochi/data/mc0/
 Warriors Orochi/data/mc1/

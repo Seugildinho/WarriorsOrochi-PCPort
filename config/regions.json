@@ -1,0 +1,24 @@
+{
+  "comment": "Game versions this port can be built for. 'active' is the default; OROCHI_REGION overrides it. Each build targets one executable: switching regions regenerates generated/.",
+  "active": "usa",
+  "regions": {
+    "usa": {
+      "serial": "SLUS-21662",
+      "elf": "SLUS_216.62",
+      "iso": "Warriors Orochi (USA).iso",
+      "elf_sha256": "40e68b87a4a000000a1b22b07f71f601073109c77fa3b8840d5286afe2eb75db",
+      "config": "config",
+      "local": "local",
+      "video": "NTSC"
+    },
+    "europe": {
+      "serial": "SLES-54875",
+      "elf": "SLES_548.75",
+      "iso": "Warriors Orochi (Europe)/Warriors Orochi (Europe).iso",
+      "elf_sha256": "",
+      "config": "config/europe",
+      "local": "local/europe",
+      "video": "PAL"
+    }
+  }
+}

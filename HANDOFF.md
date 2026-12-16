@@ -1,4 +1,29 @@
 # Handoff — Warriors Orochi PC port
+
+## Migração para a versão europeia (SLES-54875) — 16/12/2026
+
+Decisão do responsável: o port passa a mirar a ISO europeia (`Warriors Orochi (Europe)/Warriors Orochi (Europe).iso`),
+rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA continua como referência para traduzir endereços.
+
+- **Feito:** `config/regions.json` + `tools/region.py` (região ativa; `OROCHI_REGION=europe` sobrepõe; ainda `usa` por padrão
+  até a Europa compilar). `tools/region_map.py build` prova o mapa de endereços USA→Europa (ELF, ovl_00, ovl_01) a partir
+  dos discos originais e grava `local/eu-staging/address_map.json` (privado). `tools/region_map.py translate <end>` traduz.
+  `tools/region_diff.py` lista as diferenças das funções alteradas (`local/eu-staging/changed_functions.txt`).
+- **Resultado do mapa:** principal 5.734/5.922 funções iguais (fora relocações), 180 com corpo alterado; ovl_00 163/166;
+  ovl_01 75/75. Módulos IOP idênticos. $gp 0x360170→0x361270; overlays 0x819000→0x81a800. 9 funções alteradas ainda sem
+  início europeu provado (0x1e35d0, 0x1e35f0, 0x1e9480, 0x1e94a0, 0x2457c0, 0x245a20, 0x2b84d0, 0x2d64b0, 0x2d64c0).
+- **PAL na Europa:** `sceGsResetGraph` com modo 3 nas três chamadas; alturas 224→256/448→512 e offsets de tela;
+  ~230 contagens de quadros escaladas por 5/6 (1800→1500, 60→50, 30→25); floats 60.0/1/60 → 50.0/1/50; 33 blocos
+  inseridos que convertem contagens lidas dos dados para 50 Hz (x·5/6 via 0x88888889, mínimo 1).
+- **Plano 60 Hz:** variantes das funções afetadas geradas de uma cópia privada do ELF europeu com as instruções PAL
+  trocadas pelos valores USA (e os blocos de conversão desviados); o runtime registra a variante conforme a opção
+  50/60 Hz. O runtime já é NTSC (59,94 Hz); o modo 50 Hz exigirá VBlank PAL em `pcsx2_host.cpp`/patch 0042.
+- **Próximos passos:** (1) gerar `config/europe/` traduzido (ranges, analysis.json, overlays, disc_layout, game_patches)
+  com verificação dos bytes; (2) trocar caminhos fixos de `tools/` por `tools/region.py`; (3) cabeçalho gerado com os
+  endereços usados em `src/` (183 ocorrências) e nomes de símbolos; (4) variantes 60 Hz; (5) build, regressões, boot.
+- Ambiente desta máquina: `git` não está instalado (o clone local está em 214d5dc = origin/main = origin/claude).
+
+## Estado anterior (outubro/novembro de 2026)
 - **Stack:** C++20/x64 (MSVC), CMake, Python 3.12+, PS2Recomp (`eb8688b2fd191129f103a39543002c005b33409c`), FFmpeg 7.1 shared libraries; Windows/D3D11, raylib/OpenGL presentation.
 - **Build silencioso (PowerShell, em `port_pc`):** `python tools/workflow.py configure-native *> $null; & 'C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/CMake/bin/cmake.exe' --build build-tools --config Release --target ps2EntryRunner --parallel 4 *> $null`
 - **Regressões silenciosas:** `python tools/run_regressions.py *> $null` (escreve `relatorios/regressoes.json`; confira `passed`).
