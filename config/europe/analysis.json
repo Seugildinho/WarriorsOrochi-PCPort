@@ -1,0 +1,1770 @@
+{
+ "elf_sha256": "fa7df3743f0ad7dec3a0b14342085540fa240fefa930114f9b2a848c48df97da",
+ "translated_from": {
+  "elf_sha256": "40e68b87a4a000000a1b22b07f71f601073109c77fa3b8840d5286afe2eb75db",
+  "tool": "tools/make_europe_profile.py"
+ },
+ "initializer_table_start": "0x00359020",
+ "initializer_table_end": "0x00359054",
+ "evidence": "First native boot: JALR at 0x001250e4 reads constructor targets from this table; a0=0x00357f20, a1=0x00357f54. [Europe: translated table, every entry checked against SLES_548.75.]",
+ "traced_entry_points": [
+  "0x100c60",
+  "0x2af590"
+ ],
+ "recompile_sdk_functions": [
+  "sceVu0ApplyMatrix",
+  "sceVu0MulMatrix",
+  "sceVu0InnerProduct",
+  "sceVu0Normalize",
+  "sceVu0TransposeMatrix",
+  "sceVu0InversMatrix",
+  "sceVu0DivVector",
+  "sceVu0DivVectorXYZ",
+  "sceVu0InterVector",
+  "sceVu0TransMatrix",
+  "sceVu0CopyMatrix",
+  "sceVu0UnitMatrix",
+  "_sceVu0ecossin",
+  "sceVu0RotMatrixZ",
+  "sceVu0RotMatrixX",
+  "sceVu0RotMatrixY",
+  "sceVu0RotMatrix",
+  "sceVu0ClampVector",
+  "sceVu0CameraMatrix",
+  "sceVu0NormalLightMatrix",
+  "sceVu0LightColorMatrix",
+  "sceVu0ViewScreenMatrix",
+  "sceVu0DropShadowMatrix",
+  "sceVu0RotTransPersN",
+  "sceVu0RotTransPers",
+  "sceVu0InterVectorXYZ",
+  "sceVu0ClipScreen",
+  "sceVu0ClipScreen3",
+  "sceVu0ClipAll",
+  "sceGsResetGraph",
+  "sceGsResetPath",
+  "sceGsSetDefDispEnv",
+  "sceGsPutDispEnv",
+  "sceGszbufaddr",
+  "sceGsSetDefDrawEnv",
+  "sceGsSetDefClear",
+  "sceGsPutDrawEnv",
+  "sceGsSetDefDBuff",
+  "sceGsSwapDBuff",
+  "sceGsSetDefLoadImage",
+  "sceGsExecLoadImage",
+  "sceGsSetDefDrawEnv2",
+  "sceGsSetDefDBuffDc",
+  "sceGsSwapDBuffDc"
+ ],
+ "indirect_tables": [
+  {
+   "start": "0x003388f0",
+   "end": "0x003390d0",
+   "stride": 48,
+   "pointer_offsets": [
+    0,
+    4,
+    8,
+    12,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44
+   ],
+   "allow_null": true,
+   "evidence": "Native object initialization: JALR 0x266914 selected record 31 at s0=0x337dc0 -> 0x27bb80. Original 0x2668fc sets base 0x3377f0, 0x266924 limits 42 records, and 0x26692c advances 48 bytes. All listed fields contain callbacks or null; offset 16 contains numeric flags and is excluded. The following string is ObjAction.c. [Europe: translated; every pointer field checked.]"
+  },
+  {
+   "start": "0x003220e0",
+   "end": "0x00322138",
+   "stride": 8,
+   "evidence": "After exiting the Ueda chapter introduction, JALR 0x1ad1e0 loads callbacks at 0x320fe0+s1*8 with an argument in the next word. Captured s1=9 and t0=0x321028 select 0x236020. Eleven records end at the DistantView.c string. [Europe: translated; every pointer field checked.]"
+  },
+  {
+   "start": "0x00314c40",
+   "end": "0x00314c64",
+   "evidence": "After the DMA fix, JALR at 0x002b871c called 0x002babb0. This contiguous callback table also contains 0x002bab80, 0x002bab30 and 0x002bab40. [Europe: translated; every pointer field checked.]"
+  }
+ ],
+ "jump_tables": [
+  {
+   "start": "0x003398b0",
+   "end": "0x003398d0",
+   "branch": "0x0027194c",
+   "expected_targets": [
+    "0x271958",
+    "0x271958",
+    "0x271958",
+    "0x271958",
+    "0x271970",
+    "0x271970",
+    "0x271988",
+    "0x271988"
+   ],
+   "evidence": "Native Ueda chapter exit: JR s3 at 0x270ddc, t0=0x3387b0, s1=4, target=0x270e00. The verified ELF table contains eight entries inside already decoded function ranges. [Europe: translated; table and JR checked.]"
+  },
+  {
+   "start": "0x0031eb40",
+   "end": "0x0031eb60",
+   "branch": "0x00158aa4",
+   "expected_targets": [
+    "0x158ab0",
+    "0x158ab8",
+    "0x158ac0",
+    "0x158ac8",
+    "0x158ad0",
+    "0x158ad8",
+    "0x158ae0",
+    "0x158af0"
+   ],
+   "evidence": "First battle after the story scene (manual run 2026-10-24): JR a0 at 0x158a64 jumped to 0x158a78 with a2=0x31da40. Original 0x158a48 computes index t2-9, 0x158a4c SLTIU limits it to 8, 0x158a58-0x158a60 load the word from this table. All eight targets lie in the decoded blocks 0x158a70-0x158aac and 0x158ab0-0x158af4. [Europe: translated; table and JR checked.]"
+  }
+ ],
+ "overlay_direct_calls": {
+  "0x1d55c0": [
+   "0x81f0ac"
+  ],
+  "0x2af380": [
+   "0x8260fc",
+   "0x8271b4",
+   "0x827238",
+   "0x828c84",
+   "0x829234",
+   "0x8292b8"
+  ],
+  "0x2a3720": [
+   "0x829efc"
+  ],
+  "0x2ea870": [
+   "0x82a34c",
+   "0x82a3ac",
+   "0x82a654",
+   "0x82a8bc",
+   "0x82aa58",
+   "0x82aab8",
+   "0x82ad60",
+   "0x82aeac",
+   "0x82af0c",
+   "0x82b1b4",
+   "0x82c0e4",
+   "0x82c1d0",
+   "0x82c3cc",
+   "0x82c660",
+   "0x82c74c",
+   "0x82c948",
+   "0x82cbb0",
+   "0x82ce24",
+   "0x82cf10",
+   "0x82d10c"
+  ],
+  "0x2a3710": [
+   "0x82b68c"
+  ],
+  "0x113d50": [
+   "0x82b858"
+  ],
+  "0x113d40": [
+   "0x82b864"
+  ],
+  "0x2af590": [
+   "0x82e4bc",
+   "0x830938",
+   "0x837954",
+   "0x83c188"
+  ],
+  "0x2af500": [
+   "0x83aca8"
+  ]
+ },
+ "verified_return_leaves": [
+  {
+   "start": "0x001f2790",
+   "bytes": "0800e00300000000",
+   "caller": "0x00100630",
+   "evidence": "Idle main-menu transition in local/tests/performance-20261023/final-auto.json reached this exact target. Original ELF words are JR $ra (0x03e00008), NOP (0). Preserve all registers and return to ra; no fabricated success value. [Europe: translated; bytes checked.]"
+  }
+ ],
+ "traced_functions": [
+  {
+   "name": "orochi_traced_295980",
+   "start": "0x295980",
+   "end": "0x295b7c",
+   "sha256": "c0305efc6ce10e271aa25086dac964c982df89cd57c909638478f6727cebb419",
+   "evidence": "Actual JALR 0x221558 with s0=3 after executing 0x294ba0; final-geometry.json. All conditional branches stay in these 508 bytes; final JR ra at 0x294b94 and NOP delay slot end at 0x294b9c; following four bytes are alignment padding. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_295b80",
+   "start": "0x295b80",
+   "end": "0x295d80",
+   "sha256": "d37176efba916467a4db1abadbee107ba7159980ccae019f5448970f8e675bf4",
+   "evidence": "Actual JALR 0x221558 during idle/attract transition after the return-leaf fix. All decoded conditional branch targets stay within these 512 original bytes; the final JR ra at 0x294d98 has a NOP delay slot, ending exactly at the next mapped function 0x294da0. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e30e0",
+   "start": "0x2e30e0",
+   "end": "0x2e3138",
+   "sha256": "86e71e7b8ea4caffd976d05a4966ce84aa01d1e4f2af9711ec5b8aa58b0cf6b8",
+   "evidence": "Actual indirect jump 0x2e3c84 -> 0x2e2020 in local/tests/performance-20261023/final-two-geometry.json; pointer is table word 0x3508c4 (table 0x3508c0 = 0x2e2080, 0x2e2020, 0x2e2000). Prologue addiu sp,-0x30 at 0x2e2020; branch targets 0x2e2044/0x2e2048 stay inside; final JR ra at 0x2e2070 with addiu sp delay slot ends at 0x2e2078; 0x2e2078-0x2e2080 is NOP padding before mapped FUN_002e2080. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e30c0",
+   "start": "0x2e30c0",
+   "end": "0x2e30d8",
+   "sha256": "ac5ecf9e9d89eb7d01a405c7924d74ae6a859b76a65f1c5198a263a03927dd94",
+   "evidence": "Sibling entry of the same proven table (word 0x3508c8, also referenced from 0x336fb4). Leaf: lh 0x50(a0), BGEZL to 0x2e2010, tail J 0x2cb3e0 at 0x2e2010 with lw a0,0(a2) delay slot ending at 0x2e2018; 0x2e2018-0x2e2020 is NOP padding before 0x2e2020. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e25c0",
+   "start": "0x2e25c0",
+   "end": "0x2e2630",
+   "sha256": "5c013ea8353539d2fac8a058a204799237a1a4b27ae24eeb55cc8006f58173c6",
+   "evidence": "Unmapped pointer target from data table word(s) 0x350a5c; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1570; ends exactly at the next start 0x2e1570. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2630",
+   "start": "0x2e2630",
+   "end": "0x2e26a0",
+   "sha256": "688f361e100b65a929cbb0d04366d9f8387f65c89f4021740ce5c44ade0abfe2",
+   "evidence": "Unmapped pointer target from data table word(s) 0x350a58; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e15e0; ends exactly at the next start 0x2e15e0. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e26a0",
+   "start": "0x2e26a0",
+   "end": "0x2e2710",
+   "sha256": "3eae71e97a50360656643cbe7c78df18d5fb0a5aed6a26ac24a10f92d742bd58",
+   "evidence": "Unmapped pointer target from data table word(s) 0x350a54; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1650; ends exactly at the next start 0x2e1650. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2cb0",
+   "start": "0x2e2cb0",
+   "end": "0x2e2cb8",
+   "sha256": "bc0845a436a4212bcc6a6943dc2845ae836fd1ce2fc1357a3a4e9f184eaca738",
+   "evidence": "Unmapped pointer target from data table word(s) 0x350994; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1bf8; 2 zero padding word(s) up to the next start 0x2e1c00. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2cd0",
+   "start": "0x2e2cd0",
+   "end": "0x2e2d40",
+   "sha256": "c596ec5d3cff6d90f8fa6c6c6aa055abf873b0b0d007097dfd1b32fad10790b0",
+   "evidence": "Unmapped pointer target from data table word(s) 0x35094c; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1c80; ends exactly at the next start 0x2e1c80. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2d40",
+   "start": "0x2e2d40",
+   "end": "0x2e2db0",
+   "sha256": "0a2dfd18da2e9449acf725c8de367b6434b9c700f2ad479b82644c2dbd739df6",
+   "evidence": "Unmapped pointer target from data table word(s) 0x350948; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1cf0; ends exactly at the next start 0x2e1cf0. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2db0",
+   "start": "0x2e2db0",
+   "end": "0x2e2e20",
+   "sha256": "d2bebd3528bc00987e0cb7e2d78b438a949a604a12283a0947495299ffc3d1e7",
+   "evidence": "Unmapped pointer target from data table word(s) 0x350944; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1d60; ends exactly at the next start 0x2e1d60. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2e90",
+   "start": "0x2e2e90",
+   "end": "0x2e2ebc",
+   "sha256": "b514b6ed8a28c84bf78bd802a43f7d7f9bd81a69bce2fe8395ab84ea4e1028f0",
+   "evidence": "Unmapped pointer target from data table word(s) 0x35093c; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1dfc; 1 zero padding word(s) up to the next start 0x2e1e00. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2ec0",
+   "start": "0x2e2ec0",
+   "end": "0x2e2f54",
+   "sha256": "55e490e1510503e965eae46b0cad0538b25e1c4589ad5c337e8411c3905c5a04",
+   "evidence": "Unmapped pointer target from data table word(s) 0x350938; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1e94; 3 zero padding word(s) up to the next start 0x2e1ea0. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2f60",
+   "start": "0x2e2f60",
+   "end": "0x2e2fac",
+   "sha256": "f82cc2a664842b6a9fea05e21a97255b682dd000a7c572217011ddeb47e6d4a4",
+   "evidence": "Unmapped pointer target from data table word(s) 0x350934; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1eec; 1 zero padding word(s) up to the next start 0x2e1ef0. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2fc0",
+   "start": "0x2e2fc0",
+   "end": "0x2e2fd8",
+   "sha256": "145f9fc83cabf28ba1b93779b458c5c2da42df5c0902cfe6c0441133d601aee1",
+   "evidence": "Unmapped pointer target from data table word(s) 0x3508d8; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1f18; 2 zero padding word(s) up to the next start 0x2e1f20. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e2fe0",
+   "start": "0x2e2fe0",
+   "end": "0x2e3038",
+   "sha256": "3f0dc0b6035270ecdbec7a619dd62c906bf8adae5682c66d9c4bef5763b0aa4d",
+   "evidence": "Unmapped pointer target from data table word(s) 0x3508d4; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e1f78; 2 zero padding word(s) up to the next start 0x2e1f80. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e5fe0",
+   "start": "0x2e5fe0",
+   "end": "0x2e5ff0",
+   "sha256": "43ed2efa8dd4f627f63d04de1e07c0f234c139f36c90be15c5b11d19e80875f2",
+   "evidence": "Unmapped pointer target from data table word(s) 0x3580bc; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e4f30; ends exactly at the next start 0x2e4f30. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e5ff0",
+   "start": "0x2e5ff0",
+   "end": "0x2e6054",
+   "sha256": "e5b9b89147b5fcce2db7964d6c6e0621b95574b88bca019670d9ab925a02ad27",
+   "evidence": "Unmapped pointer target from data table word(s) 0x3580b8; same handler-table family as 0x2e2020 (local/tests/performance-20261023/after-2e2020.json blocked at 0x2e3b94 -> 0x2e1e00). Linear decode: every conditional branch target stays inside, no JR other than ra, final JR ra/J plus delay slot ends at 0x2e4f94; 3 zero padding word(s) up to the next start 0x2e4fa0. No overlap with mapped ranges. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2c2880",
+   "start": "0x2c2880",
+   "end": "0x2c2910",
+   "sha256": "acbabaab6da866adb32aa49efe4c4446ebedc270f14902c327bce61e2f5ab378",
+   "evidence": "Tail-jump target of the 0x2c8f90 thunk (J 0x2c17c0), reached in the demo battle with the asynchronous VIF1 thread on 2026-10-26. Unmapped gap between FUN_002c1690 (ends 0x2c17b8, two NOPs of padding) and FUN_002c1850. All conditional branches (BC1F/BC1T/BEQL/BEQ) target 0x2c1834 or the final JR ra at 0x2c1848; its NOP delay slot ends exactly at 0x2c1850. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2ca050",
+   "start": "0x2ca050",
+   "end": "0x2ca05c",
+   "sha256": "babf266a22115b291a1c9fc6c447c45ac7322c9cff97943c6eb2328e1f2b27a6",
+   "evidence": "Actual JALR from 0x2d32a0 (missing-target report 2026-10-26, demo battle). Three instructions between FUN_002c8ec0 (ends 0x2c8f90) and FUN_002c8fa0: SB a2,0xb(a1); J 0x2c17c0 with ADDIU a0,a0,4 in the delay slot; the following word is padding. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2953b0",
+   "start": "0x2953b0",
+   "end": "0x2953c4",
+   "sha256": "984b4d353cb95a995808a3c5b26b1370911dee206461c1ac423b76f911bb8a8e",
+   "evidence": "Actual JALR from 0x24a784 (missing-target report 2026-10-26, title/attract sequence during the user's manual test). Five instructions in the gap between FUN_00293ce0 (JR ra at 0x2943c4, delay slot 0x2943c8, NOP padding at 0x2943cc) and FUN_002943f0: LW a0,16(a0); LW v1,-30728(gp); SW v1,0(a0); JR ra with SW a0,-30728(gp) in the delay slot (a list push), followed by NOP padding. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_104580",
+   "start": "0x104580",
+   "end": "0x1045d8",
+   "sha256": "97972e9d452569389838847e44e1146564496424765d59053e718d6c9c81549e",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_113fa8",
+   "start": "0x113fa8",
+   "end": "0x113fb4",
+   "sha256": "b6ce25a0648b9514d230dc296c442bc9e1c88b954e8c1f80bd8996a77e5612d1",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1182e0",
+   "start": "0x1182e0",
+   "end": "0x1182ec",
+   "sha256": "258f55872fa46b55c4ef80751ba27db003095f75b2ab9dfb9b94ab9a8a568fc7",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_124d60",
+   "start": "0x124d60",
+   "end": "0x124d6c",
+   "sha256": "21ce6c284b17238969ff56cbfa6165e0170178c7031074246a369311935e3aea",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_126890",
+   "start": "0x126890",
+   "end": "0x12689c",
+   "sha256": "ba3586158f155cfe4962147db452ecf96666d678828403240fd8ad39be21fe72",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_127dd0",
+   "start": "0x127dd0",
+   "end": "0x127e6c",
+   "sha256": "c1febbc3b5f62d34be781e036d7f0d6e05b01b4a5921f0a905608e99c61c80f8",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_128978",
+   "start": "0x128978",
+   "end": "0x128a28",
+   "sha256": "cb2a58f158d750a4123041e5b7fc534b86a13aa08dabb20c4536eedfe6b7237d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_12a090",
+   "start": "0x12a090",
+   "end": "0x12a0c8",
+   "sha256": "8f08ae9907cc738bd2f13549a0dfa1d5694d3509bbfde55d48ef90f89e0b8806",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_12a0c8",
+   "start": "0x12a0c8",
+   "end": "0x12a0dc",
+   "sha256": "b4efab26d115521552eba5224570127d33736ca3cb4bed9d4776d5b960db25e7",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_12a488",
+   "start": "0x12a488",
+   "end": "0x12a49c",
+   "sha256": "01e15e6c318732f044c68ed0efebb71769678948a9960e6d3956237b650e2441",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_12be50",
+   "start": "0x12be50",
+   "end": "0x12be6c",
+   "sha256": "45a91e2d01cd9b1bf8956df67f7479e2ff50504fd13ca021b003022284adbae8",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_12e710",
+   "start": "0x12e710",
+   "end": "0x12e7e0",
+   "sha256": "2f4ccbd776940d79b2a1342d398b0a87e1aa95b5cd6f9f524b09699714d50bcf",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_12f298",
+   "start": "0x12f298",
+   "end": "0x12f2b4",
+   "sha256": "2fc30f2c1d4ca9ed8a37e5b7e1d9a03b91f9b5744707db4e7636844f2061dbeb",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_12f2b8",
+   "start": "0x12f2b8",
+   "end": "0x12f2d8",
+   "sha256": "854b177d89e9ea96caa955e618e4ceeccfff74d4859e0aae29f4532151e23c7f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1368b0",
+   "start": "0x1368b0",
+   "end": "0x1368c0",
+   "sha256": "8066a9ddf86cbf3b2ffb65f87253b86433f9c42d1488af8b8791378d5aad345d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1368d0",
+   "start": "0x1368d0",
+   "end": "0x1368e0",
+   "sha256": "6b7475a7cdd447533670619a18908c1ccd329c55fd97eb18e33fde7184afb1d9",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1368f0",
+   "start": "0x1368f0",
+   "end": "0x136900",
+   "sha256": "eef8b2985f64d6eae94cc4d5194352616094e5358f5d9392d3ce5a4b71ced6e2",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136900",
+   "start": "0x136900",
+   "end": "0x136910",
+   "sha256": "c9954b4c2ee25878782512ca07bee21492bb788a99853a51ad97739f2d595e3c",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136910",
+   "start": "0x136910",
+   "end": "0x136920",
+   "sha256": "2ad8e1c3f53686162abb35a13f3ce0e407f24faebfa80b2631f3bbbb50ceb491",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136920",
+   "start": "0x136920",
+   "end": "0x136930",
+   "sha256": "8b355c58d27263300c11a2604010845199d322282b9caffcce849a51b5a441bc",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136930",
+   "start": "0x136930",
+   "end": "0x136940",
+   "sha256": "fd130a7978031251186223d8df8df08f516104dae336fe18831a1823fc7aca76",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136940",
+   "start": "0x136940",
+   "end": "0x136950",
+   "sha256": "e615d275e085aef1652de7355bd971d67c3492473c64e566e7580c95e3e68c41",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136960",
+   "start": "0x136960",
+   "end": "0x136970",
+   "sha256": "36e9e5edba060d89c2b88d436fd82be2ede917544c24d5df29f96ca2306021cc",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136970",
+   "start": "0x136970",
+   "end": "0x136980",
+   "sha256": "bffddb5dd80deb092ec1defade678db3f82cb8baa993c1c200dbf2c0ccf7e574",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136a20",
+   "start": "0x136a20",
+   "end": "0x136a30",
+   "sha256": "3c59284c95f244a03b900f24f843463a12d41b1e26c74a7227802c1a05f4cac0",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136a30",
+   "start": "0x136a30",
+   "end": "0x136a40",
+   "sha256": "f0b005ad39fdf49c92aab9c743efcb69e40bae1845bb2e039efb2166fb94aaf5",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136a80",
+   "start": "0x136a80",
+   "end": "0x136a90",
+   "sha256": "92dfe4bcae6129aaa697f14c861b091ff60255a966cb6da1cb12baee1192e6ec",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136a90",
+   "start": "0x136a90",
+   "end": "0x136aa0",
+   "sha256": "da7a1d16c508ddf51d05a4859e673550113a0ac4a1a41c69a3a7335d8cc1a806",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136b00",
+   "start": "0x136b00",
+   "end": "0x136b10",
+   "sha256": "cb36ff3be60c8a5902a9c224e807d2f095f48331076bacf06f6f34e76ab32a2f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136b10",
+   "start": "0x136b10",
+   "end": "0x136b20",
+   "sha256": "4f32a2872b22f8a7302eee6b7749805f31be6b1203d932a276993b2a57bf98e0",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136b20",
+   "start": "0x136b20",
+   "end": "0x136b30",
+   "sha256": "773ff37cc3cfc2236ddefa5578f5dbf6ce5f66aa5e468d0784c5a200b881c216",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136b40",
+   "start": "0x136b40",
+   "end": "0x136b50",
+   "sha256": "5d8b7d1dc85e0c2f2d316779f93f6ccdb5a9e5bc8d01174e0fa929f837e6c4f5",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136b60",
+   "start": "0x136b60",
+   "end": "0x136b70",
+   "sha256": "38cfd818d5fc50413c10e22a619d4bf39c2b37caa61ddad978536c0e3c631b6d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136b70",
+   "start": "0x136b70",
+   "end": "0x136b80",
+   "sha256": "64adfb31977fb29487c92e8a045430198c02fbfbc3324f536083d106014e4246",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136b80",
+   "start": "0x136b80",
+   "end": "0x136b90",
+   "sha256": "4e44f15d1e780571f4532ef3f189fccee59847692472ee45d581e42fefa99b0b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136bb0",
+   "start": "0x136bb0",
+   "end": "0x136bc0",
+   "sha256": "0bfbd15cb2871d5685aa93a4140a9b22fcc1a4691e63d2cb7aa309d1b82d6b40",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136bf0",
+   "start": "0x136bf0",
+   "end": "0x136c00",
+   "sha256": "ea5cbd193010114e86b4d9405038a1a983f99feb837a9c5d863f43751f23bdc5",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136c00",
+   "start": "0x136c00",
+   "end": "0x136c10",
+   "sha256": "88c0a2ff039963b5c7cfa047ff672913fe5768ec87585ae7078f6625b6efc41d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136c30",
+   "start": "0x136c30",
+   "end": "0x136c40",
+   "sha256": "1e35a8f1d57d3a7d4812ac9d98194947bb637a102f018dbe12f94230ada33e9f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136c40",
+   "start": "0x136c40",
+   "end": "0x136c50",
+   "sha256": "744e117d8c5c88115d9dd6f9fc07797a486cfdfaf7bd8bbbe2ac4e9273247d30",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136c50",
+   "start": "0x136c50",
+   "end": "0x136c60",
+   "sha256": "79b1453488a24283eeb888bbd783af4711fb5423bfd3402e09635dd02fce8094",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136c60",
+   "start": "0x136c60",
+   "end": "0x136c70",
+   "sha256": "75831fa24a2ca24b0f9e0726025e3490bcf68e855eef7295503e460245b37ddf",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136c70",
+   "start": "0x136c70",
+   "end": "0x136c80",
+   "sha256": "460fc6dacb45468d935ecbee51f4b5dafa52d2dbf9c707ba64ef70d018b64a22",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136c90",
+   "start": "0x136c90",
+   "end": "0x136ca0",
+   "sha256": "f766e10c2a338c73556f74e508a2af782d03cb0010b2afc7e650efada9e3fdc4",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136d00",
+   "start": "0x136d00",
+   "end": "0x136d10",
+   "sha256": "e5219c493daf7da52e963b11a4e2dc3e058471e1dacbd000a8e5df143d4fd7d7",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136d10",
+   "start": "0x136d10",
+   "end": "0x136d20",
+   "sha256": "ef2da384d211ab502924f0829d97483ea97ae7a1b8f7826c463ebb9d383a3829",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136d30",
+   "start": "0x136d30",
+   "end": "0x136d40",
+   "sha256": "86224202681ebaa04c28726170bd8fad72c049794e96472f1e246d064511911e",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136d60",
+   "start": "0x136d60",
+   "end": "0x136d70",
+   "sha256": "8a22bb35788a3d649df250b1ed17ce33f13af3dabc8ca6cf6b503d6bdb05cd83",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136d70",
+   "start": "0x136d70",
+   "end": "0x136d80",
+   "sha256": "323a5b4f4056e83c33527a906a9c4a75fb5ab0b5d79e088b000eec093952fae3",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136d80",
+   "start": "0x136d80",
+   "end": "0x136d90",
+   "sha256": "87086634a02582129a11ecde51726beee3918fe385abcfe0e3cd35af144fe12f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136d90",
+   "start": "0x136d90",
+   "end": "0x136da0",
+   "sha256": "da079fabde7d53b2eb015f87e50ef0c009c580c3223e707ef75091e643f50152",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136da0",
+   "start": "0x136da0",
+   "end": "0x136db0",
+   "sha256": "1009d138effae8d6d71d156d58cea876908cbf12c827584860b596f466404553",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136db0",
+   "start": "0x136db0",
+   "end": "0x136dc0",
+   "sha256": "7f81d3fc77d60819b3494c45e0e93b537b3f85a16af6f6adcb1dd7238cf56096",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136dc0",
+   "start": "0x136dc0",
+   "end": "0x136dd0",
+   "sha256": "6f9ea10bef7aa52438052a1d26ab7a64d6fd95a4f0eb4190f76b4bdc88bd49d0",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136dd0",
+   "start": "0x136dd0",
+   "end": "0x136de0",
+   "sha256": "a82fe0c1082e69cf49f035355420d87743ebaf8b55604d6ea9ec68a512307f8f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136de0",
+   "start": "0x136de0",
+   "end": "0x136df0",
+   "sha256": "29f0458053cb8b2477b7b3d46f0b3c651dda0d26c8dd5263a69944672ccf4b88",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136df0",
+   "start": "0x136df0",
+   "end": "0x136e00",
+   "sha256": "e7998dbfd39ccf4998b041907f9650c5f23b294ce3eac9bab2d7e5f0de1d3f63",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e00",
+   "start": "0x136e00",
+   "end": "0x136e10",
+   "sha256": "5b9f78f3e73c7ea6c207f1fafa3eb08bd39824a946d5255efe46e7b639ebe3bd",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e10",
+   "start": "0x136e10",
+   "end": "0x136e20",
+   "sha256": "048f07323bfe12b91e27146205c25b493ddbf051c42303fbc46ce9dc59d6a52b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e20",
+   "start": "0x136e20",
+   "end": "0x136e30",
+   "sha256": "9c762169b17054d7cd7118474c194f7a87f6e63490aa1e9d07e5833ca8e4ee6e",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e30",
+   "start": "0x136e30",
+   "end": "0x136e40",
+   "sha256": "3c23830425305d37e4f8b5dcb8ddd3009bda937f35efda3b22dc157e13670adf",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e40",
+   "start": "0x136e40",
+   "end": "0x136e50",
+   "sha256": "56ab875a3a76c3cdc5227c5fe3198a4d79340aaf455a31466bac61ec05128e2b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e50",
+   "start": "0x136e50",
+   "end": "0x136e60",
+   "sha256": "5cffb5c83dc7ac7cf5c0983aec069574a8c40c492e5b8ce7f0544a82699a4574",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e60",
+   "start": "0x136e60",
+   "end": "0x136e70",
+   "sha256": "4176237c1544651365ccb5a8348f7eef58448b872ff26ca48fd009a04fa199a8",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e70",
+   "start": "0x136e70",
+   "end": "0x136e80",
+   "sha256": "8658d6634a8d88f9a6fe29c70e4fd8f163a901d5949ff0f06e99686386b4c501",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e80",
+   "start": "0x136e80",
+   "end": "0x136e90",
+   "sha256": "5e3079a2e45198e352865a18879fa9d283896e3f3cf869d4c2ca03cc64107531",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136e90",
+   "start": "0x136e90",
+   "end": "0x136ea0",
+   "sha256": "9cdf0990a26018c0461662648f6b3e1df5efa74743675446713dd459cca0699f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136ea0",
+   "start": "0x136ea0",
+   "end": "0x136eb0",
+   "sha256": "019a48dda49a51bf5bf29c7719b8617d66c1f21199b37fbd859895a48452cdc4",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136eb0",
+   "start": "0x136eb0",
+   "end": "0x136ec0",
+   "sha256": "a41b04b30cbf378cd4f87f3ab7534fe134c158b2efbc9696ba7b2f89cdf9c3b9",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136ec0",
+   "start": "0x136ec0",
+   "end": "0x136ed0",
+   "sha256": "f4942373aeab070bccafaab925505650a2bb73123770fb6a42d88e8164201d57",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136ed0",
+   "start": "0x136ed0",
+   "end": "0x136ee0",
+   "sha256": "3252d0dbb59bca71f472f8c8448ba2560bae4511301d927e2ba6dfa45e34d0a3",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136ee0",
+   "start": "0x136ee0",
+   "end": "0x136ef0",
+   "sha256": "cc098c6f4e1a84b177eb435c59830559e71f1707a58e4871d12d195a11d172bb",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136ef0",
+   "start": "0x136ef0",
+   "end": "0x136f00",
+   "sha256": "83b70a958b55c3f20f9c0c6f2ffae5b4636f23dc89ed6019316bc3d87b891977",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136f00",
+   "start": "0x136f00",
+   "end": "0x136f10",
+   "sha256": "0c274e66ac8dbee83c8297ad8a63994112040016fa3b74a32dcbef33956a03eb",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136f10",
+   "start": "0x136f10",
+   "end": "0x136f20",
+   "sha256": "1344bfb92e3622b12313439b8bb3068f0473cc2e019652532d5d2eb7a3a09b33",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136f30",
+   "start": "0x136f30",
+   "end": "0x136f40",
+   "sha256": "f6fdf576c7f02f378868455c3cd3be82852e97b4a2c4b95c09b85003c344db07",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136f40",
+   "start": "0x136f40",
+   "end": "0x136f50",
+   "sha256": "640c583d21e8b9e2261f9854667bb2dad2376ff5e3f85611ea52ece4d65d8d0c",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136f60",
+   "start": "0x136f60",
+   "end": "0x136f70",
+   "sha256": "ed3ee6b299358b4a0cbba493b2446bd2b7addc9d5ed1226fc380b50ad50b36a1",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136f80",
+   "start": "0x136f80",
+   "end": "0x136f90",
+   "sha256": "c6ae6c171de5f1cde66407bcf2ed03f9f3b4fdc6b2e03d102b6b525bd50269e5",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136f90",
+   "start": "0x136f90",
+   "end": "0x136fa0",
+   "sha256": "de4f83199278310f6299ae5c0b1494407e426b9b0c49340385248a60cec8648d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136fa0",
+   "start": "0x136fa0",
+   "end": "0x136fb0",
+   "sha256": "081dbba6f76deeb98a34bae4d5f4a9c5b7c8bb0614fba26dc077bd2b04766d21",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136fb0",
+   "start": "0x136fb0",
+   "end": "0x136fc0",
+   "sha256": "c138d3f89d0ccab5167eb9d37d787f228841108d87ab1f8362be0bbc878a15c3",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136fc0",
+   "start": "0x136fc0",
+   "end": "0x136fd0",
+   "sha256": "239633d72d27eb4019da55751bd678703d5beeb2f3a69956cc0b0bb5d0ab82e2",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136fd0",
+   "start": "0x136fd0",
+   "end": "0x136fe0",
+   "sha256": "c3e8d50d512cfdf2507c528a37e918569aafdd239f73de64f270b06544a90d49",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_136ff0",
+   "start": "0x136ff0",
+   "end": "0x137000",
+   "sha256": "51f9fc322861bd91d78d6d833824230b6f497b9445f229c8646e2d9d7506dd2b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_137000",
+   "start": "0x137000",
+   "end": "0x137010",
+   "sha256": "42a25c4fae4b837f5d8ab3a63f4821dc4874a8769dd131bd8390b675b171798f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_137020",
+   "start": "0x137020",
+   "end": "0x137030",
+   "sha256": "01ace03e1efe48bdf1100ed060d468ba2b2623ee9360601bd53789edf49c71ea",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_137030",
+   "start": "0x137030",
+   "end": "0x137040",
+   "sha256": "778c84a15596134eea0b0a47a070a188521e557240431258aca068e722fc5c0b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_137050",
+   "start": "0x137050",
+   "end": "0x137060",
+   "sha256": "8e1cb196dde9ab36c7b1c047bf6ce05a7cea4ba0124f15211461b830553670b0",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1370e0",
+   "start": "0x1370e0",
+   "end": "0x1370f0",
+   "sha256": "0c4fe83e4d25ae54381b31f419eff6b0aaf456fec7c2d8d353627bfba1e9ad62",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1370f0",
+   "start": "0x1370f0",
+   "end": "0x137100",
+   "sha256": "ea246bd401a4215c18470bf23e346359c576076e5068d9051db5e5d86e09f25d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_137390",
+   "start": "0x137390",
+   "end": "0x137398",
+   "sha256": "d042b87232f554e54621d0446a6f2fbbb0a0ccbe8bc1743fda1093a677991dc2",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_137618",
+   "start": "0x137618",
+   "end": "0x13762c",
+   "sha256": "c2e0e796db656cc1588a49ac4becda6c9d66596cba9ba047f6c058b53595b9bd",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_137758",
+   "start": "0x137758",
+   "end": "0x13776c",
+   "sha256": "c86040b5718fb45c6e55ba72dea8f0dbdb6c6e138d87e1230b4340c4104cb904",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_138110",
+   "start": "0x138110",
+   "end": "0x138140",
+   "sha256": "04e35942a46141c0eb45091bf67e704a9d959788274c19895e51487517e1aed4",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_139af0",
+   "start": "0x139af0",
+   "end": "0x139afc",
+   "sha256": "0e521316c6f3eece7fd0447b5652b845b2c70dacec87c7459e18000f3b6b0141",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_139db8",
+   "start": "0x139db8",
+   "end": "0x139dd0",
+   "sha256": "a0bd78653438b7d2d27f40cad74d1546c6fd0d673530b92e9b670e3e42b9374d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_139dd0",
+   "start": "0x139dd0",
+   "end": "0x139de8",
+   "sha256": "e2450bc10484126cb9e45ce1ff894d0ad23765a1a44aa2432bb58948d57a3433",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_13aec0",
+   "start": "0x13aec0",
+   "end": "0x13af90",
+   "sha256": "7a47ac429251403ede0114e45406dc83aba0dde6eac205896f59f6384a1fa8d9",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_13ba40",
+   "start": "0x13ba40",
+   "end": "0x13bae0",
+   "sha256": "d2f054e780c66c3df6fe7ad8d79d56c27d8552d3f9047d754a1fb8ef91deeda4",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_140008",
+   "start": "0x140008",
+   "end": "0x140030",
+   "sha256": "8e45bab6bd286f26ed0c8d017bc0cddfa023bd7dcfce66712f35dd753fe2a64f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1406f8",
+   "start": "0x1406f8",
+   "end": "0x140708",
+   "sha256": "6a9991766bb806b5ba0dde2d9c3a29715617a89ec6bd41b6791477c428c42cbd",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_140708",
+   "start": "0x140708",
+   "end": "0x140718",
+   "sha256": "e7998dbfd39ccf4998b041907f9650c5f23b294ce3eac9bab2d7e5f0de1d3f63",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_140758",
+   "start": "0x140758",
+   "end": "0x140768",
+   "sha256": "c64775078ddbc2fce8ba2659f880957e0e02969d94cb0e2ae6f66169c8cbc054",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_140768",
+   "start": "0x140768",
+   "end": "0x140778",
+   "sha256": "048f07323bfe12b91e27146205c25b493ddbf051c42303fbc46ce9dc59d6a52b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_140778",
+   "start": "0x140778",
+   "end": "0x140788",
+   "sha256": "3cd0b6abd8f59c3c64d577406ac2c01636a0304c6267870b86e83bcd49c31035",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_140788",
+   "start": "0x140788",
+   "end": "0x140798",
+   "sha256": "79d08530a18a4764e269a95d22987cd9024c8f0a2871810819799fcbc0960801",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_140798",
+   "start": "0x140798",
+   "end": "0x1407a8",
+   "sha256": "9c762169b17054d7cd7118474c194f7a87f6e63490aa1e9d07e5833ca8e4ee6e",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1407a8",
+   "start": "0x1407a8",
+   "end": "0x1407b8",
+   "sha256": "3c23830425305d37e4f8b5dcb8ddd3009bda937f35efda3b22dc157e13670adf",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_140e28",
+   "start": "0x140e28",
+   "end": "0x140e34",
+   "sha256": "ec4ecf1839244cd5e3105a74412c85dfc226a43b2684fec73d93fc4504303102",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_141638",
+   "start": "0x141638",
+   "end": "0x141640",
+   "sha256": "6d64edf91449c1b17746c1ef18afa2eb25c70bdf1322ab3df5a2630993b7e2f1",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14189c",
+   "start": "0x14189c",
+   "end": "0x1418ac",
+   "sha256": "3466b78d6c7b974bf13b61c7c5b3f98b1deb09fbdb31fe37bfc38a1f86ce5005",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_142908",
+   "start": "0x142908",
+   "end": "0x14293c",
+   "sha256": "6191bc366688efbff6fa586b2c64921a51f80fcd76f4017a5986d4e7a494d45b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_142d58",
+   "start": "0x142d58",
+   "end": "0x142dd4",
+   "sha256": "f2dc0a6c6b8045866b606b1954b46305953153cd5eb19909356f56c935e2cf5f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_142ed4",
+   "start": "0x142ed4",
+   "end": "0x142ee4",
+   "sha256": "18bc8ee7ff34629d14ee4cde3710d240a66297f0d34a4d43c3debde2a4eec25a",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_149a70",
+   "start": "0x149a70",
+   "end": "0x149a7c",
+   "sha256": "54dd3abb9af58d8e374581969be7a40844ad463d4b33c3868cf967f927f8a0ad",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_149c78",
+   "start": "0x149c78",
+   "end": "0x149c84",
+   "sha256": "3a0f04f17844c4be93dc7e0b956d8633e59a1d21e6fde7d06d742845dfeb2ca3",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14afa8",
+   "start": "0x14afa8",
+   "end": "0x14afe4",
+   "sha256": "d0aefaa7ecedde9b6ba7b10d19ff55db6eb3f6e3beb55be0463dc3d02b070a78",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b078",
+   "start": "0x14b078",
+   "end": "0x14b088",
+   "sha256": "f7299b281d52cc83699372be8f5c69cd5da8a91ee6ef9ce01c70a3f8ce387d97",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b140",
+   "start": "0x14b140",
+   "end": "0x14b160",
+   "sha256": "2382097a3220ef118214da1fbae855947f12ff5ed57699ae9e6f56cc8c27f330",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b1d0",
+   "start": "0x14b1d0",
+   "end": "0x14b1dc",
+   "sha256": "2a828cd2662de15285fb9161535d3914e90c88bd5593953d4f3f7cc3e3a7f767",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b3c0",
+   "start": "0x14b3c0",
+   "end": "0x14b3d8",
+   "sha256": "3850b79a4d592a1e97d8be80f09cedd617264636e4f41802276e7d0923c6816f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b3d8",
+   "start": "0x14b3d8",
+   "end": "0x14b3ec",
+   "sha256": "fdbf16d13449094821e1f99086178b752ca215c342edb13fdb46a840e2d72f1b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b3f0",
+   "start": "0x14b3f0",
+   "end": "0x14b400",
+   "sha256": "e2bd5862c56318bae9d869df491a5f9fde191ff674c4c525d2e99a1bf1dfa8b6",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b400",
+   "start": "0x14b400",
+   "end": "0x14b40c",
+   "sha256": "e433395b2bb4d2ddfdf5d190c45bbd46092aac6783041c9c1e50f25aeee6a006",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b410",
+   "start": "0x14b410",
+   "end": "0x14b41c",
+   "sha256": "ef476095066c4f991734b2a0e1b25790f8c7173f15ce5c1ad276df6dfd2367e7",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b420",
+   "start": "0x14b420",
+   "end": "0x14b42c",
+   "sha256": "f98bba5b9aa2cfc5cc089c938c9854d762576424741c05fe9d9a9fabfcadd298",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b430",
+   "start": "0x14b430",
+   "end": "0x14b43c",
+   "sha256": "f98bba5b9aa2cfc5cc089c938c9854d762576424741c05fe9d9a9fabfcadd298",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b440",
+   "start": "0x14b440",
+   "end": "0x14b450",
+   "sha256": "ac695b7e6b9f1fd80d945808f23922bf76c96dffb70014feb364ed3295a791a4",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b450",
+   "start": "0x14b450",
+   "end": "0x14b468",
+   "sha256": "f5244b9bd9ad83dfc68aa903c9026ad97eee4f633dcc47b211e2d7a0f2d660b6",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14b5e0",
+   "start": "0x14b5e0",
+   "end": "0x14b5f8",
+   "sha256": "f705613d6d7daa0fc28c9d4acab5bebd36336cb1deedf33a9e761dff327f42b6",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14f798",
+   "start": "0x14f798",
+   "end": "0x14f7b8",
+   "sha256": "09c7eabc35c3dbf19af84f8afb1115728a431ab0e63c784006300ff9a02ffd7d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_14fc58",
+   "start": "0x14fc58",
+   "end": "0x14fd14",
+   "sha256": "a837b82d80f06abf2d372e7081eddfb4f4b6df287edb654e61a64465ef1c0717",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_150908",
+   "start": "0x150908",
+   "end": "0x150a48",
+   "sha256": "2de22f2dee9df4db6512197cb8bebf96e3c9ba80a77c63a6ce6d59c11b5539ed",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1513d8",
+   "start": "0x1513d8",
+   "end": "0x1513f8",
+   "sha256": "9292474156e747d6fd40346817ae778581f986093a1af5a77daaae7d9ac93e1b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1513f8",
+   "start": "0x1513f8",
+   "end": "0x151420",
+   "sha256": "d19e0e73c95ccd3e7bd688455a2a41720f66ba123ee734a74ef9ddfaf6580f12",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1514e8",
+   "start": "0x1514e8",
+   "end": "0x1514f8",
+   "sha256": "1cdd47a8dedaa763fc00aff28abae2e7984a971737710c37acac01011d78b902",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1514f8",
+   "start": "0x1514f8",
+   "end": "0x151508",
+   "sha256": "81105a5a22ca697d1ac62670f8dd81c92f5a5192fa31a0359608e501dedd473a",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151508",
+   "start": "0x151508",
+   "end": "0x151518",
+   "sha256": "710e7f48e888b23b199bac28c22b259927b2248453c4e922f987b57fd48cfe17",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151518",
+   "start": "0x151518",
+   "end": "0x151528",
+   "sha256": "11f34e2a51a4af6904ba8bc2f3ba2e88c9effe440bad877ce9d91ae377f01a2f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151810",
+   "start": "0x151810",
+   "end": "0x151834",
+   "sha256": "4a450b6162c32464379119166da0a7f98fbe32224afec374d7591656fe1792db",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151bc8",
+   "start": "0x151bc8",
+   "end": "0x151ca8",
+   "sha256": "c0f179c8c2c9b53f0a09be9b6661929f2f53afd7d48669e675a35a6a2f1c1189",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151ca8",
+   "start": "0x151ca8",
+   "end": "0x151d00",
+   "sha256": "93dde3341bbc0dbec222afd480c82ed70721564f9926150b94989002af59b5ff",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151d00",
+   "start": "0x151d00",
+   "end": "0x151d44",
+   "sha256": "e64353cdaff6261a1c6b9167d845691473c4128c4a6244957ea93a2e3f53de40",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151d68",
+   "start": "0x151d68",
+   "end": "0x151d94",
+   "sha256": "dd70428d45aeb5ddf1b215285ccc220ffbe3bf25edf35ceb91406187bb473f86",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151db0",
+   "start": "0x151db0",
+   "end": "0x151df8",
+   "sha256": "0d316e77a02eb474140ed3e2cdc4eb6d0421fc867fcbc09267a2f282583b8a79",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151df8",
+   "start": "0x151df8",
+   "end": "0x151e58",
+   "sha256": "e6e2bb2cca8e46e906e82fd326e22991041a12ce5ec11e9bb7885aae093fb064",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151e58",
+   "start": "0x151e58",
+   "end": "0x151ee4",
+   "sha256": "790e27bb7d59bbd1d93be05dc0ba59a00ab817e3f118fd3c1367684ee5bbaf8b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_151ee8",
+   "start": "0x151ee8",
+   "end": "0x151f44",
+   "sha256": "5fdffa0c8d70b95e512e1ae4af2c85f0c68e840cdf71a686f229724fe6012d16",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18edf8",
+   "start": "0x18edf8",
+   "end": "0x18ee50",
+   "sha256": "83c28494290e440e97d26b0a7ca60185c9e7f052c51c68cb79825d9c716b302b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18ef68",
+   "start": "0x18ef68",
+   "end": "0x18ef74",
+   "sha256": "1bc2a5fee7d594d053e60b66d8bf1d177110e28452424d1713b8f9b8440c837b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18f0b0",
+   "start": "0x18f0b0",
+   "end": "0x18f0bc",
+   "sha256": "1bc2a5fee7d594d053e60b66d8bf1d177110e28452424d1713b8f9b8440c837b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18f0c0",
+   "start": "0x18f0c0",
+   "end": "0x18f1d8",
+   "sha256": "1f1b92636cfe7cc32365a2ba0f70b974e4132967c074efd056195cbd71e54152",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18f1d8",
+   "start": "0x18f1d8",
+   "end": "0x18f2ec",
+   "sha256": "0a7e174bf48b153b582d771d6bd6025787a3cf0743e473a22ae27e5ffc1fd16c",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18f2f0",
+   "start": "0x18f2f0",
+   "end": "0x18f424",
+   "sha256": "2faa7423277a32c3908f58aad91166e131ca07f100f885c74058fac1b4717595",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18f680",
+   "start": "0x18f680",
+   "end": "0x18f730",
+   "sha256": "1c4ed2b3d03a7141cf760d85e025b287aeb7ae1119f1d73ebddee4c1369fd8dd",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18f8b8",
+   "start": "0x18f8b8",
+   "end": "0x18f90c",
+   "sha256": "1037904a25d083dd2239b9f9d9df5948b39f0970d46c69dca71c913eb9f95014",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_18fccc",
+   "start": "0x18fccc",
+   "end": "0x18fcd8",
+   "sha256": "096f55d32a3d1b08698066ae4e8112f22ffafcec7bde9e9c83af5148fbed9d96",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1d8920",
+   "start": "0x1d8920",
+   "end": "0x1d89cc",
+   "sha256": "8dfebe4e49861e4d250c252c5f73d3c0af8ce06775707b5b61ef01ec0cd13616",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1d90a0",
+   "start": "0x1d90a0",
+   "end": "0x1d9104",
+   "sha256": "61566011b7c774f28aac064c3b24187db1c9f2735e79e7ed22bdd768e0a9844f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1d9400",
+   "start": "0x1d9400",
+   "end": "0x1d9458",
+   "sha256": "9546dc138d5ff05075aa595ea1c8288240da26d32173d40f48c3c131da7c01d8",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1f06f0",
+   "start": "0x1f06f0",
+   "end": "0x1f06f8",
+   "sha256": "6d64edf91449c1b17746c1ef18afa2eb25c70bdf1322ab3df5a2630993b7e2f1",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1f2790",
+   "start": "0x1f2790",
+   "end": "0x1f2798",
+   "sha256": "6d64edf91449c1b17746c1ef18afa2eb25c70bdf1322ab3df5a2630993b7e2f1",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1fa1a0",
+   "start": "0x1fa1a0",
+   "end": "0x1fa1b0",
+   "sha256": "309999d62adca7a0309a4ac73fcaa8dc55090f5fdd5a920af89c5c9e2e7f2947",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1fa1b0",
+   "start": "0x1fa1b0",
+   "end": "0x1fa1c0",
+   "sha256": "ff1fa640c0f335b263507e6306b9318af9baa72070ca029c3f1ff4cf81cb321d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_1fa1c0",
+   "start": "0x1fa1c0",
+   "end": "0x1fa1d0",
+   "sha256": "5d80d95ffe5c835931752f1057f5a37d2f8e267e3cc1f61970df958dbe652aa3",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c1f0",
+   "start": "0x24c1f0",
+   "end": "0x24c204",
+   "sha256": "e6ee51419409dbfe44b11a4f4aa9073647afd4fd15eded4477275d3b09bcb2e7",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c210",
+   "start": "0x24c210",
+   "end": "0x24c224",
+   "sha256": "4fbdf292961e0cf688bc4fea4d46c603a1088aca0a6f25774b1dfa26ed3261e1",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c230",
+   "start": "0x24c230",
+   "end": "0x24c26c",
+   "sha256": "77e7a749bbeee379ba61f2348112396f452a8d0e12a43892855621e8cd11b450",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c270",
+   "start": "0x24c270",
+   "end": "0x24c294",
+   "sha256": "e5545c5f17b568f9e9d6e6e41356489ec401a64501bb5c7d7635b448f7ba84d9",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c310",
+   "start": "0x24c310",
+   "end": "0x24c340",
+   "sha256": "02e3bc022975500cc97409e6308aae8857bb730d8f7257b6264c322c369be578",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c340",
+   "start": "0x24c340",
+   "end": "0x24c354",
+   "sha256": "2768497eaae53bf09738fa7092813ef9f5aa912f827b4e829b26f8f86ee19408",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c5b0",
+   "start": "0x24c5b0",
+   "end": "0x24c5e4",
+   "sha256": "1013ce20f7b0d8f6966821c5163d8c470a519427163631531dbc4962bb034ea6",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c8d0",
+   "start": "0x24c8d0",
+   "end": "0x24c9c4",
+   "sha256": "cbefccd0be484af96b130a0a61750e10f0be0f1f64929ff9a6320858bd448cd5",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24c9d0",
+   "start": "0x24c9d0",
+   "end": "0x24cae8",
+   "sha256": "e050ee395410bfe752c0e3a6dfafef640c4ace620a83b6b453f3c4999e1222f4",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_24caf0",
+   "start": "0x24caf0",
+   "end": "0x24cc28",
+   "sha256": "b8e91322c30cc5b1051c63cf27733d9af79fd19db9f9d5de5727fffbbfca2c27",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2903c0",
+   "start": "0x2903c0",
+   "end": "0x2903d4",
+   "sha256": "5fa394fa6f9b57072980369690d786ead0919315caa3535c29891fa7cf28377d",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2909b0",
+   "start": "0x2909b0",
+   "end": "0x2909bc",
+   "sha256": "7dba7ba6b7ce34ca7b0f9d751c677309014023c711caaf21a32a8b8b36a96794",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2916c0",
+   "start": "0x2916c0",
+   "end": "0x2916d4",
+   "sha256": "f64f4cfabd388c3e7d6feb07534997959a684950b4195826e46ca92fd627f8c7",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2926e0",
+   "start": "0x2926e0",
+   "end": "0x2926f4",
+   "sha256": "1d8f197d3caa3a9852aa62f0ea6002278031ef52659e4999e81e14eda151cd77",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2935e0",
+   "start": "0x2935e0",
+   "end": "0x2935f4",
+   "sha256": "cb22377deaeda284555cf19c1893289ca7b203ca27b324f93364a5dcbb1c7202",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2942a0",
+   "start": "0x2942a0",
+   "end": "0x2942b4",
+   "sha256": "650450604474167b0f99375c548482a0018ca5735f4fac291c2b8c31b6825ed2",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_294a40",
+   "start": "0x294a40",
+   "end": "0x294a90",
+   "sha256": "7c85f7d5400924ef1e24a1d28c5a0d19bdc06b9560859128a1854a299ea290f1",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2bc0c0",
+   "start": "0x2bc0c0",
+   "end": "0x2bc0f4",
+   "sha256": "301620d5f03eeef75ef5eff4b93dd6fbf09fc8f951761b8bfe7f77580a5df815",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2cb970",
+   "start": "0x2cb970",
+   "end": "0x2cba68",
+   "sha256": "ef76afbb1dc481c31a34d958d8eea4fda3df6711667f672c8f5e1a749bcf2768",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2db0a0",
+   "start": "0x2db0a0",
+   "end": "0x2db0f8",
+   "sha256": "f91e18c75707faea695c9bff69aac14bfc3ddef61be52250fb5e16a31feaff11",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2db2a0",
+   "start": "0x2db2a0",
+   "end": "0x2db378",
+   "sha256": "d400f82742f83d094f0ea25861375d5902c346571ec4de512fd1c8b5883afb78",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e8050",
+   "start": "0x2e8050",
+   "end": "0x2e8080",
+   "sha256": "cb9fee572170063318a6e60b23d0441b3b01c2f7fd2f4b773b2f30d89be94744",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e8080",
+   "start": "0x2e8080",
+   "end": "0x2e80e4",
+   "sha256": "e5b9b89147b5fcce2db7964d6c6e0621b95574b88bca019670d9ab925a02ad27",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_2e81c0",
+   "start": "0x2e81c0",
+   "end": "0x2e81f0",
+   "sha256": "cb9fee572170063318a6e60b23d0441b3b01c2f7fd2f4b773b2f30d89be94744",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_306560",
+   "start": "0x306560",
+   "end": "0x306590",
+   "sha256": "bb52e4593fe8663db13b3dd3f78c36bd6a1e2ec551ccf6e4e0dc839f153ca19f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_3065c4",
+   "start": "0x3065c4",
+   "end": "0x3065cc",
+   "sha256": "6d64edf91449c1b17746c1ef18afa2eb25c70bdf1322ab3df5a2630993b7e2f1",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_3065e4",
+   "start": "0x3065e4",
+   "end": "0x30661c",
+   "sha256": "1681e99652e1c8b5f72a099362a540026447c39bc06d6381c2024aeec02e76a6",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_306620",
+   "start": "0x306620",
+   "end": "0x30666c",
+   "sha256": "52eb40416308067144ca9dc71722cd73bdc115609a959c3b4950243d1cff4355",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_306bc0",
+   "start": "0x306bc0",
+   "end": "0x306c6c",
+   "sha256": "55ff31f2a210f15e55b277472c7415d8c7519078adf7ac9b3c4a44e6aea91fb7",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_306c70",
+   "start": "0x306c70",
+   "end": "0x306d1c",
+   "sha256": "655a632c9a462f76c406636f2ee59c89727948a28cd2d8b58a99d5908794cc52",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_306e78",
+   "start": "0x306e78",
+   "end": "0x306e84",
+   "sha256": "7df3fdf7ee71701b38970473930413a60bccc83840f8f4347f362678e38821a0",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_306e88",
+   "start": "0x306e88",
+   "end": "0x306efc",
+   "sha256": "d62615ed8d5376c778958495e821c45ab4e5dac65bd9c6e6129eb0b2cff6d62b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_30734c",
+   "start": "0x30734c",
+   "end": "0x307354",
+   "sha256": "4e13dc63c008e40ee14d518ca3fab41f4f2755add3d7524f78711a838b7fa91b",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_307760",
+   "start": "0x307760",
+   "end": "0x307784",
+   "sha256": "0b6ed386942e6c1abbcdd6239c821ff7d313fd622845946165d7e88a23ffd215",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_traced_307980",
+   "start": "0x307980",
+   "end": "0x3079e8",
+   "sha256": "a4fd8e6d45feaea7aaed9b7a03f04a9c7877aa43a04aeeac73deba28b6ee959f",
+   "evidence": "Gap sweep 2026-10-26 (after missing-target crashes at 0x2943d0 and 0x24bb70, reached through function pointers): code between Ghidra functions; every word decodes as an R5900 instruction, the run ends in JR ra or a J tail jump plus its delay slot, its branches stay inside the run and J/JAL reach known function entries. [Europe: translated; body identical apart from relocations.]"
+  }
+ ],
+ "overlay_traced_functions": [
+  {
+   "name": "orochi_overlay_81a880",
+   "start": "0x81a880",
+   "end": "0x81abe4",
+   "sha256": "ed5c054ba683aaab175824d5c7da86b92fd27e1906d3b7d1169dcf983bd669d4",
+   "evidence": "Manual run 2026-10-27: the game closed with guest-branch:missing-target JAL 0x81d1a0 -> 0x8193f0. ovl_00.bin code before Ghidra's first overlay function (0x8194e0) was never mapped: after the 0x80-byte header (magic MWo3, base 0x819000) come three functions, each opening with ADDIU sp,-N and closing with JR ra plus the stack restore in its delay slot; branches stay inside, every JAL reaches a known function (0x81e350, 0x81e650, 0x81e6d0, 0x81e6e0, 0x2405b0, 0x2baf30, 0x819510). Overlay code calls all three (0x81daf4 -> 0x819080, 0x81d1a0 -> 0x8193f0, 0x81dc88 -> 0x819440). [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_overlay_81abf0",
+   "start": "0x81abf0",
+   "end": "0x81ac40",
+   "sha256": "c56284895b33d3282a4323977dea3d2af16d2d043d9829e489a60ac9f714b5b2",
+   "evidence": "Manual run 2026-10-27: the game closed with guest-branch:missing-target JAL 0x81d1a0 -> 0x8193f0. ovl_00.bin code before Ghidra's first overlay function (0x8194e0) was never mapped: after the 0x80-byte header (magic MWo3, base 0x819000) come three functions, each opening with ADDIU sp,-N and closing with JR ra plus the stack restore in its delay slot; branches stay inside, every JAL reaches a known function (0x81e350, 0x81e650, 0x81e6d0, 0x81e6e0, 0x2405b0, 0x2baf30, 0x819510). Overlay code calls all three (0x81daf4 -> 0x819080, 0x81d1a0 -> 0x8193f0, 0x81dc88 -> 0x819440). [Europe: translated; body identical apart from relocations.]"
+  },
+  {
+   "name": "orochi_overlay_81ac40",
+   "start": "0x81ac40",
+   "end": "0x81acd8",
+   "sha256": "e0ab5608fcc3622a1f526b6f4782cf7212b054a1cbf92c0c90ccd4eb25051469",
+   "evidence": "Manual run 2026-10-27: the game closed with guest-branch:missing-target JAL 0x81d1a0 -> 0x8193f0. ovl_00.bin code before Ghidra's first overlay function (0x8194e0) was never mapped: after the 0x80-byte header (magic MWo3, base 0x819000) come three functions, each opening with ADDIU sp,-N and closing with JR ra plus the stack restore in its delay slot; branches stay inside, every JAL reaches a known function (0x81e350, 0x81e650, 0x81e6d0, 0x81e6e0, 0x2405b0, 0x2baf30, 0x819510). Overlay code calls all three (0x81daf4 -> 0x819080, 0x81d1a0 -> 0x8193f0, 0x81dc88 -> 0x819440). [Europe: translated; body identical apart from relocations.]"
+  }
+ ]
+}

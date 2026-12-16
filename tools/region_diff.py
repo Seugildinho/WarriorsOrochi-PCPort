@@ -122,8 +122,8 @@ def main():
     eu = rm.Image.from_elf(rm.STAGING / 'eu/SLES_548.75')
     if a.module != 'main':
         rec = m.data['modules'][a.module]
-        us = rm.Image.from_overlay(rm.read_overlay(rm.US_ISO, int(rec['us_iso_offset'], 16)))
-        eu = rm.Image.from_overlay(rm.read_overlay(rm.EU_ISO, int(rec['eu_iso_offset'], 16)))
+        us = rm.Image.from_overlay(rm.read_overlay(rm.US_ISO, int(rec['us_iso_offset'], 16), rec['us_bytes']))
+        eu = rm.Image.from_overlay(rm.read_overlay(rm.EU_ISO, int(rec['eu_iso_offset'], 16), rec['eu_bytes']))
     wanted = {int(x, 0) for x in a.functions}
     total = collections.Counter()
     unknown = []

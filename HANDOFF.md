@@ -18,10 +18,22 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Plano 60 Hz:** variantes das funções afetadas geradas de uma cópia privada do ELF europeu com as instruções PAL
   trocadas pelos valores USA (e os blocos de conversão desviados); o runtime registra a variante conforme a opção
   50/60 Hz. O runtime já é NTSC (59,94 Hz); o modo 50 Hz exigirá VBlank PAL em `pcsx2_host.cpp`/patch 0042.
-- **Próximos passos:** (1) gerar `config/europe/` traduzido (ranges, analysis.json, overlays, disc_layout, game_patches)
-  com verificação dos bytes; (2) trocar caminhos fixos de `tools/` por `tools/region.py`; (3) cabeçalho gerado com os
-  endereços usados em `src/` (183 ocorrências) e nomes de símbolos; (4) variantes 60 Hz; (5) build, regressões, boot.
-- Ambiente desta máquina: `git` não está instalado (o clone local está em 214d5dc = origin/main = origin/claude).
+- **`config/europe/` gerado** por `tools/make_europe_profile.py` (precisa do mapa): 5.918 intervalos no principal, 166 no
+  ovl_00, 78 no ovl_01; `analysis.json` completo (tabelas de construtores, indiretas e de saltos, chamadas diretas do
+  overlay e 222 funções rastreadas conferidas byte a byte); overlays, `disc_layout.json` e `game_patches.json`.
+  Zero itens sem prova; ajustes manuais documentados em `MANUAL_RANGES`/`MANUAL_NEW_RANGES`/`MANUAL_PATCHES` e listados
+  em `config/europe/translation_report.json` (inclui a função nova da Europa 0x1e9190 e o fixedFieldOffset PAL 0x7808).
+  Nenhuma lacuna com código fica descoberta além das que a USA também tem (stubs do SDK).
+- **Mapa:** semelhança exige deslocamento de campo igual, salvo base vinda de LUI/$gp ou deslocamento ≥ 0x100
+  (relocação de dados): isso separou setters como 0x245a20/0x245a30 (SH 590/592). Nomes repetidos no mapa USA
+  (RFU091, RFU116_SetSyscall, thunks) são chaveados por nome@início.
+- **Próximos passos:** (1) trocar caminhos fixos de `tools/` por `tools/region.py` (workflow, analyze_overlay,
+  generate_supplemental, apply_game_patches, run_probe, inspect_game); (2) cabeçalho gerado com os endereços usados em
+  `src/` (183 ocorrências) e nomes de símbolos; (3) variantes 60 Hz (inclui o fator PAL 1,2 em 0x1908c0);
+  (4) build, regressões, boot.
+- Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
+  `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`
+  até pedido de envio.
 
 ## Estado anterior (outubro/novembro de 2026)
 - **Stack:** C++20/x64 (MSVC), CMake, Python 3.12+, PS2Recomp (`eb8688b2fd191129f103a39543002c005b33409c`), FFmpeg 7.1 shared libraries; Windows/D3D11, raylib/OpenGL presentation.

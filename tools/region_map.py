@@ -1,4 +1,4 @@
-﻿"""USA (SLUS-21662) -> Europe (SLES-54875) address map, derived from the original discs.
+"""USA (SLUS-21662) -> Europe (SLES-54875) address map, derived from the original discs.
 
 The European executable and its two disc overlays are the same program rebuilt with small
 changes: almost every function exists in both, at a shifted address. This tool proves each
@@ -69,6 +69,7 @@ class Image:
         header = struct.unpack_from('<8I', blob)
         assert header[0] == OVERLAY_MAGIC
         base, size, bss = header[2], header[3], header[5]
+        size = max(size, len(blob) // 4 * 4)
         image = Image(struct.unpack_from('<%dI' % (size // 4), blob), base, base + size + bss)
         image.header = header
         image.raw = blob[:size]
@@ -84,13 +85,15 @@ class Image:
         return self.base <= start and end <= self.end_file
 
 
-def read_overlay(iso, offset):
+def read_overlay(iso, offset, length=None):
+    """Overlay bytes. The loader reads whole sectors: ovl_01 carries code after the size in its
+    header (config/overlay_01.json 'bytes'), so callers may ask for more than the header size."""
     with open(iso, 'rb') as disc:
         disc.seek(offset)
         head = disc.read(32)
         size = struct.unpack_from('<I', head, 12)[0]
         disc.seek(offset)
-        return disc.read(size)
+        return disc.read(max(size, length or 0))
 
 
 def find_overlay(iso, ident, start=0x300000, length=0x200000):
@@ -136,8 +139,60 @@ def word_similar(a, b):
     return False
 
 
+def written_register(w):
+    """Register an instruction writes (None when it writes none or only memory/FPU)."""
+    op = w >> 26
+    if op == 0:
+        funct = w & 0x3F
+        if funct in (8, 0x0C, 0x0D, 0x0F, 0x18, 0x19, 0x1A, 0x1B, 0x11, 0x13):
+            return None  # jr, syscall, break, sync, mult/div, mthi/mtlo
+        return (w >> 11) & 31
+    if op == 3:
+        return 31
+    if op in (0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E, 0x0F, 0x18, 0x19, 0x1A, 0x1B,
+              0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x37, 0x1E):
+        return (w >> 16) & 31
+    return None
+
+
 def similar(xs, ys):
-    return len(xs) == len(ys) and all(word_similar(a, b) for a, b in zip(xs, ys))
+    """Bodies identical apart from relocatable fields. A low immediate may differ only when
+    its base register holds a LUI-built address (or is $gp): struct offsets must match."""
+    if len(xs) != len(ys):
+        return False
+    lui_based = set()
+    for a, b in zip(xs, ys):
+        if a != b:
+            if not word_similar(a, b):
+                return False
+            op = a >> 26
+            if op in LO_OPS or op == 0x0D:
+                rs = (a >> 21) & 31
+                if rs != GP and rs not in lui_based:
+                    # Base set outside this range (Ghidra splits bodies into blocks): accept
+                    # only a data-relocation sized shift; small changes are struct offsets.
+                    delta = (sext(b & 0xFFFF) - sext(a & 0xFFFF)) if op != 0x0D else (b & 0xFFFF) - (a & 0xFFFF)
+                    if abs(delta) < 0x100:
+                        return False
+        op = a >> 26
+        rd = written_register(a)
+        if op == 0x0F:
+            lui_based.add((a >> 16) & 31)
+        elif rd is not None:
+            rs = (a >> 21) & 31
+            rt = (a >> 16) & 31
+            if op in (0x09, 0x0D, 0x19) and rs in lui_based:
+                lui_based.add(rd)
+            elif op == 0 and (a & 0x3F) in (0x20, 0x21, 0x25, 0x2C, 0x2D) and (rs in lui_based or rt in lui_based):
+                lui_based.add(rd)  # address + index
+            else:
+                lui_based.discard(rd)
+    return True
+
+
+def function_key(name, start):
+    """Range names repeat (RFU091, RFU116_SetSyscall, thunks): key functions by name@start."""
+    return '%s@%x' % (name, start)
 
 
 def read_rows(path, image):
@@ -145,7 +200,7 @@ def read_rows(path, image):
     for row in csv.DictReader(Path(path).open(encoding='utf8')):
         s, e = int(row['Start'], 16), int(row['End'], 16)
         if image.contains(s, e):
-            order.append((row['Name'], s, e))
+            order.append((function_key(row['Name'], s), s, e))
     order.sort(key=lambda x: x[1])
     return order
 
@@ -376,12 +431,12 @@ def build(args):
     overlay_records = {}
     for module, (ident, us_offset) in OVERLAYS.items():
         spec = json.loads((PORT / ('config/overlay_%s.json' % module[-2:])).read_text())
-        us_blob = read_overlay(US_ISO, us_offset)
+        us_blob = read_overlay(US_ISO, us_offset, spec['bytes'])
         with open(US_ISO, 'rb') as disc:
             disc.seek(us_offset)
             assert hashlib.sha256(disc.read(spec['bytes'])).hexdigest() == spec['sha256'], module
         eu_offset = find_overlay(EU_ISO, ident)
-        eu_blob = read_overlay(EU_ISO, eu_offset)
+        eu_blob = read_overlay(EU_ISO, eu_offset, spec['bytes'])
         uo, eo = Image.from_overlay(us_blob), Image.from_overlay(eu_blob)
         order = read_rows(PORT / ('config/overlay_%s.ranges.csv' % module[-2:]), uo)
         # Overlay code calls the main ELF: its main-ELF votes must agree with the main map.

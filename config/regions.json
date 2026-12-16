@@ -15,7 +15,7 @@
       "serial": "SLES-54875",
       "elf": "SLES_548.75",
       "iso": "Warriors Orochi (Europe)/Warriors Orochi (Europe).iso",
-      "elf_sha256": "",
+      "elf_sha256": "fa7df3743f0ad7dec3a0b14342085540fa240fefa930114f9b2a848c48df97da",
       "config": "config/europe",
       "local": "local/europe",
       "video": "PAL"

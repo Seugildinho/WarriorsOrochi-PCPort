@@ -1,0 +1,197 @@
+{
+ "main_ranges": 5918,
+ "main_coverage": {
+  "us_gap_bytes": 449300,
+  "eu_gap_bytes": 449180,
+  "largest_eu_gaps": [
+   [
+    "0x307968",
+    "0x352080",
+    304920
+   ],
+   [
+    "0x2ee16c",
+    "0x3064c8",
+    99164
+   ],
+   [
+    "0x295974",
+    "0x295d80",
+    1036
+   ],
+   [
+    "0x18f088",
+    "0x18f428",
+    928
+   ],
+   [
+    "0x3067a0",
+    "0x306b38",
+    920
+   ],
+   [
+    "0x24c8d0",
+    "0x24cc30",
+    864
+   ],
+   [
+    "0x151b14",
+    "0x151d48",
+    564
+   ],
+   [
+    "0x136d60",
+    "0x136f20",
+    448
+   ],
+   [
+    "0x151db0",
+    "0x151f50",
+    416
+   ],
+   [
+    "0x125850",
+    "0x1259c0",
+    368
+   ],
+   [
+    "0x306500",
+    "0x306670",
+    368
+   ],
+   [
+    "0x306bbc",
+    "0x306d20",
+    356
+   ],
+   [
+    "0x2e25b8",
+    "0x2e2710",
+    344
+   ],
+   [
+    "0x2e2cc8",
+    "0x2e2e20",
+    344
+   ],
+   [
+    "0x3071b4",
+    "0x307300",
+    332
+   ]
+  ]
+ },
+ "ovl_00_ranges": 166,
+ "ovl_01_ranges": 78,
+ "manual_ranges": [
+  {
+   "module": "main",
+   "function": "FUN_00123110@123110",
+   "europe": [
+    "0x123120",
+    "0x1232d8"
+   ],
+   "reason": "prologue 0x123120 (frame 144, USA 128) .. JR ra 0x1232d0 (+delay); next function at 0x1232e0"
+  },
+  {
+   "module": "main",
+   "function": "orochi_block_1905c0@1905c0",
+   "europe": [
+    "0x1908c0",
+    "0x190920"
+   ],
+   "reason": "same LBU 22(s1) test, Europe first multiplies by the PAL speed factor 1.2; next block at 0x190920"
+  },
+  {
+   "module": "main",
+   "function": "FUN_001e34a0@1e34a0",
+   "europe": [
+    "0x1e38d0",
+    "0x1e392c"
+   ],
+   "reason": "Europe keeps only the prologue..JR ra 0x1e3924 (+delay); next function at 0x1e3930"
+  },
+  {
+   "module": "main",
+   "function": "orochi_block_1e35d0@1e35d0",
+   "europe": null,
+   "reason": "tail of FUN_001e34a0 removed in Europe (52 words deleted)"
+  },
+  {
+   "module": "main",
+   "function": "orochi_block_1e35f0@1e35f0",
+   "europe": null,
+   "reason": "tail of FUN_001e34a0 removed in Europe"
+  },
+  {
+   "module": "main",
+   "function": "FUN_001e9260@1e9260",
+   "europe": [
+    "0x1e9700",
+    "0x1e9830"
+   ],
+   "reason": "prologue 0x1e9700 .. JR ra 0x1e9828 (+delay); next at 0x1e9830"
+  },
+  {
+   "module": "main",
+   "function": "orochi_block_1e9480@1e9480",
+   "europe": null,
+   "reason": "tail of FUN_001e9260 rewritten in Europe"
+  },
+  {
+   "module": "main",
+   "function": "orochi_block_1e94a0@1e94a0",
+   "europe": null,
+   "reason": "tail of FUN_001e9260 rewritten in Europe"
+  },
+  {
+   "module": "main",
+   "function": "FUN_002457c0@2457c0",
+   "europe": [
+    "0x246200",
+    "0x24620c"
+   ],
+   "reason": "same three words with the PAL constant 600 -> 500"
+  },
+  {
+   "module": "main",
+   "function": "FUN_00245800@245800",
+   "europe": [
+    "0x246240",
+    "0x246468"
+   ],
+   "reason": "prologue 0x246240 .. JR ra 0x246460 (+delay); padding to 0x246470"
+  },
+  {
+   "module": "main",
+   "function": "orochi_block_2b8420@2b8420",
+   "europe": [
+    "0x2b9410",
+    "0x2b95e0"
+   ],
+   "reason": "starts at the JAL proven by callers; Europe rewrote the tail up to JR ra 0x2b95d8 (+delay)"
+  },
+  {
+   "module": "main",
+   "function": "orochi_block_2b84d0@2b84d0",
+   "europe": null,
+   "reason": "USA tail block absent from the rewritten European body"
+  },
+  {
+   "module": "main",
+   "function": "orochi_eu_helper_1e9190",
+   "europe": [
+    "0x1e9190",
+    "0x1e9348"
+   ],
+   "reason": "new in Europe: called by the shrunk FUN_001e34a0 (JAL 0x1e38f8) and FUN_001e9260 (JAL 0x1e9800), replacing their removed USA tail blocks; prologue .. JR ra 0x1e9340 (+delay)"
+  },
+  {
+   "option": "fixedFieldOffset",
+   "usa": "0x00101c6c",
+   "europe": "0x101c6c",
+   "reason": "PAL odd-field XYOFFSET Y 0x7808 (USA 0x7908); patch removes the same +8 half line"
+  }
+ ],
+ "problems": []
+}

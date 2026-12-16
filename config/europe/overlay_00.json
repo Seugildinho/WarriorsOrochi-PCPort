@@ -1,0 +1,11 @@
+{
+  "name": "ovl_00.bin",
+  "iso_offset": 3657728,
+  "base": "0x81a800",
+  "bytes": 142400,
+  "bss_bytes": 5632,
+  "sha256": "f573112a9b15c62d487466b6714d8668298a2d49179145bc3ecda545516906de",
+  "entry_reached": "0x83c020",
+  "fnv1a64": "2a5072c1f7c37c2b",
+  "enabled": true
+}
