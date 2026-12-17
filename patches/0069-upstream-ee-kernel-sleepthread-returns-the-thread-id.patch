@@ -1,0 +1,35 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index d750909..0cc1ac0 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -691,7 +691,8 @@ void EeScheduler::sleepCurrent()
+     if (self->wakeupCount != 0u)
+     {
+         --self->wakeupCount;
+-        setReturnS32(&self->activeContext(), KE_OK);
++        // The EE kernel's SleepThread returns the caller's thread id.
++        setReturnS32(&self->activeContext(), self->id);
+         return;
+     }
+     blockCurrent(EeWaitState{EeWaitReason::Sleep, std::monostate{}});
+@@ -716,7 +717,7 @@ int EeScheduler::wakeupThread(int id, bool interruptSafe)
+     if ((target->status == EeThreadStatus::Waiting || target->status == EeThreadStatus::WaitingSuspended) &&
+         target->wait.reason == EeWaitReason::Sleep)
+     {
+-        makeReady(*target, KE_OK, interruptSafe);
++        makeReady(*target, target->id, interruptSafe);
+     }
+     else
+     {
+diff --git a/ps2xRuntime/src/lib/Kernel/Syscalls/Thread.cpp b/ps2xRuntime/src/lib/Kernel/Syscalls/Thread.cpp
+index 8a286c1..6d4d4d6 100644
+--- a/ps2xRuntime/src/lib/Kernel/Syscalls/Thread.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Syscalls/Thread.cpp
+@@ -390,7 +390,6 @@ namespace ps2_syscalls
+     {
+         EeScheduler &ee = scheduler(rdram, ctx, runtime);
+         ee.sleepCurrent();
+-        setReturnS32(ctx, KE_OK);
+     }
+ 
+     void WakeupThread(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)

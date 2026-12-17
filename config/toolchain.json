@@ -7,5 +7,16 @@
   "ps2recomp_license": "GPL-3.0",
   "source_iso_sha256": "1c7a1ee34b56612593625ad327f38e3b955c850320b13cfaecada326f86df85e",
   "source_elf_sha256": "40e68b87a4a000000a1b22b07f71f601073109c77fa3b8840d5286afe2eb75db",
-  "status": "native x64 prototype; thirteen regression suites and four IOP suites pass; native video input ownership/EOF corrected; opening logos, title, main menu, Story Select, Shu camp, weapon detail and initial empty ability screen verified; fragmented IOP music-buffer allocation still fails after movies; battles/audio output not verified; CPU GS/OpenGL, no Vulkan; local changes only"
+  "status": "native x64 prototype; thirteen regression suites and four IOP suites pass; native video input ownership/EOF corrected; opening logos, title, main menu, Story Select, Shu camp, weapon detail and initial empty ability screen verified; fragmented IOP music-buffer allocation still fails after movies; battles/audio output not verified; CPU GS/OpenGL, no Vulkan; local changes only",
+  "upstream_fixes_as_patches": {
+    "checked_against": "a25c97a4284aab547cbf6f50758238c8cf4ac827",
+    "applied": "patches 0057-0072: #444, #445, #443, #454, #457, #456, #303, #458, #459, #312, #378, #463, #460, #447, #437 (adapted), #384 (remaining files)",
+    "left_out": {
+      "#359": "IOP rework (SPU2/SIO2/heap/module loader) overlapping the port patches 0006-0016, 0041, 0042, 0052",
+      "#313": "already covered by patches 0001 and 0049",
+      "#452": "CPU rasterizer only (fallback renderer)",
+      "#446": "MSVC fallback the port build does not need",
+      "other": "CI, Studio, tests and README only"
+    }
+  }
 }

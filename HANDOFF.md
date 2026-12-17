@@ -54,7 +54,12 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   diferem até 5% (identificadores: 45) e o argumento 50/3 de 0x1ee518; os offsets XYOFFSET do GS continuam. 349
   patches. Boot: cabeçalho igual à USA (`relatorios/europa60-acampamento.png`), ~60 VSyncs/s, regressões ok.
 - **Ainda a revisar:** trecho reescrito em `FUN_00162680` e as 3 funções alteradas do ovl_00 (sem análise PAL).
-- **Próximos passos:** (1) atualizar o PS2Recomp (26 commits de precisão desde eb8688b); (2) opção 50 Hz com VBlank PAL e escolha no Setup; (3) decidir o
+- **PS2Recomp (17/12/2026):** base continua `eb8688b`; 16 correções do oficial (até `a25c97a`) entraram como patches
+  0057-0072 (instruções MOVZ/MOVN, MMI, CVT.S.W, VU1 vf0/EFU/VCALLMSR, memórias do VU, DMA de pacotes, retornos de
+  thread do EE/IOP, timer do IOP, MPG que dá a volta na micro memória, FLG=3). De fora: #359 (reformulação do IOP que
+  colide com os patches de IOP/SPU2/áudio do port), #313 (já coberta por 0001/0049), #452, #446. Lista em
+  `config/toolchain.json`. Europa: código regerado, build, regressões ok, boot ok. USA: não recompilada com eles.
+- **Próximos passos:** (1) opção 50 Hz com VBlank PAL e escolha no Setup; (3) decidir o
   serial informado ao PCSX2; (4) repetir batalha, áudio e saves na Europa.
 - Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
   `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`

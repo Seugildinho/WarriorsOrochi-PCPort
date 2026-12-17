@@ -1,0 +1,13 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 85445a7..d750909 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -1710,6 +1710,8 @@ void EeScheduler::makeDormant(GuestThread &item)
+     removeReady(item);
+     removeFromWaitObject(item);
+     item.status = EeThreadStatus::Dormant;
++    // The EE kernel drops a ChangeThreadPriority when the thread exits or is terminated.
++    item.currentPriority = item.initialPriority;
+     item.wait = {};
+     item.resumeCompletion = {};
+     item.suspendCount = 0;
