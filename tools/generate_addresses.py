@@ -15,7 +15,8 @@ PORT = region.PORT
 def resolve():
     spec = json.loads(region.config('addresses.json').read_text())['addresses']
     if not region.is_usa():
-        return {name: (item['kind'], item['value']) for name, item in spec.items()}
+        return {name: (item['kind'], (item['value'], item['address']) if item['kind'] == 'traced' else item['value'])
+                for name, item in spec.items()}
     analysis = json.loads(region.config('analysis.json').read_text())
     traced = {int(fn['start'], 0): '%s_0x%x' % (fn['name'], int(fn['start'], 0))
               for key in ('traced_functions', 'overlay_traced_functions') for fn in analysis[key]}
@@ -23,9 +24,24 @@ def resolve():
     for name, item in spec.items():
         value = item['usa']
         if item['kind'] == 'traced':
-            value = traced[int(value, 0)]
+            value = (traced[int(value, 0)], value)
         out[name] = (item['kind'], value)
     return out
+
+
+def disc_fingerprint(values):
+    """FNV-1a 64 of the region's ELF without its text range (src/disc_image.cpp checks a disc
+    against it). For the USA this reproduces the value the port has always used."""
+    elf = region.elf().read_bytes()
+    import hashlib
+    assert hashlib.sha256(elf).hexdigest() == region.elf_sha256(), 'unexpected ELF'
+    start = int(values['discTextStart'][1], 0) - 0x100000 + 0x800
+    end = int(values['discTextEnd'][1], 0) - 0x100000 + 0x800
+    h = 0xCBF29CE484222325
+    for at, byte in enumerate(elf):
+        if at < start or at >= end:
+            h = ((h ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return len(elf), h
 
 
 def header(values):
@@ -35,14 +51,27 @@ def header(values):
              '#include <cstdint>',
              '',
              '#define OROCHI_REGION_%s 1' % region.name().upper(),
+             '#define OROCHI_REGION_LABEL "%s"' % ('USA' if region.is_usa() else 'Europa'),
+             '#define OROCHI_DISC_LABEL "%s, %s"' % ('USA' if region.is_usa() else 'Europa', region.serial()),
              'namespace OrochiAddr {',
              'inline constexpr const char *serial = "%s";' % region.serial(),
              'inline constexpr const char *elfName = "%s";' % region.info()['elf'],
              'inline constexpr bool palVideo = %s;' % ('true' if region.info()['video'] == 'PAL' else 'false')]
+    size, fingerprint = disc_fingerprint(values)
+    lines.append('inline constexpr uint32_t elfBytes = %du;' % size)
+    lines.append('inline constexpr uint64_t elfCodeFingerprint = 0x%016xull;' % fingerprint)
+    for index in (0, 1):
+        spec = json.loads(region.config('overlay_%02d.json' % index).read_text())
+        lines.append('inline constexpr uint32_t overlay%02dBytes = %du;' % (index, spec['bytes']))
+        lines.append('inline constexpr uint64_t overlay%02dFingerprint = 0x%sull;' % (index, spec['fnv1a64']))
     symbols = []
     for name, (kind, value) in sorted(values.items()):
-        if kind == 'traced':
-            symbols.append('#define OROCHI_TRACED_%s %s' % (''.join('_' + c if c.isupper() else c.upper() for c in name).lstrip('_'), value))
+        if kind == 'code_list':
+            lines.append('inline constexpr uint32_t %s[] = {%s};' % (name, ','.join(v + 'u' for v in value)))
+        elif kind == 'traced':
+            symbol, address = value
+            lines.append('inline constexpr uint32_t %s = %su;' % (name, address))
+            symbols.append('#define OROCHI_TRACED_%s %s' % (''.join('_' + c if c.isupper() else c.upper() for c in name).lstrip('_'), symbol))
         elif kind == 'gp_offset':
             lines.append('inline constexpr int32_t %s = %s;' % (name, value))
         else:

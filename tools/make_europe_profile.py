@@ -486,7 +486,20 @@ def addresses(p, eu_analysis):
             traced[int(fn['start'], 0)] = '%s_0x%x' % (fn['name'], int(fn['start'], 0))
     out = {}
     for name, item in spec['addresses'].items():
-        kind, us = item['kind'], int(item['usa'], 0)
+        kind = item['kind']
+        if kind == 'code_list':
+            values = []
+            for x in item['usa']:
+                try:
+                    eu = p.tr(int(x, 0))
+                    if not rm.word_similar(p.us.word(int(x, 0)), p.eu.word(eu)):
+                        raise KeyError('instruction differs at %#x' % eu)
+                    values.append(hex(eu))
+                except KeyError as error:
+                    p.problem('address', '%s %s' % (name, x), error)
+            out[name] = dict(kind=kind, value=values, usa=item['usa'])
+            continue
+        us = int(item['usa'], 0)
         try:
             if kind in ('code', 'ovl_00', 'ovl_01'):
                 module = 'main' if kind == 'code' else kind
@@ -507,7 +520,8 @@ def addresses(p, eu_analysis):
                 eu = p.tr(us)
                 if eu not in traced:
                     raise KeyError('no traced function at %#x' % eu)
-                value = traced[eu]
+                out[name] = dict(kind=kind, value=traced[eu], address=hex(eu), usa=item['usa'])
+                continue
             elif kind == 'overlay_base':
                 assert us == int(p.map.data['modules']['ovl_00']['us_base'], 16)
                 value = p.map.data['modules']['ovl_00']['eu_base']

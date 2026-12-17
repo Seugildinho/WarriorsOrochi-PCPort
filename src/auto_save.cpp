@@ -6,17 +6,20 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
+#include <orochi_addresses.h>
 
 namespace {
 // The game's message box. Open takes the text and the kind (1 asks yes or no);
 // the two results are read every frame until they stop being "running".
-constexpr uint32_t dialogOpenPc=0x2ad440u,questionResultPc=0x2ad430u,noticeResultPc=0x2ad3d0u;
+// Addresses of the build's region: generated/orochi_addresses.h (config/addresses.json).
+constexpr uint32_t dialogOpenPc=OrochiAddr::autoSaveDialogOpen,questionResultPc=OrochiAddr::autoSaveQuestion,
+    noticeResultPc=OrochiAddr::autoSaveNotice;
 constexpr int32_t dialogYes=2,noticeClosed=2;
-// Text table read by the original at 0x23ec20.
-constexpr uint32_t messageTable=0x331bc0u;
+// Text table read by the original (USA 0x23ec20).
+constexpr uint32_t messageTable=OrochiAddr::messageTable;
 constexpr uint32_t msgAskSave=0xdc,msgChecking=0,msgCardHasSave=8,msgCardHasNoSave=9,msgSaving=0xe,msgSaved=0x13;
 // The end-of-battle screens live in the overlay; the pause menu is in the ELF.
-constexpr uint32_t overlayBase=0x819000u;
+constexpr uint32_t overlayBase=OrochiAddr::overlayBase;
 // How long "Data saved" stays up, in frames: long enough to be read.
 constexpr int savedNoticeFrames=120;
 

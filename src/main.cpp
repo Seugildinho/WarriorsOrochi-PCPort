@@ -57,6 +57,7 @@ int runMpegAudioRegressionTests();
 #include "pcsx2_runtime.h"
 #endif
 #include "runtime/gs/gs_cpu_backend.h"
+#include <orochi_addresses.h>
 
 // Native EE prototype. Game data stays on the user's original local disc image.
 // Formas de chamar:
@@ -86,7 +87,7 @@ int main(int argc, char **argv)
     if (argc == 2 && std::string(argv[1]) == "--test-gpu") return runGpuRegressionTests();
     if (argc == 2 && std::string(argv[1]) == "--test-gs-thread") return runGsThreadRegressionTests();
     if (argc != 1 && argc != 3) {
-        std::cerr << "Usage: WarriorsOrochi [<SLUS_216.62> <disc.iso>]\n";
+        std::cerr << "Usage: WarriorsOrochi [<" << OrochiAddr::elfName << "> <disc.iso>]\n";
         return 2;
     }
     try {
@@ -103,7 +104,7 @@ int main(int argc, char **argv)
             std::filesystem::current_path(data);
             orochiLogToFile(data / "port.log");
             iso = orochiPathFromUtf8(settings.disc);
-            gameElf = data / "SLUS_216.62";
+            gameElf = data / OrochiAddr::elfName;
             if (iso.empty() || !orochiExtractDiscElf(iso, gameElf, discError)) {
                 std::cerr << "[Orochi] No usable disc configured. " << discError << '\n';
                 return orochiRunProgram(kOrochiSetupProgram) ? 0 : 2;

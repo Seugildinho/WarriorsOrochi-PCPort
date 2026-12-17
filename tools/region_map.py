@@ -278,12 +278,17 @@ def harvest(us, eu, order, matched, gp_us, gp_eu, votes, sources=None):
                 la, lb = a & 0xFFFF, b & 0xFFFF
                 if rs == GP and op != 0x0D and gp_us is not None:
                     vote((gp_us + sext(la)) & 0xFFFFFFFF, (gp_eu + sext(lb)) & 0xFFFFFFFF, name)
-                elif rs in hi_us:
+                elif rs in hi_us and (hi_us[rs] != hi_eu[rs] or la != lb):
+                    # An identical LUI pair proves nothing (it is often a constant such as
+                    # 0x32004e, not an address): only relocated pairs vote.
                     if op == 0x0D:
                         ua, ea = hi_us[rs] | la, hi_eu[rs] | lb
                     else:
                         ua, ea = (hi_us[rs] + sext(la)) & 0xFFFFFFFF, (hi_eu[rs] + sext(lb)) & 0xFFFFFFFF
-                    vote(ua, ea, name)
+                    # Same low half, only the LUI moved by whole 64 KiB: a partial base that
+                    # crossed a 64 KiB boundary (e.g. 0x330000 vs 0x340000), not an object.
+                    if not (la == lb and (ea - ua) % 0x10000 == 0):
+                        vote(ua, ea, name)
                 if op in (0x09, 0x0D, 0x20, 0x21, 0x23, 0x24, 0x25, 0x27, 0x37) and rt != rs:
                     hi_us.pop(rt, None); hi_eu.pop(rt, None)
 

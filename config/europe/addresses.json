@@ -204,11 +204,13 @@
   "geometryA": {
    "kind": "traced",
    "value": "orochi_traced_295b80_0x295b80",
+   "address": "0x295b80",
    "usa": "0x294ba0"
   },
   "geometryB": {
    "kind": "traced",
    "value": "orochi_traced_295980_0x295980",
+   "address": "0x295980",
    "usa": "0x2949a0"
   },
   "ovl01OptionsEntry": {
@@ -301,6 +303,31 @@
    "value": "0x43270c",
    "usa": "0x43160c"
   },
+  "sifSystemHandlersEnd": {
+   "kind": "data",
+   "value": "0x432900",
+   "usa": "0x431800"
+  },
+  "sifCommandData": {
+   "kind": "data",
+   "value": "0x4326d8",
+   "usa": "0x4315d8"
+  },
+  "sifSoftwareRegs": {
+   "kind": "data",
+   "value": "0x432880",
+   "usa": "0x431780"
+  },
+  "sifSendBuffer": {
+   "kind": "data",
+   "value": "0x432600",
+   "usa": "0x431500"
+  },
+  "sifReceiveBuffer": {
+   "kind": "data",
+   "value": "0x432680",
+   "usa": "0x431580"
+  },
   "switchTable": {
    "kind": "data",
    "value": "0x3398b0",
@@ -335,6 +362,75 @@
    "kind": "code",
    "value": "0x117988",
    "usa": "0x117978"
+  },
+  "discTextStart": {
+   "kind": "data",
+   "value": "0x321100",
+   "usa": "0x320000"
+  },
+  "discTextEnd": {
+   "kind": "data",
+   "value": "0x341100",
+   "usa": "0x340000"
+  },
+  "inputConsumers": {
+   "kind": "code_list",
+   "value": [
+    "0x2a74d0",
+    "0x2e9550",
+    "0x2ead10",
+    "0x2eb1e0",
+    "0x2eb7f0",
+    "0x2ec2a0",
+    "0x195e50",
+    "0x1f11b0",
+    "0x1f21f0",
+    "0x2298a0",
+    "0x25b390",
+    "0x29f4e0",
+    "0x2ae020",
+    "0x2bacf0",
+    "0x2bc400",
+    "0x2bcdb0",
+    "0x2bdc30",
+    "0x19bc60",
+    "0x1e35b0",
+    "0x1f54b0",
+    "0x212a40",
+    "0x2a2ef0",
+    "0x2a3a30",
+    "0x2a4670",
+    "0x2a4b10",
+    "0x2b8a80"
+   ],
+   "usa": [
+    "0x2a64f0",
+    "0x2e8490",
+    "0x2e9c50",
+    "0x2ea120",
+    "0x2ea730",
+    "0x2eb1e0",
+    "0x195a60",
+    "0x1f0d80",
+    "0x1f1dc0",
+    "0x229340",
+    "0x25a930",
+    "0x29e500",
+    "0x2ad030",
+    "0x2b9c30",
+    "0x2bb340",
+    "0x2bbcf0",
+    "0x2bcb70",
+    "0x19b820",
+    "0x1e3180",
+    "0x1f5080",
+    "0x2125f0",
+    "0x2a1f10",
+    "0x2a2a50",
+    "0x2a3690",
+    "0x2a3b30",
+    "0x2b7a90"
+   ]
   },
   "traceSetDisplay": {
    "kind": "code",

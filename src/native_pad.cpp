@@ -17,9 +17,10 @@
 #include <cstring>
 #include <iostream>
 #include <memory>
+#include <orochi_addresses.h>
 
 namespace {
-constexpr uint32_t orochiPadReadPc=0x0018eb70u;
+constexpr uint32_t orochiPadReadPc=OrochiAddr::padRead;
 PS2Runtime::RecompiledFunction orochiPadReadOriginal{};
 
 // readOrochiPad: substitui scePadRead (0x18eb70).
@@ -70,7 +71,7 @@ int runPadRegressionTests() {
     ps2_stubs::scePadPortOpen(ram,&context,&runtime);
     if(getRegU32(&context,2)!=1) return 3;
     ps2_stubs::setPadOverrideState(0xfff7u,11,22,33,44);
-    reg(6,0x5000); reg(31,0x104168);
+    reg(6,0x5000); reg(31,OrochiAddr::padCallerReturn);
     std::memset(ram+0x4fff,0xaa,34);
     runtime.lookupFunction(orochiPadReadPc)(ram,&context,&runtime);
     uint8_t baseline[32]; std::memcpy(baseline,ram+0x5000,32);
@@ -84,11 +85,11 @@ int runPadRegressionTests() {
     std::cout << "[Pad regression] successful read returns 32 and preserves packet/guards: "
         << (packet?"PASS":"FAIL") << '\n';
     // Execute the actual recompiled caller's return-value check, without an ISO.
-    context.pc=0x104158; reg(16,0x6000); reg(19,0); reg(29,0x9000);
-    runtime.lookupFunction(0x104138)(ram,&context,&runtime);
-    const bool caller=context.pc==0x104188u;
+    context.pc=OrochiAddr::padCallerResume; reg(16,0x6000); reg(19,0); reg(29,0x9000);
+    runtime.lookupFunction(OrochiAddr::padCaller)(ram,&context,&runtime);
+    const bool caller=context.pc==OrochiAddr::padCallerAccepted;
     std::cout << "[Pad regression] original game caller accepts the packet: " << (caller?"PASS":"FAIL") << '\n';
-    reg(4,1); reg(5,0); reg(6,0x5000); reg(31,0x104168);
+    reg(4,1); reg(5,0); reg(6,0x5000); reg(31,OrochiAddr::padCallerReturn);
     std::memset(ram+0x5000,0xaa,32);
     runtime.lookupFunction(orochiPadReadPc)(ram,&context,&runtime);
     const bool closed=getRegU32(&context,2)==0u &&

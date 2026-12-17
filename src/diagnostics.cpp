@@ -14,6 +14,7 @@
 #include <map>
 #include <stdexcept>
 #include <cstring>
+#include <orochi_addresses.h>
 
 namespace {
 unsigned frames = 0;
@@ -94,8 +95,8 @@ void drawDiagnostics(PS2Runtime &runtime, void *) {
         const auto pad=ps2_stubs::getPadDebugSnapshot();
         for(unsigned port=0;port<2;port++) {
             const auto &state=pad.ports[port][0];
-            // USA controller structures: base loaded by 0x10430c, stride 100.
-            const auto base=0x003fb980u+port*100u;
+            // Controller structures: base loaded by USA 0x10430c, stride 100.
+            const auto base=OrochiAddr::padState+port*100u;
             std::cout << "[Orochi:pad-state] frame=" << frames << " port=" << port
                 << " reads=" << state.readCount << " open=" << state.open << " analog=" << state.analogMode
                 << " override=" << state.lastUsedOverride << " mask=0x" << std::hex << state.lastButtons
@@ -106,7 +107,7 @@ void drawDiagnostics(PS2Runtime &runtime, void *) {
         }
     }
     if (frames % 120) return;
-    const auto menu=runtime.memory().read32(0x003589ccu);
+    const auto menu=runtime.memory().read32(OrochiAddr::menuState);
     if(menu && menu<PS2_RAM_SIZE-0x50) {
         std::cout << "[Orochi:menu-state] frame=" << frames << " data=0x" << std::hex << menu << std::dec
             << " intro=" << runtime.memory().read32(menu) << " introTimer=" << runtime.memory().read32(menu+4)

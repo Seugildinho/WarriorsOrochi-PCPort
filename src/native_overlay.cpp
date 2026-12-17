@@ -22,6 +22,7 @@
 #include <memory>
 #include <vector>
 #include <cstring>
+#include <orochi_addresses.h>
 
 namespace {
 // orochiOverlayLoader: a funcao original do jogo que carrega overlays.
@@ -30,22 +31,22 @@ PS2Runtime::RecompiledFunction orochiOverlayLoader{};
 // the function table; loadedOverlay is the module those entries belong to.
 constexpr int overlayNone=-1;
 int loadedOverlay{overlayNone};
-constexpr uint32_t overlayBase=0x819000;
+constexpr uint32_t overlayBase=OrochiAddr::overlayBase;
 // Every address either module (code, data, bss) can occupy, from the ELF's PT_LOADs.
-constexpr uint32_t overlayEnd=0x83d800;
+constexpr uint32_t overlayEnd=OrochiAddr::overlayEnd;
 // OverlayModule: nome do arquivo no disco, tamanho em bytes e a impressao
 // digital esperada (hash FNV-1a 64 bits dos bytes carregados).
 struct OverlayModule {const char *name;uint32_t bytes;uint64_t fingerprint;};
 // Fingerprints of the exact ISO bytes documented in config/overlay_0N.json.
 constexpr OverlayModule overlayModules[]={
-    {"ovl_00.bin",142400,0x2c2a87266123e930ull},
-    {"ovl_01.bin",48256,0x29be16fadd7352b9ull},
+    {"ovl_00.bin",OrochiAddr::overlay00Bytes,OrochiAddr::overlay00Fingerprint},
+    {"ovl_01.bin",OrochiAddr::overlay01Bytes,OrochiAddr::overlay01Fingerprint},
 };
 constexpr uint32_t overlayModuleCount=sizeof(overlayModules)/sizeof(overlayModules[0]);
 // Overlay 0 is part of the main generation: its entries are what the table holds
 // at startup, kept here so it can be restored after another module replaced it.
 std::vector<OrochiSupplementalEntry> overlay00Entries;
-constexpr uint32_t attractReturnLeaf=0x1f2360;
+constexpr uint32_t attractReturnLeaf=OrochiAddr::attractReturnLeaf;
 
 // returnFromOriginalLeaf: implementacao de uma funcao vazia do jogo
 // (0x1f2360, "JR $ra; NOP"): apenas retorna, sem mudar nenhum registrador.
@@ -95,7 +96,7 @@ bool activateOverlayEntries(PS2Runtime &runtime,uint32_t module) {
 // gp-0x7c44 = 1 quando o carregamento terminou.
 void loadOrochiOverlay(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
     const auto gp=getRegU32(ctx,28);
-    if(ctx->pc==0x151f40u) {
+    if(ctx->pc==OrochiAddr::overlayLoader) {
         const auto requested=getRegU32(ctx,4);
         // Modules share an address range. Reject unsupported code before the
         // original loader can overwrite it or invoke its constructors.
@@ -104,13 +105,13 @@ void loadOrochiOverlay(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
                 << " caller=0x" << std::hex << getRegU32(ctx,31) << std::dec << '\n';
             runtime->requestStop(); return;
         }
-        if(requested!=runtime->memory().read8(gp-0x7f18u)) loadedOverlay=overlayNone;
+        if(requested!=runtime->memory().read8(gp+OrochiAddr::overlayModeOffset)) loadedOverlay=overlayNone;
     }
     orochiOverlayLoader(ram,ctx,runtime);
     // The original loader sets this flag only at its completed return path.
     if(loadedOverlay!=overlayNone || ctx->pc!=getRegU32(ctx,31) || runtime->isStopRequested() ||
-       runtime->memory().read32(gp-0x7c44u)!=1u) return;
-    const uint32_t mode=runtime->memory().read8(gp-0x7f18u);
+       runtime->memory().read32(gp+OrochiAddr::overlayLoadedOffset)!=1u) return;
+    const uint32_t mode=runtime->memory().read8(gp+OrochiAddr::overlayModeOffset);
     uint64_t hash=0xcbf29ce484222325ull;
     if(mode<overlayModuleCount)
         for(uint32_t i=0;i<overlayModules[mode].bytes;i++) hash=(hash^ram[overlayBase+i])*0x100000001b3ull;
@@ -154,9 +155,9 @@ bool installOrochiOverlayFunctions(PS2Runtime &runtime) {
     overlay00Entries.clear();
     for(uint32_t address=overlayBase;address<overlayEnd;address+=4)
         if(runtime.hasFunction(address)) overlay00Entries.push_back({address,runtime.lookupFunction(address)});
-    orochiOverlayLoader=runtime.lookupFunction(0x151f40);
+    orochiOverlayLoader=runtime.lookupFunction(OrochiAddr::overlayLoader);
     if(!orochiOverlayLoader || orochiOverlayLoader==loadOrochiOverlay) return false;
-    for(uint32_t pc=0x151f40;pc<0x15201c;pc+=4) {
+    for(uint32_t pc=OrochiAddr::overlayLoader;pc<OrochiAddr::overlayLoaderEnd;pc+=4) {
         if(runtime.hasFunction(pc) && runtime.lookupFunction(pc)==orochiOverlayLoader &&
             !runtime.replaceFunction(pc,loadOrochiOverlay)) return false;
     }
@@ -176,10 +177,10 @@ int runOverlayRegressionTests() {
     if(!installOrochiOverlayFunctions(*runtime)) return 2;
     R5900Context leaf{};leaf.pc=attractReturnLeaf;
     for(unsigned i=1;i<32;++i) leaf.r[i]=_mm_set_epi64x(0x123456789abcdef0ull,0x55000000u+i);
-    leaf.r[31]=_mm_set_epi64x(0,0x100638);
+    leaf.r[31]=_mm_set_epi64x(0,OrochiAddr::attractLeafCaller);
     const auto originalLeaf=leaf;
     runtime->lookupFunction(attractReturnLeaf)(runtime->memory().getRDRAM(),&leaf,runtime.get());
-    const bool leafMatches=rejectsMismatch && leaf.pc==0x100638 &&
+    const bool leafMatches=rejectsMismatch && leaf.pc==OrochiAddr::attractLeafCaller &&
         !std::memcmp(leaf.r,originalLeaf.r,sizeof(leaf.r)) &&
         runtime->memory().read32(attractReturnLeaf)==0x03e00008u && runtime->memory().read32(attractReturnLeaf+4)==0;
     std::cout << "[Overlay regression] traced idle leaf requires exact JR/NOP and preserves all registers: "
@@ -188,27 +189,27 @@ int runOverlayRegressionTests() {
     // The original first guard adds these two scratchpad floats.
     runtime->memory().write32(0x700006e0,0x3f800000); // +1
     runtime->memory().write32(0x700006e8,0xc0000000); // -2
-    R5900Context geometry{};geometry.pc=0x294ba0;geometry.r[31]=_mm_set_epi64x(0,0x221560);
+    R5900Context geometry{};geometry.pc=OrochiAddr::geometryA;geometry.r[31]=_mm_set_epi64x(0,OrochiAddr::geometryCaller);
     geometry.r[2]=_mm_set_epi64x(0,0xdeadbeef);
-    orochi_traced_294ba0_0x294ba0(runtime->memory().getRDRAM(),&geometry,runtime.get());
-    const bool geometryMatches=geometry.pc==0x221560 && getRegU32(&geometry,2)==0 &&
+    OROCHI_TRACED_GEOMETRY_A(runtime->memory().getRDRAM(),&geometry,runtime.get());
+    const bool geometryMatches=geometry.pc==OrochiAddr::geometryCaller && getRegU32(&geometry,2)==0 &&
         geometry.f[8]==1.f && geometry.f[9]==-2.f && geometry.f[7]==-1.f;
     std::cout << "[Overlay regression] traced geometry reads scratchpad and rejects a non-positive input sum: "
         << (geometryMatches ? "PASS" : "FAIL") << '\n';
-    R5900Context otherGeometry{};otherGeometry.pc=0x2949a0;
-    otherGeometry.r[31]=_mm_set_epi64x(0,0x221560);
-    orochi_traced_2949a0_0x2949a0(runtime->memory().getRDRAM(),&otherGeometry,runtime.get());
-    const bool otherGeometryMatches=otherGeometry.pc==0x221560 && getRegU32(&otherGeometry,2)==0 &&
+    R5900Context otherGeometry{};otherGeometry.pc=OrochiAddr::geometryB;
+    otherGeometry.r[31]=_mm_set_epi64x(0,OrochiAddr::geometryCaller);
+    OROCHI_TRACED_GEOMETRY_B(runtime->memory().getRDRAM(),&otherGeometry,runtime.get());
+    const bool otherGeometryMatches=otherGeometry.pc==OrochiAddr::geometryCaller && getRegU32(&otherGeometry,2)==0 &&
         otherGeometry.f[8]==-2.f && otherGeometry.f[9]==1.f && otherGeometry.f[7]==-3.f;
     std::cout << "[Overlay regression] second traced geometry rejects a non-positive difference: "
         << (otherGeometryMatches ? "PASS" : "FAIL") << '\n';
     // Same address, different module: only the loaded one may answer. 0x8194d0 is
     // ovl_01's Options/Gallery entry; 0x81cf50 exists only in ovl_00.
-    const auto ovl00At819510=runtime->lookupFunction(0x819510);
-    const bool swaps=activateOverlayEntries(*runtime,1) && runtime->hasFunction(0x8194d0) && !runtime->hasFunction(0x81cf50) &&
-        runtime->lookupFunction(0x819510)!=ovl00At819510;
-    const bool restores=activateOverlayEntries(*runtime,0) && !runtime->hasFunction(0x8194d0) && runtime->hasFunction(0x81cf50) &&
-        runtime->lookupFunction(0x819510)==ovl00At819510;
+    const auto ovl00At819510=runtime->lookupFunction(OrochiAddr::ovlSharedAddress);
+    const bool swaps=activateOverlayEntries(*runtime,1) && runtime->hasFunction(OrochiAddr::ovl01OptionsEntry) && !runtime->hasFunction(OrochiAddr::ovl00OnlyFunction) &&
+        runtime->lookupFunction(OrochiAddr::ovlSharedAddress)!=ovl00At819510;
+    const bool restores=activateOverlayEntries(*runtime,0) && !runtime->hasFunction(OrochiAddr::ovl01OptionsEntry) && runtime->hasFunction(OrochiAddr::ovl00OnlyFunction) &&
+        runtime->lookupFunction(OrochiAddr::ovlSharedAddress)==ovl00At819510;
     std::cout << "[Overlay regression] modules sharing an address swap the function table both ways: "
         << (swaps && restores ? "PASS" : "FAIL") << '\n';
     auto *ram=runtime->memory().getRDRAM();
@@ -217,15 +218,15 @@ int runOverlayRegressionTests() {
     const std::vector<uint8_t> before(ram+overlayBase,ram+overlayBase+overlay00Size);
     R5900Context ctx{};
     auto reg=[&](unsigned index,uint32_t value) {ctx.r[index]=_mm_set_epi64x(0,value);};
-    reg(4,overlayModuleCount); reg(28,0x360170); reg(29,0x9000); reg(31,0x152030);
-    runtime->memory().write8(0x360170-0x7f18,0);
-    runtime->memory().write32(0x360170-0x7c44,1);
-    ctx.pc=0x151f40;
+    reg(4,overlayModuleCount); reg(28,OrochiAddr::gp); reg(29,0x9000); reg(31,OrochiAddr::overlayLoaderReturn);
+    runtime->memory().write8(OrochiAddr::gp+OrochiAddr::overlayModeOffset,0);
+    runtime->memory().write32(OrochiAddr::gp+OrochiAddr::overlayLoadedOffset,1);
+    ctx.pc=OrochiAddr::overlayLoader;
     runtime->lookupFunction(ctx.pc)(ram,&ctx,runtime.get());
     const bool stopped=runtime->isStopRequested();
-    const bool unchanged=ctx.pc==0x151f40 && getRegU32(&ctx,29)==0x9000 &&
-        getRegU32(&ctx,31)==0x152030 && runtime->memory().read8(0x360170-0x7f18)==0 &&
-        runtime->memory().read32(0x360170-0x7c44)==1 &&
+    const bool unchanged=ctx.pc==OrochiAddr::overlayLoader && getRegU32(&ctx,29)==0x9000 &&
+        getRegU32(&ctx,31)==OrochiAddr::overlayLoaderReturn && runtime->memory().read8(OrochiAddr::gp+OrochiAddr::overlayModeOffset)==0 &&
+        runtime->memory().read32(OrochiAddr::gp+OrochiAddr::overlayLoadedOffset)==1 &&
         !std::memcmp(before.data(),ram+overlayBase,overlay00Size);
     std::cout << "[Overlay regression] unsupported module stops before loader writes or constructors: "
         << (stopped && unchanged?"PASS":"FAIL") << '\n';

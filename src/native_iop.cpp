@@ -9,6 +9,7 @@
 #include <fstream>
 #include <iostream>
 #include <vector>
+#include <orochi_addresses.h>
 
 namespace {
 uint16_t word(const uint8_t *p) { return uint16_t(p[0]) | (uint16_t(p[1]) << 8); }
@@ -91,5 +92,5 @@ void loadIopBuffer(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime) {
 }
 
 bool installOrochiIopFunctions(PS2Runtime &runtime) {
-    return runtime.replaceFunction(0x0013f628, loadIopBuffer);
+    return runtime.replaceFunction(OrochiAddr::iopLoadBuffer, loadIopBuffer);
 }

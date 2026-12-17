@@ -6,11 +6,12 @@
 #include <array>
 #include <iostream>
 #include <memory>
+#include <orochi_addresses.h>
 
 namespace {
-constexpr uint32_t commandData=0x4315d8,softwareRegs=0x431780;
-// sceSifFreeIopHeap (wrapper) and sceSifFreeSysMemory in the USA ELF.
-constexpr uint32_t freeIopHeapPc=0x13f100,freeSysMemoryPc=0x13f088;
+constexpr uint32_t commandData=OrochiAddr::sifCommandData,softwareRegs=OrochiAddr::sifSoftwareRegs;
+// sceSifFreeIopHeap (wrapper) and sceSifFreeSysMemory (USA 0x13f100, 0x13f088).
+constexpr uint32_t freeIopHeapPc=OrochiAddr::sifFreeIopHeap,freeSysMemoryPc=OrochiAddr::sifFreeSysMemory;
 PS2Runtime::RecompiledFunction originalInitCmd{},originalInitRpc{},originalSetSregHandler{};
 // sceSifAllocIopHeap (0x13ef98) is a native stub that allocates from the
 // emulated IOP heap, but the matching frees stayed as the original SIF RPC
@@ -53,8 +54,8 @@ bool testReaderPassed{};
 void sifTestMain(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
     if(runtime->memory().read32(softwareRegs+24*4)==1) {
         // Exercise the game's actual sound-status reader and its GetSreg call.
-        R5900Context reader{};reader.pc=0x118e28;
-        reader.r[28]=_mm_set_epi64x(0,0x360170);
+        R5900Context reader{};reader.pc=OrochiAddr::sifStatusReader;
+        reader.r[28]=_mm_set_epi64x(0,OrochiAddr::gp);
         reader.r[29]=_mm_set_epi64x(0,0x9000);
         reader.r[31]=_mm_set_epi64x(0,0x100104);
         runtime->lookupFunction(reader.pc)(ram,&reader,runtime);
@@ -68,28 +69,28 @@ void sifTestMain(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
 
 void ensureOrochiSifCommandHandlers(PS2Runtime &runtime) {
     auto &memory=runtime.memory();
-    // Exact command-data layout from original sceSifInitCmd at 0x139ac0.
+    // Exact command-data layout from original sceSifInitCmd (USA 0x139ac0).
     // Native SDK initialization skips this guest structure, while the game's
     // recompiled GetSreg still reads it. Repeated init must preserve live data.
-    if(memory.read32(0x305388)==0) {
-        memory.write32(0x305388,1);
-        for(uint32_t address=0x431600;address<0x431800;address+=4) memory.write32(address,0);
-        memory.write32(commandData,0x20431500);
-        memory.write32(commandData+4,0x20431580);
+    if(memory.read32(OrochiAddr::sifInitFlag)==0) {
+        memory.write32(OrochiAddr::sifInitFlag,1);
+        for(uint32_t address=OrochiAddr::sifSystemHandlers;address<OrochiAddr::sifSystemHandlersEnd;address+=4) memory.write32(address,0);
+        memory.write32(commandData,0x20000000u|OrochiAddr::sifSendBuffer);
+        memory.write32(commandData+4,0x20000000u|OrochiAddr::sifReceiveBuffer);
         memory.write32(commandData+8,0);
-        memory.write32(commandData+12,0x431600);
+        memory.write32(commandData+12,OrochiAddr::sifSystemHandlers);
         memory.write32(commandData+16,32);
         memory.write32(commandData+20,0);
         memory.write32(commandData+24,0);
         memory.write32(commandData+28,softwareRegs);
-        memory.write32(0x431600,0x139a68);
-        memory.write32(0x431604,commandData);
-        memory.write32(0x43160c,0x139a48);
-        memory.write32(0x431610,commandData);
+        memory.write32(OrochiAddr::sifSystemHandlers,OrochiAddr::sifCmdHandler);
+        memory.write32(OrochiAddr::sifSystemHandlers+4,commandData);
+        memory.write32(OrochiAddr::sifSystemHandlers2,OrochiAddr::sifSetSregHandler);
+        memory.write32(OrochiAddr::sifSystemHandlers2+4,commandData);
     }
     // Route genuine IOP packets to the original SDK system-command handlers.
     for(const auto item:std::array<std::array<uint32_t,2>,2>{{
-            {0x80000000,0x139a68},{0x80000001,0x139a48}}}) {
+            {0x80000000,OrochiAddr::sifCmdHandler},{0x80000001,OrochiAddr::sifSetSregHandler}}}) {
         R5900Context registration{};
         registration.r[4]=_mm_set_epi64x(0,item[0]);
         registration.r[5]=_mm_set_epi64x(0,item[1]);
@@ -99,9 +100,9 @@ void ensureOrochiSifCommandHandlers(PS2Runtime &runtime) {
 }
 
 bool installOrochiSifFunctions(PS2Runtime &runtime) {
-    originalInitCmd=runtime.lookupFunction(0x139ac0);
-    originalInitRpc=runtime.lookupFunction(0x13a220);
-    originalSetSregHandler=runtime.lookupFunction(0x139a48);
+    originalInitCmd=runtime.lookupFunction(OrochiAddr::sifInitCmd);
+    originalInitRpc=runtime.lookupFunction(OrochiAddr::sifInitRpc);
+    originalSetSregHandler=runtime.lookupFunction(OrochiAddr::sifSetSregHandler);
     packetLogs=0;
     seenRegisters.fill(false);lastRegisterValues.fill(0);
     const auto originalFreeIopHeap=runtime.lookupFunction(freeIopHeapPc);
@@ -110,9 +111,9 @@ bool installOrochiSifFunctions(PS2Runtime &runtime) {
        originalInitCmd==initializeCommands || originalInitRpc==initializeRpc ||
        originalSetSregHandler==observeSetSreg || !originalFreeIopHeap || !originalFreeSysMemory ||
        originalFreeIopHeap==freeIopHeap || originalFreeSysMemory==freeSysMemory) return false;
-    return runtime.replaceFunction(0x139ac0,initializeCommands) &&
-        runtime.replaceFunction(0x13a220,initializeRpc) &&
-        runtime.replaceFunction(0x139a48,observeSetSreg) &&
+    return runtime.replaceFunction(OrochiAddr::sifInitCmd,initializeCommands) &&
+        runtime.replaceFunction(OrochiAddr::sifInitRpc,initializeRpc) &&
+        runtime.replaceFunction(OrochiAddr::sifSetSregHandler,observeSetSreg) &&
         runtime.replaceFunction(freeIopHeapPc,freeIopHeap) &&
         runtime.replaceFunction(freeSysMemoryPc,freeSysMemory);
 }
@@ -124,7 +125,7 @@ int runSifRegressionTests() {
     ps2_stubs::resetSifState();
     runtime->configureGuestHeap(0x1000000,PS2_RAM_SIZE);
     R5900Context main{};main.pc=0x100100;
-    main.r[28]=_mm_set_epi64x(0,0x360170);main.r[29]=_mm_set_epi64x(0,0x8000);
+    main.r[28]=_mm_set_epi64x(0,OrochiAddr::gp);main.r[29]=_mm_set_epi64x(0,0x8000);
     runtime->registerFunction(main.pc,sifTestMain);
     runtime->eeScheduler().reset(ram,main);
     const uint32_t packet[6]={24,0,0x80000001,0,24,1};
@@ -144,9 +145,9 @@ int runSifRegressionTests() {
     // game's own free entry points; a second free of the same block must fail.
     auto freeThrough=[&](uint32_t pc,uint32_t address) {
         R5900Context call{};
-        call.r[4]=_mm_set_epi64x(0,address);call.r[31]=_mm_set_epi64x(0,0x114e78);
+        call.r[4]=_mm_set_epi64x(0,address);call.r[31]=_mm_set_epi64x(0,OrochiAddr::sifCallerReturn);
         runtime->lookupFunction(pc)(ram,&call,runtime.get());
-        return call.pc==0x114e78?static_cast<int32_t>(getRegU32(&call,2)):-2;
+        return call.pc==OrochiAddr::sifCallerReturn?static_cast<int32_t>(getRegU32(&call,2)):-2;
     };
     bool heapReleased=true;
     for(unsigned movie=0;movie<3;movie++) {

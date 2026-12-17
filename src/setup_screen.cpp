@@ -16,6 +16,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <orochi_addresses.h>
 
 namespace
 {
@@ -1141,7 +1142,7 @@ namespace
                 return "Qual ISO o jogo abre. Aqui aparecem as ISOs compatíveis da mesma pasta, como a "
                        "tradução em português. Os saves são os mesmos para todas.";
             case Row::Browse:
-                return "Escolha a ISO do Warriors Orochi (USA, SLUS-21662) em qualquer pasta ou disco. "
+                return "Escolha a ISO do Warriors Orochi (" OROCHI_DISC_LABEL ") em qualquer pasta ou disco. "
                        "O nome do arquivo não importa: o Setup confere se o jogo é compatível.";
             case Row::AutoSave:
                 return "Ao fim de cada batalha o jogo salva sozinho, sem perguntar. O save anterior fica "
@@ -1328,7 +1329,7 @@ namespace
                 return;
             if (!orochiIsCompatibleDisc(disc))
             {
-                m_problem = "Esta ISO não é compatível: o port só abre o Warriors Orochi (USA) e versões "
+                m_problem = "Esta ISO não é compatível: o port só abre o Warriors Orochi (" OROCHI_REGION_LABEL ") e versões "
                             "dele que mudam apenas textos, como a tradução.";
                 return;
             }

@@ -48,6 +48,8 @@ function(warriors_attach_generated_code)
         target_compile_features(orochi_setup PRIVATE cxx_std_20)
         target_link_libraries(orochi_setup PRIVATE raylib comdlg32)
         target_compile_definitions(orochi_setup PRIVATE "$<$<BOOL:${OROCHI_PCSX2_GS}>:OROCHI_PCSX2_GS=1>")
+        # orochi_addresses.h: the region the build targets (disc check, serial, texts).
+        target_include_directories(orochi_setup PRIVATE "${WARRIORS_GENERATED}")
         # Its Portuguese strings are UTF-8, as raylib expects.
         target_compile_options(orochi_setup PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
         target_link_options(orochi_setup PRIVATE /ENTRY:mainCRTStartup)

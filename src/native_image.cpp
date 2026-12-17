@@ -34,6 +34,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <orochi_addresses.h>
 
 namespace {
 // ImageJob: uma imagem a decodificar. source = endereco dos dados
@@ -275,10 +276,11 @@ bool installOrochiImageFunctions(PS2Runtime &runtime) {
     verifyRemaining=verify?unsigned(std::max(0,std::min(1000,std::atoi(verify)))):0u;
     std::cout << "[Orochi:image-decoder] backend=" << (useCliDecoder?"ffmpeg-cli":"libavcodec")
         << " verifyFrames=" << verifyRemaining << '\n';
-    submitOriginal=runtime.lookupFunction(0x152560u);
-    waitOriginal=runtime.lookupFunction(0x152840u);
-    return submitOriginal && waitOriginal && runtime.replaceFunction(0x152560u,recordAndSubmit) &&
-        runtime.replaceFunction(0x152840u,waitForImage) && runtime.replaceFunction(0x152848u,waitForImage);
+    submitOriginal=runtime.lookupFunction(OrochiAddr::imageSubmit);
+    waitOriginal=runtime.lookupFunction(OrochiAddr::imageWait);
+    return submitOriginal && waitOriginal && runtime.replaceFunction(OrochiAddr::imageSubmit,recordAndSubmit) &&
+        runtime.replaceFunction(OrochiAddr::imageWait,waitForImage) &&
+        runtime.replaceFunction(OrochiAddr::imageWaitResume,waitForImage);
 }
 
 // getOrochiImagePerfSnapshot: estatisticas (imagens, tempo total, tempo de

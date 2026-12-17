@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <orochi_addresses.h>
 
 // Read every time the game sets the limit; tests change it in a running game.
 // g_orochiCrowdTarget: quantos personagens o usuario quer (ex.: 100).
@@ -27,14 +28,14 @@ namespace {
 // (at most 51), 30 with two players, 20 in one special mode. The ranking
 // loop only compares against it, so a larger N needs no bigger tables; the
 // pool holds 147 characters.
-// Enderecos do jogo (versao USA, SLUS-21662):
+// Enderecos do jogo (da regiao do build, generated/orochi_addresses.h; USA entre parenteses):
 //   limitPc      : funcao do jogo que define o limite N da fase (0x1f2110).
 //   limitAddress : onde o limite fica na memoria (gp - 0x7B2C).
 //   gameMaximum  : maior limite que o jogo usa (51).
 //   poolSize     : quantos personagens a tabela comporta (147); nunca
 //                  passamos disso.
-constexpr uint32_t limitPc=0x1f2110u;
-constexpr uint32_t gp=0x360170u,limitAddress=gp-0x7B2Cu;
+constexpr uint32_t limitPc=OrochiAddr::drawLimit;
+constexpr uint32_t gp=OrochiAddr::gp,limitAddress=gp+OrochiAddr::drawLimitOffset;
 constexpr int32_t gameMaximum=51,poolSize=147;
 
 // limitOriginal: a funcao original do jogo, chamada antes do nosso ajuste.

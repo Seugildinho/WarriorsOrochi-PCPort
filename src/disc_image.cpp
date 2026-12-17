@@ -6,19 +6,22 @@
 #include <cstring>
 #include <cwctype>
 #include <fstream>
+#include <orochi_addresses.h>
 
 namespace
 {
     constexpr uint64_t kSectorSize = 2048;
-    constexpr char kElfName[] = "SLUS_216.62;1";
+    // The executable of the region this build was compiled for (generated/orochi_addresses.h).
+    constexpr const char *kElfName = OrochiAddr::elfName;
     // The ELF's only code segment loads at this address, this far into the file.
     constexpr uint32_t kLoadAddress = 0x100000, kLoadOffset = 0x800;
     // English text of the executable: strings and their tables, no compiled
     // function, which is why a translation can change it.
-    constexpr uint32_t kTextStart = 0x320000, kTextEnd = 0x340000;
-    // FNV-1a of the rest of the USA executable, the one the code was compiled from.
-    constexpr size_t kElfSize = 2462208;
-    constexpr uint64_t kCodeFingerprint = 0x06b1ae0562ec1d5full;
+    constexpr uint32_t kTextStart = OrochiAddr::discTextStart, kTextEnd = OrochiAddr::discTextEnd;
+    // FNV-1a of the rest of the executable the code was compiled from
+    // (computed from it by tools/generate_addresses.py).
+    constexpr size_t kElfSize = OrochiAddr::elfBytes;
+    constexpr uint64_t kCodeFingerprint = OrochiAddr::elfCodeFingerprint;
 
     uint32_t littleEndian32(const char *bytes)
     {
@@ -47,7 +50,9 @@ namespace
         std::vector<char> root(rootSize);
         if (rootSize == 0 || !readAt(file, rootSector * kSectorSize, root.data(), root.size()))
             return false;
-        const size_t nameSize = sizeof(kElfName) - 1;
+        // The ISO9660 name carries the ";1" version suffix.
+        const std::string wanted = std::string(kElfName) + ";1";
+        const size_t nameSize = wanted.size();
         for (size_t at = 0; at < root.size();)
         {
             const uint8_t size = static_cast<uint8_t>(root[at]);
@@ -58,7 +63,7 @@ namespace
             }
             if (at + size > root.size())
                 return false;
-            if (static_cast<uint8_t>(root[at + 32]) == nameSize && std::memcmp(&root[at + 33], kElfName, nameSize) == 0)
+            if (static_cast<uint8_t>(root[at + 32]) == nameSize && std::memcmp(&root[at + 33], wanted.data(), nameSize) == 0)
             {
                 out.resize(littleEndian32(&root[at + 10]));
                 return readAt(file, littleEndian32(&root[at + 2]) * kSectorSize, out.data(), out.size());
@@ -107,7 +112,7 @@ bool orochiExtractDiscElf(const std::filesystem::path &disc, const std::filesyst
     std::vector<char> elf;
     if (!readDiscElf(disc, elf))
     {
-        error = "The disc image has no SLUS_216.62 executable.";
+        error = std::string("The disc image has no ") + kElfName + " executable.";
         return false;
     }
     if (!matchesCompiledCode(elf))

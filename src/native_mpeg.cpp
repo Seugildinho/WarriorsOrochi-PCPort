@@ -6,6 +6,7 @@
 #include <cstring>
 #include <iostream>
 #include <memory>
+#include <orochi_addresses.h>
 
 namespace {
 unsigned receiptLogs{};
@@ -24,7 +25,7 @@ void receiveVideo(uint8_t *,R5900Context *ctx,PS2Runtime *runtime) {
     setReturnS32(ctx,1);ctx->pc=getRegU32(ctx,31);
 }
 void finishVideo(uint8_t *,R5900Context *ctx,PS2Runtime *runtime) {
-    // Original 0x116b98 is called only after the producer has submitted the
+    // The original (USA 0x116b98) is called only after the producer has submitted the
     // movie's final byte. Its hardware path appends sequence_end to the IPU.
     const bool finished=ps2_stubs::finishMpegNativeInput(getRegU32(ctx,4),runtime);
     setReturnS32(ctx,finished?1:0);ctx->pc=getRegU32(ctx,31);
@@ -44,21 +45,21 @@ void testMain(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
         runtime->lookupFunction(pc)(ram,&call,runtime);return getRegU32(&call,2);
     };
     if(testStage==0) {
-        testPassed=query(0x14b0c8)==0 && query(0x14b0d8)==0;
-        testPassed &= query(0x116b98)==1;
+        testPassed=query(OrochiAddr::mpegIsVideoEnded)==0 && query(OrochiAddr::mpegIsReferenceEmpty)==0;
+        testPassed &= query(OrochiAddr::mpegFinishVideo)==1;
         // EOF alone must not finish while an actual decoded frame is queued.
-        testPassed &= query(0x14b0c8)==0 && query(0x14b0d8)==0;
+        testPassed &= query(OrochiAddr::mpegIsVideoEnded)==0 && query(OrochiAddr::mpegIsReferenceEmpty)==0;
         R5900Context picture{};picture.r[4]=_mm_set_epi64x(0,testMpeg);
         picture.r[5]=_mm_set_epi64x(0,0x20000);
         ps2_stubs::sceMpegGetPicture(ram,&picture,runtime);
-        testPassed &= query(0x14b0d8)==1 && query(0x14b0c8)==0;
+        testPassed &= query(OrochiAddr::mpegIsReferenceEmpty)==1 && query(OrochiAddr::mpegIsVideoEnded)==0;
         testStage=1;
     }
     if(runtime->eeScheduler().currentVSyncTick()<3) {
         ctx->pc=testMainPc;
         runtime->eeScheduler().waitVSync(runtime->eeScheduler().currentVSyncTick());
     }
-    testPassed &= query(0x14b0c8)==1;
+    testPassed &= query(OrochiAddr::mpegIsVideoEnded)==1;
     for(unsigned i=0;i<0x68;i++) testPassed &= ram[testMpeg+0x48+i]==0x5a;
     ctx->pc=0;runtime->requestStop();
 }
@@ -66,10 +67,10 @@ void testMain(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
 
 bool installOrochiMpegFunctions(PS2Runtime &runtime) {
     receiptLogs=0;
-    return runtime.replaceFunction(0x114ef0,receiveVideo) &&
-        runtime.replaceFunction(0x116b98,finishVideo) &&
-        runtime.replaceFunction(0x14b0c8,isVideoEnded) &&
-        runtime.replaceFunction(0x14b0d8,isVideoReferenceEmpty);
+    return runtime.replaceFunction(OrochiAddr::mpegReceiveVideo,receiveVideo) &&
+        runtime.replaceFunction(OrochiAddr::mpegFinishVideo,finishVideo) &&
+        runtime.replaceFunction(OrochiAddr::mpegIsVideoEnded,isVideoEnded) &&
+        runtime.replaceFunction(OrochiAddr::mpegIsReferenceEmpty,isVideoReferenceEmpty);
 }
 
 int runMpegTransportRegressionTests() {
@@ -80,7 +81,7 @@ int runMpegTransportRegressionTests() {
     auto *ram=runtime->memory().getRDRAM();
     std::memset(ram+testMpeg+0x48,0x5a,0x68);
     R5900Context registration{};registration.r[4]=_mm_set_epi64x(0,testMpeg);
-    registration.r[7]=_mm_set_epi64x(0,0x114ef0);
+    registration.r[7]=_mm_set_epi64x(0,OrochiAddr::mpegReceiveVideo);
     ps2_stubs::sceMpegAddStrCallback(ram,&registration,runtime.get());
     // No sequence header yet: the native parser owns this partial ES input.
     const uint8_t pes[]={0,0,1,0xe0,0,4,0x80,0,0,0x55};

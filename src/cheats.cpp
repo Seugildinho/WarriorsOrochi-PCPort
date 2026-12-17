@@ -6,21 +6,24 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <orochi_addresses.h>
 
 namespace {
+// Addresses of the build's region: generated/orochi_addresses.h; the USA values
+// are quoted in the comments.
 // Officer table: unit 0 is player 1's active character (switching characters
 // copies the new one in), unit 1 player 2's. Stats are signed halfwords.
-constexpr uint32_t unitTable=0x4dd540u,unitSize=0xd0u;
+constexpr uint32_t unitTable=OrochiAddr::unitTable,unitSize=0xd0u;
 constexpr uint32_t lifeMax=0x80u,lifeNow=0x82u,lifeShown=0x84u,musouMax=0x86u,musouNow=0x88u;
-// Growth points in the camp; the game caps them at 99999 (0x823858, 0x1d7e78).
-constexpr uint32_t growthPoints=0x4cd210u,growthCap=99999u;
+// Growth points in the camp; the game caps them at 99999 (USA 0x823858, 0x1d7e78).
+constexpr uint32_t growthPoints=OrochiAddr::growthPoints,growthCap=99999u;
 // Where officers lose life (each seen lowering the player's in a battle):
-// FUN_00206c00(actor, amount, flag), officer when actor flag 0x8000, unit
+// USA FUN_00206c00(actor, amount, flag), officer when actor flag 0x8000, unit
 // index at actor+0x14; FUN_001eb160(unit, delta), delta < 0 is damage;
 // FUN_001ee270, the hit reaction, which writes life itself.
-constexpr uint32_t damagePc=0x206c00u,lifeDeltaPc=0x1eb160u,hitPc=0x1ee270u;
+constexpr uint32_t damagePc=OrochiAddr::damage,lifeDeltaPc=OrochiAddr::lifeDelta,hitPc=OrochiAddr::hit;
 // Read once per frame and pad, on the game thread: where the per-frame cheats run.
-constexpr uint32_t padReadPc=0x18eb70u;
+constexpr uint32_t padReadPc=OrochiAddr::padRead;
 
 bool invincible=false,infiniteLife=false,infiniteMusou=false,infinitePoints=false;
 PS2Runtime::RecompiledFunction padReadOriginal{},damageOriginal{},lifeDeltaOriginal{},hitOriginal{};

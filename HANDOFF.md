@@ -27,10 +27,14 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Mapa:** semelhança exige deslocamento de campo igual, salvo base vinda de LUI/$gp ou deslocamento ≥ 0x100
   (relocação de dados): isso separou setters como 0x245a20/0x245a30 (SH 590/592). Nomes repetidos no mapa USA
   (RFU091, RFU116_SetSyscall, thunks) são chaveados por nome@início.
-- **Próximos passos:** (1) trocar caminhos fixos de `tools/` por `tools/region.py` (workflow, analyze_overlay,
-  generate_supplemental, apply_game_patches, run_probe, inspect_game); (2) cabeçalho gerado com os endereços usados em
-  `src/` (183 ocorrências) e nomes de símbolos; (3) variantes 60 Hz (inclui o fator PAL 1,2 em 0x1908c0);
-  (4) build, regressões, boot.
+- **Ferramentas por região** (`tools/region.py`) e **endereços de `src/` gerados**: `config/addresses.json` (nomes e
+  valores USA) → `config/europe/addresses.json` (traduzido e conferido) → `generated/orochi_addresses.h`
+  (`tools/generate_addresses.py`, chamado pelo configure-native). `src/` usa `OrochiAddr::...`; disco, Setup e
+  impressões digitais do ELF/overlays também saem por região. Build USA + 15 regressões aprovadas depois disso.
+- **Pendente de decisão no boot europeu:** `VMManager::GetDiscSerial()` (src/pcsx2_host.cpp) ainda responde SLUS-21662
+  (afeta GameDB do PCSX2 e o cache de shaders pronto).
+- **Próximos passos:** (1) variantes 60 Hz (inclui o fator PAL 1,2 em 0x1908c0 e os 33 blocos de conversão);
+  (2) `OROCHI_REGION=europe`: analyze + generate + build; (3) regressões e boot europeu.
 - Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
   `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`
   até pedido de envio.

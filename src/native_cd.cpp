@@ -9,6 +9,7 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <orochi_addresses.h>
 
 namespace {
 constexpr uint32_t sectorSize = 2048;
@@ -121,6 +122,6 @@ void layerSearchFile(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime) { sea
 bool installOrochiDiscFunctions(PS2Runtime &runtime) {
     // Addresses identified by PS2Recomp signatures and confirmed in native
     // trace: the original layer-search wrapper binds CD RPC SID 0x80000597.
-    return runtime.replaceFunction(0x001281b0, layerSearchFile) &&
-           runtime.replaceFunction(0x001284b0, searchFile);
+    return runtime.replaceFunction(OrochiAddr::cdLayerSearchFile, layerSearchFile) &&
+           runtime.replaceFunction(OrochiAddr::cdSearchFile, searchFile);
 }

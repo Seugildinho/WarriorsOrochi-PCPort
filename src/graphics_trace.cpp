@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdlib>
 #include <utility>
+#include <orochi_addresses.h>
 
 namespace {
 PS2Runtime::RecompiledFunction originalSetDisplay = nullptr, originalPutDisplay = nullptr;
@@ -16,20 +17,19 @@ PS2Runtime::RecompiledFunction originalImageDecode = nullptr, originalImageIrq =
 unsigned setCount = 0, putCount = 0;
 unsigned vsyncCount = 0;
 unsigned imageCount = 0, imageIrqCount = 0;
-constexpr std::array<uint32_t,26> inputConsumerPcs={0x2a64f0,0x2e8490,0x2e9c50,0x2ea120,0x2ea730,0x2eb1e0,
-    0x195a60,0x1f0d80,0x1f1dc0,0x229340,0x25a930,0x29e500,0x2ad030,0x2b9c30,0x2bb340,0x2bbcf0,0x2bcb70,
-    0x19b820,0x1e3180,0x1f5080,0x2125f0,0x2a1f10,0x2a2a50,0x2a3690,0x2a3b30,0x2b7a90};
+// Functions that read pad input (config/addresses.json "inputConsumers").
+constexpr auto inputConsumerPcs=std::to_array(OrochiAddr::inputConsumers);
 std::array<PS2Runtime::RecompiledFunction,inputConsumerPcs.size()> inputConsumers{};
 std::array<unsigned,inputConsumerPcs.size()> inputConsumerLogs{};
 PS2Runtime::RecompiledFunction originalInputEdges{};
 unsigned inputEdgeLogs{};
 template<unsigned Index> void traceInputConsumer(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
-    const auto pressed=runtime->memory().read16(0x3fb980+0x4c);
+    const auto pressed=runtime->memory().read16(OrochiAddr::padState+0x4c);
     if(inputConsumerLogs[Index]==0 || (pressed && inputConsumerLogs[Index]<32)) {
         ++inputConsumerLogs[Index];
         std::cout << "[Orochi:input-consumer] pc=0x" << std::hex << inputConsumerPcs[Index]
             << " resume=0x" << ctx->pc
-            << " ra=0x" << getRegU32(ctx,31) << " held=0x" << runtime->memory().read16(0x3fb980+0x48)
+            << " ra=0x" << getRegU32(ctx,31) << " held=0x" << runtime->memory().read16(OrochiAddr::padState+0x48)
             << " pressed=0x" << pressed << std::dec << '\n';
     }
     inputConsumers[Index](ram,ctx,runtime);
@@ -107,11 +107,11 @@ void tracePutDisplay(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime) {
 }
 }
 bool installOrochiGraphicsTrace(PS2Runtime &runtime) {
-    originalSetDisplay=runtime.lookupFunction(0x134820);
-    originalPutDisplay=runtime.lookupFunction(0x134b98);
-    originalVSync=runtime.lookupFunction(0x101550);
-    originalImageDecode=runtime.lookupFunction(0x152560);
-    originalImageIrq=runtime.lookupFunction(0x152870);
+    originalSetDisplay=runtime.lookupFunction(OrochiAddr::traceSetDisplay);
+    originalPutDisplay=runtime.lookupFunction(OrochiAddr::tracePutDisplay);
+    originalVSync=runtime.lookupFunction(OrochiAddr::traceVSync);
+    originalImageDecode=runtime.lookupFunction(OrochiAddr::imageSubmit);
+    originalImageIrq=runtime.lookupFunction(OrochiAddr::imageIrq);
     if(std::getenv("OROCHI_TEST_START") || std::getenv("OROCHI_TEST_INPUTS")) {
         const auto traces=inputConsumerTraces(std::make_index_sequence<inputConsumerPcs.size()>{});
         for(unsigned i=0;i<inputConsumerPcs.size();i++) {
@@ -120,19 +120,19 @@ bool installOrochiGraphicsTrace(PS2Runtime &runtime) {
         }
         // Recompiled functions can yield and re-enter at named continuation
         // PCs. Observe those aliases too, preserving their original ctx->pc.
-        for(uint32_t pc=0x100008;pc<0x3068e8;pc+=4) {
+        for(uint32_t pc=0x100008;pc<OrochiAddr::elfTextEnd;pc+=4) {
             if(!runtime.hasFunction(pc)) continue;
             const auto function=runtime.lookupFunction(pc);
             if(!function) continue;
             for(unsigned i=0;i<inputConsumers.size();i++)
                 if(function==inputConsumers[i] && !runtime.replaceFunction(pc,traces[i])) return false;
         }
-        inputEdgeLogs=0; originalInputEdges=runtime.lookupFunction(0x104990);
-        if(!originalInputEdges || !runtime.replaceFunction(0x104990,traceInputEdges) ||
-           !runtime.replaceFunction(0x1049c4,traceInputEdges)) return false;
+        inputEdgeLogs=0; originalInputEdges=runtime.lookupFunction(OrochiAddr::traceInputEdges);
+        if(!originalInputEdges || !runtime.replaceFunction(OrochiAddr::traceInputEdges,traceInputEdges) ||
+           !runtime.replaceFunction(OrochiAddr::traceInputEdgesResume,traceInputEdges)) return false;
     }
     return originalSetDisplay && originalPutDisplay && originalVSync && originalImageDecode && originalImageIrq &&
-        runtime.replaceFunction(0x134820,traceSetDisplay) && runtime.replaceFunction(0x134b98,tracePutDisplay) &&
-        runtime.replaceFunction(0x101550,traceVSync) && runtime.replaceFunction(0x152560,traceImageDecode) &&
-        runtime.replaceFunction(0x152870,traceImageIrq);
+        runtime.replaceFunction(OrochiAddr::traceSetDisplay,traceSetDisplay) && runtime.replaceFunction(OrochiAddr::tracePutDisplay,tracePutDisplay) &&
+        runtime.replaceFunction(OrochiAddr::traceVSync,traceVSync) && runtime.replaceFunction(OrochiAddr::imageSubmit,traceImageDecode) &&
+        runtime.replaceFunction(OrochiAddr::imageIrq,traceImageIrq);
 }

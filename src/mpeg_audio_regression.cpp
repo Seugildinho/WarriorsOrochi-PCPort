@@ -6,6 +6,7 @@
 #include <iostream>
 #include <memory>
 #include <vector>
+#include <orochi_addresses.h>
 
 namespace {
 unsigned callbacks{},mainCalls{};
@@ -23,7 +24,7 @@ void callback(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
     correct=runtime->memory().read32(data)==expectedType && address==expectedAddress &&
         runtime->memory().read32(data+12)==expectedLength && address<=0x2000000-4 &&
         prefix==expectedPrefix;
-    ctx->pc=useOriginalCallback?0x115008:0;
+    ctx->pc=useOriginalCallback?OrochiAddr::mpegAudioCallback:0;
 }
 void wait(uint8_t *,R5900Context *ctx,PS2Runtime *runtime) {
     if(callbacks || ++mainCalls>1000) {ctx->pc=0;runtime->requestStop();return;}
@@ -38,12 +39,12 @@ bool test(uint32_t type,uint8_t substream,bool split,bool wrongId=false,bool ori
     auto *ram=runtime->memory().getRDRAM();
     constexpr uint32_t movie=0x800000,ring=movie+0x1100,queue=movie+0x91210;
     if(original) {
-        runtime->memory().write32(0x358208,movie);
+        runtime->memory().write32(OrochiAddr::moviePointer,movie);
         runtime->memory().write32(ring+0x8008,0x8000);
         runtime->memory().write32(queue+4,1);
         runtime->memory().write32(queue+0x34,0x20000);
         runtime->memory().write32(queue+0x40,0x2000);
-        runtime->memory().write32(queue+0x48,0x123540);
+        runtime->memory().write32(queue+0x48,OrochiAddr::mpegAudioQueueHandler);
     }
     R5900Context registration{};
     registration.r[4]=_mm_set_epi64x(0,0x8000);registration.r[5]=_mm_set_epi64x(0,type);
@@ -64,11 +65,11 @@ bool test(uint32_t type,uint8_t substream,bool split,bool wrongId=false,bool ori
     auto feed=[&](uint32_t address,uint32_t size) {
         R5900Context ctx{};ctx.r[4]=_mm_set_epi64x(0,0x8000);
         ctx.r[5]=_mm_set_epi64x(0,address);ctx.r[6]=_mm_set_epi64x(0,size);
-        ctx.r[28]=_mm_set_epi64x(0,0x360170);
+        ctx.r[28]=_mm_set_epi64x(0,OrochiAddr::gp);
         ps2_stubs::sceMpegDemuxPss(ram,&ctx,runtime.get());
     };
     R5900Context main{};main.pc=0x100100;
-    main.r[29]=_mm_set_epi64x(0,0x9000);main.r[28]=_mm_set_epi64x(0,0x360170);
+    main.r[29]=_mm_set_epi64x(0,0x9000);main.r[28]=_mm_set_epi64x(0,OrochiAddr::gp);
     runtime->eeScheduler().reset(ram,main);
     feed(input,cut);
     if(split)feed(0x30000,packet.size()-cut);
