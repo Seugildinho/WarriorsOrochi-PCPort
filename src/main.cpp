@@ -149,6 +149,7 @@ int main(int argc, char **argv)
             ps2x::iop::setPalVideoTiming(palVideo);
 #ifdef OROCHI_PCSX2_GS
             OrochiPcsx2Host::SetPalVideo(palVideo);
+            OrochiPcsx2Host::SetDiscSerial(OrochiAddr::serial);
 #endif
             std::cout << "[Orochi] video timing: " << (palVideo ? "PAL 50 Hz" : "NTSC 59.94 Hz") << '\n';
         }

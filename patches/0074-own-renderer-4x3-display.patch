@@ -1,0 +1,20 @@
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+index c31e9a4..a9657be 100644
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -2508,9 +2508,12 @@ void PS2Runtime::run()
+         const float srcHeight = static_cast<float>(std::max<uint32_t>(1u, presentHeight));
+         const float screenWidth = static_cast<float>(GetScreenWidth());
+         const float screenHeight = static_cast<float>(GetScreenHeight());
+-        const float scale = std::min(screenWidth / srcWidth, screenHeight / srcHeight);
+-        const float dstWidth = srcWidth * scale;
+-        const float dstHeight = srcHeight * scale;
++        // A PS2 picture is always shown 4:3 on the TV, whatever its line count: 448 lines
++        // (NTSC) and 512 lines (PAL) both fill the same screen. Fitting the frame with square
++        // pixels made a PAL frame 1.25:1, narrower than an NTSC one.
++        constexpr float kDisplayAspect = 4.0f / 3.0f;
++        const float dstHeight = std::min(screenHeight, screenWidth / kDisplayAspect);
++        const float dstWidth = dstHeight * kDisplayAspect;
+         const Rectangle srcRect{0.0f, 0.0f, srcWidth, srcHeight};
+         const Rectangle dstRect{
+             (screenWidth - dstWidth) * 0.5f,

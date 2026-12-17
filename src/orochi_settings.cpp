@@ -23,7 +23,7 @@ namespace
     // multiplicadores de resolucao interna (scale). Ex.: scale 3 = 1920x1344.
     const std::vector<OrochiWindowSize> kWideSizes{{960, 540}, {1280, 720}, {1600, 900}, {1920, 1080}};
     const std::vector<OrochiWindowSize> kStandardSizes{{640, 480}, {960, 720}, {1280, 960}, {1440, 1080}};
-    const std::vector<int> kScales{1, 2, 3, 4, 5, 6, 8};
+    const std::vector<int> kScales{0, 1, 2, 3, 4, 5, 6, 8}; // 0 = automatico
 
     std::filesystem::path settingsPath() { return orochiProgramFolder() / "orochi-settings.ini"; }
 }
@@ -140,7 +140,7 @@ std::filesystem::path orochiPathFromUtf8(const std::string &text)
 // orochiLoadSettings: le o ini. Regras de seguranca:
 //   - crowd fica entre 51 e 147 (147 = limite da tabela de personagens).
 //   - volume e arredondado para multiplos de 10, entre 0 e 100.
-//   - scale fora da lista volta para 2.
+//   - scale fora da lista volta para automatico (0).
 //   - window so vale se for um dos tamanhos da lista do formato escolhido.
 //   - disc so e aceito se for um caminho completo.
 OrochiSettings orochiLoadSettings()
@@ -157,7 +157,7 @@ OrochiSettings orochiLoadSettings()
         if (key == "renderer")
             settings.pcsx2 = value == "pcsx2";
         else if (key == "scale")
-            settings.scale = std::atoi(value.c_str());
+            settings.scale = value == "auto" ? 0 : std::atoi(value.c_str());
         else if (key == "aspect")
             settings.widescreen = value == "16:9";
         else if (key == "display")
@@ -209,7 +209,7 @@ OrochiSettings orochiLoadSettings()
     }
     settings.pcsx2 = settings.pcsx2 && kOrochiHasPcsx2;
     if (std::find(kScales.begin(), kScales.end(), settings.scale) == kScales.end())
-        settings.scale = 2;
+        settings.scale = 0;
     const auto &sizes = settings.sizes();
     for (size_t index = 0; index < sizes.size(); ++index)
         if (window == std::to_string(sizes[index].width) + "x" + std::to_string(sizes[index].height))
@@ -224,7 +224,7 @@ void orochiSaveSettings(const OrochiSettings &settings)
     const OrochiWindowSize size = settings.sizes()[settings.windowSize];
     std::ofstream file(settingsPath());
     file << "renderer=" << (settings.pcsx2 ? "pcsx2" : "own") << '\n'
-         << "scale=" << settings.scale << '\n'
+         << "scale=" << (settings.scale ? std::to_string(settings.scale) : std::string("auto")) << '\n'
          << "aspect=" << (settings.widescreen ? "16:9" : "4:3") << '\n'
          << "display=" << (settings.fullscreen ? "fullscreen" : "window") << '\n'
          << "window=" << size.width << 'x' << size.height << '\n'

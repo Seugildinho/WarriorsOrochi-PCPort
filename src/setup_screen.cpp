@@ -1081,6 +1081,8 @@ namespace
             case Row::Scale:
                 if (!s.pcsx2)
                     return "640x448 (só no PCSX2)";
+                if (s.scale == 0)
+                    return "Automática (pela tela; 1080p = 3x, 1920x1344)";
                 return std::to_string(s.scale) + "x — " + std::to_string(640 * s.scale) + "x" +
                        std::to_string(448 * s.scale) + (s.scale == 1 ? " (nativa)" : "");
             case Row::Aspect:

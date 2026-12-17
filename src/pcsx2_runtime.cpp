@@ -24,6 +24,7 @@
 #include "raylib.h"
 #include "game_settings.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
@@ -86,7 +87,7 @@ bool OrochiPcsx2Window::CaptureKey()
 //   1. Se o patch widescreen esta ativo e o Setup nao posicionou a janela,
 //      usa uma janela 960x540 (16:9).
 //   2. Cria a janela filha onde o Direct3D 11 desenha.
-//   3. Resolucao interna: padrao 2x; OROCHI_PCSX2_SCALE muda.
+//   3. Resolucao interna: automatica pela altura do monitor (1080p = 3x); OROCHI_PCSX2_SCALE fixa.
 //      Exemplo: OROCHI_PCSX2_SCALE=4 -> 2560x1792 internos (4 x 640x448).
 //      O Setup grava esse valor a partir da aba Graficos.
 //   4. Inicia o GS; se falhar retorna false e main.cpp usa outro renderer.
@@ -102,9 +103,19 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
     void *window = OrochiPcsx2Window::Create(GetWindowHandle(), width, height);
     if (!window)
         return false;
-    unsigned upscale = 2;
+    // Internal scale: OROCHI_PCSX2_SCALE (1..8), or "auto"/0/unset = the smallest multiplier
+    // whose 448 PS2 lines cover the monitor height (F10 can go full screen at any time):
+    // 1080p -> 3x (1920x1344), 1440p -> 4x, 2160p -> 5x.
+    unsigned upscale = 0;
     if (const char *scale = std::getenv("OROCHI_PCSX2_SCALE"))
-        upscale = static_cast<unsigned>(std::max(1, std::atoi(scale)));
+        upscale = static_cast<unsigned>(std::max(0, std::atoi(scale)));
+    if (upscale == 0)
+    {
+        const int monitorHeight = std::max({GetMonitorHeight(GetCurrentMonitor()), GetScreenHeight(), 448});
+        upscale = std::min(8u, static_cast<unsigned>((monitorHeight + 447) / 448));
+        if (upscale == 7)
+            upscale = 8;
+    }
     const std::string resources = OrochiPcsx2Window::ExecutableDirectory() + "/pcsx2-resources";
     if (!OrochiPcsx2Gs::Start(resources.c_str(), window, width, height, upscale, widescreen))
         return false;

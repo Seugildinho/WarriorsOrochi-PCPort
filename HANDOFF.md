@@ -53,7 +53,19 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   tempo; o LINKDATA europeu numera os arquivos de outro jeito. `make_pal60.py` agora mantém constantes inteiras que
   diferem até 5% (identificadores: 45) e o argumento 50/3 de 0x1ee518; os offsets XYOFFSET do GS continuam. 349
   patches. Boot: cabeçalho igual à USA (`relatorios/europa60-acampamento.png`), ~60 VSyncs/s, regressões ok.
-- **Ainda a revisar:** trecho reescrito em `FUN_00162680` e as 3 funções alteradas do ovl_00 (sem análise PAL).
+- **Revisado (17/12):** `FUN_00162680` só troca a alocação de registradores (1.0 em `$f20`) e multiplica um limite
+  por 1.1 quando o campo 0x148 vale 0x1C: mudança de jogabilidade da versão europeia, não de tempo; fica como está.
+  Ovl_00: `FUN_00834e00` tem dois 50 → 60 (agora no pal60); as outras duas não têm constante de tempo.
+- **pal60 em todos os módulos:** `make_pal60.py` agora percorre principal, ovl_00 e ovl_01 (patches por módulo e
+  endereço; `apply_game_patches.py` aplica o ovl_01 só nos `zzz_ovl01_*`) e também as funções "iguais": nelas,
+  floats em LUI com a escala exata 6/5 (50→60, 1/50→1/60, π/200→π/240…) passam a valer 60 Hz. 427 patches
+  (eram 349). Três floats fora da escala ficam em `review` (0x1ed744, 0x291194, 0x2a22ec).
+- **Serial no PCSX2:** o GS recebe o serial da região do build (SLES-54875 na europeia); o GameDB do PCSX2 não tem
+  correções para nenhuma das duas, então muda só o nome de dumps/capturas e a pasta `textures/<serial>`.
+- **Resolução interna automática (padrão):** `scale=auto` escolhe o menor multiplicador que cobre a altura do
+  monitor: 1080p → 3x (1920x1344), 1440p → 4x, 4K → 5x. Quem já tem `orochi-settings.ini` com `scale=2` precisa
+  escolher "Automática" no Setup.
+- **Renderizador próprio em 4:3:** patch 0074 apresenta sempre em 4:3 (o PAL de 512 linhas saía 1,25:1, estreito).
 - **PS2Recomp (17/12/2026):** base continua `eb8688b`; 16 correções do oficial (até `a25c97a`) entraram como patches
   0057-0072 (instruções MOVZ/MOVN, MMI, CVT.S.W, VU1 vf0/EFU/VCALLMSR, memórias do VU, DMA de pacotes, retornos de
   thread do EE/IOP, timer do IOP, MPG que dá a volta na micro memória, FLG=3). De fora: #359 (reformulação do IOP que
@@ -62,7 +74,7 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Opção 50 Hz (17/12/2026):** Setup > Jogo > Frequência (`refresh=60/50` no ini; `OROCHI_50HZ=1` manda). Com 50 Hz
   na Europa: patch 0073 põe o VBlank do EE em 20 ms e as esperas de VBlank do IOP em 50 Hz; o PCSX2 recebe PAL/50 Hz
   e SMODE1 padrão com CMOD=3. Medido: 50 VSyncs/s; com o renderizador PCSX2 a imagem PAL ocupa a tela toda
-  (`relatorios/europa50-selecao-historia.png`). O renderizador próprio ainda mostra a tela PAL estreita.
+  (`relatorios/europa50-selecao-historia.png`). O renderizador próprio mostrava a tela PAL estreita (corrigido pelo patch 0074).
   `run_probe.py --renderer pcsx2` agora captura a imagem do PCSX2 (o que o jogador vê).
 - **Batalha europeia a 60 Hz (17/12/2026):** com controle ao vivo (`run_probe --live-inputs` + `control_probe`):
   menu → História → Shu → acampamento → NEXT → Ueda → dificuldade → narração (TRIANGLE encerra) → preparação

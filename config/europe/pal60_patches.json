@@ -482,6 +482,38 @@
    "module": "main"
   },
   {
+   "address": "0x0017e00c",
+   "original": "0x3c0340c0",
+   "value": "0x3c0340a0",
+   "kind": "float",
+   "note": "FUN_0017d6f0@17d6f0: float 6 -> 5",
+   "module": "main"
+  },
+  {
+   "address": "0x001802cc",
+   "original": "0x3c024248",
+   "value": "0x3c024270",
+   "kind": "float",
+   "note": "FUN_0017fc50@17fc50: float 50 -> 60",
+   "module": "main"
+  },
+  {
+   "address": "0x001837a0",
+   "original": "0x3c0242c8",
+   "value": "0x3c0242f0",
+   "kind": "float",
+   "note": "FUN_001833a0@1833a0: float 100 -> 120",
+   "module": "main"
+  },
+  {
+   "address": "0x00183e2c",
+   "original": "0x3c0242c8",
+   "value": "0x3c0242f0",
+   "kind": "float",
+   "note": "FUN_00183980@183980: float 100 -> 120",
+   "module": "main"
+  },
+  {
    "address": "0x001904bc",
    "original": "0x240305dc",
    "value": "0x24030708",
@@ -794,6 +826,30 @@
    "module": "main"
   },
   {
+   "address": "0x001aea88",
+   "original": "0x3c033ca3",
+   "value": "0x3c033c88",
+   "kind": "float",
+   "note": "FUN_001ae5d0@1ae5d0: float 0.0198975 -> 0.0166016",
+   "module": "main"
+  },
+  {
+   "address": "0x001aea8c",
+   "original": "0x3c044248",
+   "value": "0x3c044270",
+   "kind": "float",
+   "note": "FUN_001ae5d0@1ae5d0: float 50 -> 60",
+   "module": "main"
+  },
+  {
+   "address": "0x001aee38",
+   "original": "0x3c034248",
+   "value": "0x3c034270",
+   "kind": "float",
+   "note": "FUN_001ae990@1ae990: float 50 -> 60",
+   "module": "main"
+  },
+  {
    "address": "0x001cd300",
    "original": "0x3c0251eb",
    "value": "0x3c024444",
@@ -847,6 +903,22 @@
    "value": "0x2a0100b5",
    "kind": "slti",
    "note": "FUN_001e3180@1e3180: 151 -> 181",
+   "module": "main"
+  },
+  {
+   "address": "0x001e5038",
+   "original": "0x3c033d23",
+   "value": "0x3c033d08",
+   "kind": "float",
+   "note": "FUN_001e4bc0@1e4bc0: float 0.04 -> 0.0333333",
+   "module": "main"
+  },
+  {
+   "address": "0x001e503c",
+   "original": "0x3463d70a",
+   "value": "0x34638889",
+   "kind": "float",
+   "note": "FUN_001e4bc0@1e4bc0: float 0.04 -> 0.0333333 (low half)",
    "module": "main"
   },
   {
@@ -959,6 +1031,14 @@
    "value": "0x2403012c",
    "kind": "addiu",
    "note": "FUN_001f1000@1f1000: 250 -> 300",
+   "module": "main"
+  },
+  {
+   "address": "0x001f24e8",
+   "original": "0x3c024248",
+   "value": "0x3c024270",
+   "kind": "float",
+   "note": "FUN_001f1dc0@1f1dc0: float 50 -> 60",
    "module": "main"
   },
   {
@@ -1218,6 +1298,174 @@
    "module": "main"
   },
   {
+   "address": "0x0022fc78",
+   "original": "0x3c033d88",
+   "value": "0x3c033d63",
+   "kind": "float",
+   "note": "FUN_0022f6f0@22f6f0: float 0.0666667 -> 0.0555556",
+   "module": "main"
+  },
+  {
+   "address": "0x0022fc80",
+   "original": "0x34638888",
+   "value": "0x34638e39",
+   "kind": "float",
+   "note": "FUN_0022f6f0@22f6f0: float 0.0666667 -> 0.0555556 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0022fe24",
+   "original": "0x3c033d88",
+   "value": "0x3c033d63",
+   "kind": "float",
+   "note": "FUN_0022f870@22f870: float 0.0666667 -> 0.0555556",
+   "module": "main"
+  },
+  {
+   "address": "0x0022fe2c",
+   "original": "0x34638888",
+   "value": "0x34638e39",
+   "kind": "float",
+   "note": "FUN_0022f870@22f870: float 0.0666667 -> 0.0555556 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00230148",
+   "original": "0x3c033c03",
+   "value": "0x3c033bda",
+   "kind": "float",
+   "note": "FUN_0022fbc0@22fbc0: float 0.008 -> 0.00666667",
+   "module": "main"
+  },
+  {
+   "address": "0x0023014c",
+   "original": "0x3463126f",
+   "value": "0x3463740e",
+   "kind": "float",
+   "note": "FUN_0022fbc0@22fbc0: float 0.008 -> 0.00666667 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0023042c",
+   "original": "0x3c033c5a",
+   "value": "0x3c033c36",
+   "kind": "float",
+   "note": "FUN_0022fe40@22fe40: float 0.0133333 -> 0.0111111",
+   "module": "main"
+  },
+  {
+   "address": "0x00230434",
+   "original": "0x3463740e",
+   "value": "0x34630b61",
+   "kind": "float",
+   "note": "FUN_0022fe40@22fe40: float 0.0133333 -> 0.0111111 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0023071c",
+   "original": "0x3c023d88",
+   "value": "0x3c023d63",
+   "kind": "float",
+   "note": "FUN_00230100@230100: float 0.0666667 -> 0.0555556",
+   "module": "main"
+  },
+  {
+   "address": "0x00230720",
+   "original": "0x34428888",
+   "value": "0x34428e39",
+   "kind": "float",
+   "note": "FUN_00230100@230100: float 0.0666667 -> 0.0555556 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00230734",
+   "original": "0x3c023cea",
+   "value": "0x3c023cc3",
+   "kind": "float",
+   "note": "FUN_00230100@230100: float 0.0285714 -> 0.0238095",
+   "module": "main"
+  },
+  {
+   "address": "0x00230738",
+   "original": "0x34430ea1",
+   "value": "0x34430c32",
+   "kind": "float",
+   "note": "FUN_00230100@230100: float 0.0285714 -> 0.0238095 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x002307c4",
+   "original": "0x3c033cea",
+   "value": "0x3c033cc3",
+   "kind": "float",
+   "note": "FUN_00230100@230100: float 0.0285714 -> 0.0238095",
+   "module": "main"
+  },
+  {
+   "address": "0x002307c8",
+   "original": "0x34640ea1",
+   "value": "0x34640c32",
+   "kind": "float",
+   "note": "FUN_00230100@230100: float 0.0285714 -> 0.0238095 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00231ec4",
+   "original": "0x3c033ba3",
+   "value": "0x3c033b88",
+   "kind": "float",
+   "note": "FUN_00231140@231140: float 0.005 -> 0.00416667",
+   "module": "main"
+  },
+  {
+   "address": "0x00231ec8",
+   "original": "0x3463d70a",
+   "value": "0x34638889",
+   "kind": "float",
+   "note": "FUN_00231140@231140: float 0.005 -> 0.00416667 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00231fac",
+   "original": "0x3c033ba3",
+   "value": "0x3c033b88",
+   "kind": "float",
+   "note": "FUN_00231140@231140: float 0.005 -> 0.00416667",
+   "module": "main"
+  },
+  {
+   "address": "0x00231fb0",
+   "original": "0x3463d70a",
+   "value": "0x34638889",
+   "kind": "float",
+   "note": "FUN_00231140@231140: float 0.005 -> 0.00416667 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00233bdc",
+   "original": "0x3c033ca3",
+   "value": "0x3c033c88",
+   "kind": "float",
+   "note": "orochi_block_233470@233470: float 0.02 -> 0.0166667",
+   "module": "main"
+  },
+  {
+   "address": "0x00233be4",
+   "original": "0x3464d70a",
+   "value": "0x34648889",
+   "kind": "float",
+   "note": "orochi_block_233470@233470: float 0.02 -> 0.0166667 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00233d18",
+   "original": "0x3c024248",
+   "value": "0x3c024270",
+   "kind": "float",
+   "note": "orochi_block_2337a0@2337a0: float 50 -> 60",
+   "module": "main"
+  },
+  {
    "address": "0x00233fdc",
    "original": "0x24040100",
    "value": "0x240400e0",
@@ -1263,6 +1511,22 @@
    "value": "0x24040df0",
    "kind": "addiu",
    "note": "FUN_00234dc0@234dc0: 4080 -> 3568",
+   "module": "main"
+  },
+  {
+   "address": "0x00235b74",
+   "original": "0x3c023ca3",
+   "value": "0x3c023c88",
+   "kind": "float",
+   "note": "FUN_00235550@235550: float 0.02 -> 0.0166667",
+   "module": "main"
+  },
+  {
+   "address": "0x00235b7c",
+   "original": "0x3442d70a",
+   "value": "0x34428889",
+   "kind": "float",
+   "note": "FUN_00235550@235550: float 0.02 -> 0.0166667 (low half)",
    "module": "main"
   },
   {
@@ -1490,6 +1754,22 @@
    "module": "main"
   },
   {
+   "address": "0x002449f4",
+   "original": "0x3c033dcc",
+   "value": "0x3c033daa",
+   "kind": "float",
+   "note": "FUN_00243ec0@243ec0: float 0.1 -> 0.0833333",
+   "module": "main"
+  },
+  {
+   "address": "0x002449f8",
+   "original": "0x3463cccc",
+   "value": "0x3463aaab",
+   "kind": "float",
+   "note": "FUN_00243ec0@243ec0: float 0.1 -> 0.0833333 (low half)",
+   "module": "main"
+  },
+  {
    "address": "0x0024621c",
    "original": "0x240301f4",
    "value": "0x24030258",
@@ -1519,6 +1799,14 @@
    "value": "0x240300f0",
    "kind": "addiu",
    "note": "FUN_00245fc0@245fc0: 195 -> 240",
+   "module": "main"
+  },
+  {
+   "address": "0x0024b310",
+   "original": "0x3c034248",
+   "value": "0x3c034270",
+   "kind": "float",
+   "note": "orochi_block_24a8b8@24a8b8: float 50 -> 60",
    "module": "main"
   },
   {
@@ -1647,6 +1935,38 @@
    "value": "0x34630000",
    "kind": "float",
    "note": "FUN_00251a00@251a00: float 3000 -> 3600 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00255184",
+   "original": "0x3c033d2b",
+   "value": "0x3c033d0e",
+   "kind": "float",
+   "note": "FUN_00254600@254600: float 0.0418879 -> 0.0349066",
+   "module": "main"
+  },
+  {
+   "address": "0x00255188",
+   "original": "0x346392a6",
+   "value": "0x3463fa35",
+   "kind": "float",
+   "note": "FUN_00254600@254600: float 0.0418879 -> 0.0349066 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00257f9c",
+   "original": "0x3c033e4c",
+   "value": "0x3c033e2a",
+   "kind": "float",
+   "note": "FUN_002574e0@2574e0: float 0.2 -> 0.166667",
+   "module": "main"
+  },
+  {
+   "address": "0x00257fa8",
+   "original": "0x3462cccd",
+   "value": "0x3462aaab",
+   "kind": "float",
+   "note": "FUN_002574e0@2574e0: float 0.2 -> 0.166667 (low half)",
    "module": "main"
   },
   {
@@ -1858,6 +2178,46 @@
    "module": "main"
   },
   {
+   "address": "0x00268800",
+   "original": "0x3c023ca3",
+   "value": "0x3c023c88",
+   "kind": "float",
+   "note": "FUN_00267be0@267be0: float 0.02 -> 0.0166667",
+   "module": "main"
+  },
+  {
+   "address": "0x00268804",
+   "original": "0x3443d70a",
+   "value": "0x34438889",
+   "kind": "float",
+   "note": "FUN_00267be0@267be0: float 0.02 -> 0.0166667 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x00268808",
+   "original": "0x3c024248",
+   "value": "0x3c024270",
+   "kind": "float",
+   "note": "FUN_00267be0@267be0: float 50 -> 60",
+   "module": "main"
+  },
+  {
+   "address": "0x0026a610",
+   "original": "0x3c0340c0",
+   "value": "0x3c0340a0",
+   "kind": "float",
+   "note": "FUN_00269840@269840: float 6 -> 5",
+   "module": "main"
+  },
+  {
+   "address": "0x0026ac00",
+   "original": "0x3c0340c0",
+   "value": "0x3c0340a0",
+   "kind": "float",
+   "note": "FUN_00269e20@269e20: float 6 -> 5",
+   "module": "main"
+  },
+  {
    "address": "0x0026b354",
    "original": "0x24050bb8",
    "value": "0x24050e10",
@@ -1927,6 +2287,22 @@
    "value": "0x3863003c",
    "kind": "xori",
    "note": "orochi_block_26c1c8@26c1c8: 50 -> 60",
+   "module": "main"
+  },
+  {
+   "address": "0x0026f3ec",
+   "original": "0x3c033ca3",
+   "value": "0x3c033c88",
+   "kind": "float",
+   "note": "orochi_block_26e840@26e840: float 0.02 -> 0.0166667",
+   "module": "main"
+  },
+  {
+   "address": "0x0026f3f0",
+   "original": "0x3463d70a",
+   "value": "0x34638889",
+   "kind": "float",
+   "note": "orochi_block_26e840@26e840: float 0.02 -> 0.0166667 (low half)",
    "module": "main"
   },
   {
@@ -2266,11 +2642,227 @@
    "module": "main"
   },
   {
+   "address": "0x0027fbd0",
+   "original": "0x3c034248",
+   "value": "0x3c034270",
+   "kind": "float",
+   "note": "FUN_0027eb10@27eb10: float 50 -> 60",
+   "module": "main"
+  },
+  {
+   "address": "0x002888ac",
+   "original": "0x3c024248",
+   "value": "0x3c024270",
+   "kind": "float",
+   "note": "FUN_00287340@287340: float 50 -> 60",
+   "module": "main"
+  },
+  {
+   "address": "0x002890c4",
+   "original": "0x3c044248",
+   "value": "0x3c044270",
+   "kind": "float",
+   "note": "FUN_002880c0@2880c0: float 50 -> 60",
+   "module": "main"
+  },
+  {
+   "address": "0x0028a844",
+   "original": "0x3c034abe",
+   "value": "0x3c034ae4",
+   "kind": "float",
+   "note": "FUN_00289690@289690: float 6.25e+06 -> 7.5e+06",
+   "module": "main"
+  },
+  {
+   "address": "0x0028a848",
+   "original": "0x3463bc20",
+   "value": "0x3463e1c0",
+   "kind": "float",
+   "note": "FUN_00289690@289690: float 6.25e+06 -> 7.5e+06 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028a93c",
+   "original": "0x3c03439d",
+   "value": "0x3c0343bc",
+   "kind": "float",
+   "note": "FUN_00289690@289690: float 314.159 -> 376.991",
+   "module": "main"
+  },
+  {
+   "address": "0x0028a940",
+   "original": "0x34631463",
+   "value": "0x34637edd",
+   "kind": "float",
+   "note": "FUN_00289690@289690: float 314.159 -> 376.991 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028ae78",
+   "original": "0x3c034abe",
+   "value": "0x3c034ae4",
+   "kind": "float",
+   "note": "FUN_00289a10@289a10: float 6.25e+06 -> 7.5e+06",
+   "module": "main"
+  },
+  {
+   "address": "0x0028ae7c",
+   "original": "0x3463bc20",
+   "value": "0x3463e1c0",
+   "kind": "float",
+   "note": "FUN_00289a10@289a10: float 6.25e+06 -> 7.5e+06 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028af74",
+   "original": "0x3c03439d",
+   "value": "0x3c0343bc",
+   "kind": "float",
+   "note": "FUN_00289a10@289a10: float 314.159 -> 376.991",
+   "module": "main"
+  },
+  {
+   "address": "0x0028af78",
+   "original": "0x34631463",
+   "value": "0x34637edd",
+   "kind": "float",
+   "note": "FUN_00289a10@289a10: float 314.159 -> 376.991 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028c15c",
+   "original": "0x3c034abe",
+   "value": "0x3c034ae4",
+   "kind": "float",
+   "note": "FUN_0028a650@28a650: float 6.25e+06 -> 7.5e+06",
+   "module": "main"
+  },
+  {
+   "address": "0x0028c160",
+   "original": "0x3463bc20",
+   "value": "0x3463e1c0",
+   "kind": "float",
+   "note": "FUN_0028a650@28a650: float 6.25e+06 -> 7.5e+06 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028c258",
+   "original": "0x3c03439d",
+   "value": "0x3c0343bc",
+   "kind": "float",
+   "note": "FUN_0028a650@28a650: float 314.159 -> 376.991",
+   "module": "main"
+  },
+  {
+   "address": "0x0028c25c",
+   "original": "0x34631463",
+   "value": "0x34637edd",
+   "kind": "float",
+   "note": "FUN_0028a650@28a650: float 314.159 -> 376.991 (low half)",
+   "module": "main"
+  },
+  {
    "address": "0x0028d4e0",
    "original": "0x24020096",
    "value": "0x240200b4",
    "kind": "addiu",
    "note": "FUN_0028c490@28c490: 150 -> 180",
+   "module": "main"
+  },
+  {
+   "address": "0x0028d724",
+   "original": "0x3c033c80",
+   "value": "0x3c033c56",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float 0.015708 -> 0.01309",
+   "module": "main"
+  },
+  {
+   "address": "0x0028d728",
+   "original": "0x3463adfc",
+   "value": "0x34637750",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float 0.015708 -> 0.01309 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028d75c",
+   "original": "0x3c02bc80",
+   "value": "0x3c02bc56",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float -0.015708 -> -0.01309",
+   "module": "main"
+  },
+  {
+   "address": "0x0028d760",
+   "original": "0x3442adfc",
+   "value": "0x34427750",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float -0.015708 -> -0.01309 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028d8a0",
+   "original": "0x3c033c80",
+   "value": "0x3c033c56",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float 0.015708 -> 0.01309",
+   "module": "main"
+  },
+  {
+   "address": "0x0028d8a4",
+   "original": "0x3463adfc",
+   "value": "0x34637750",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float 0.015708 -> 0.01309 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028d8d8",
+   "original": "0x3c02bc80",
+   "value": "0x3c02bc56",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float -0.015708 -> -0.01309",
+   "module": "main"
+  },
+  {
+   "address": "0x0028d8dc",
+   "original": "0x3442adfc",
+   "value": "0x34427750",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float -0.015708 -> -0.01309 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028da98",
+   "original": "0x3c033c80",
+   "value": "0x3c033c56",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float 0.015708 -> 0.01309",
+   "module": "main"
+  },
+  {
+   "address": "0x0028da9c",
+   "original": "0x3463adfc",
+   "value": "0x34637750",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float 0.015708 -> 0.01309 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x0028dad0",
+   "original": "0x3c02bc80",
+   "value": "0x3c02bc56",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float -0.015708 -> -0.01309",
+   "module": "main"
+  },
+  {
+   "address": "0x0028dad4",
+   "original": "0x3442adfc",
+   "value": "0x34427750",
+   "kind": "float",
+   "note": "FUN_0028c6a0@28c6a0: float -0.015708 -> -0.01309 (low half)",
    "module": "main"
   },
   {
@@ -2303,6 +2895,22 @@
    "value": "0x34630000",
    "kind": "float",
    "note": "FUN_0029e0e0@29e0e0: float 0.898438 -> 0.75 (low half)",
+   "module": "main"
+  },
+  {
+   "address": "0x002a22f0",
+   "original": "0x3c053d88",
+   "value": "0x3c053d63",
+   "kind": "float",
+   "note": "FUN_002a1300@2a1300: float 0.0666667 -> 0.0555556",
+   "module": "main"
+  },
+  {
+   "address": "0x002a22f8",
+   "original": "0x34a58888",
+   "value": "0x34a58e39",
+   "kind": "float",
+   "note": "FUN_002a1300@2a1300: float 0.0666667 -> 0.0555556 (low half)",
    "module": "main"
   },
   {
@@ -2792,9 +3400,43 @@
    "kind": "addiu",
    "note": "FUN_002ec1e0@2ec1e0: 150 -> 180",
    "module": "main"
+  },
+  {
+   "address": "0x00836c20",
+   "original": "0x24030032",
+   "value": "0x2403003c",
+   "kind": "addiu",
+   "note": "FUN_00834e00@834e00: 50 -> 60",
+   "module": "ovl_00"
+  },
+  {
+   "address": "0x00836c54",
+   "original": "0x24030032",
+   "value": "0x2403003c",
+   "kind": "addiu",
+   "note": "FUN_00834e00@834e00: 50 -> 60",
+   "module": "ovl_00"
   }
  ],
  "review": [
+  {
+   "module": "main",
+   "function": "FUN_001ec0b0@1ec0b0",
+   "europe": "0x001ed744",
+   "reason": "float 2 (USA 1) in an unchanged function, not a 6/5 scale"
+  },
+  {
+   "module": "main",
+   "function": "FUN_002901a0@2901a0",
+   "europe": "0x00291194",
+   "reason": "float 16 (USA 20) in an unchanged function, not a 6/5 scale"
+  },
+  {
+   "module": "main",
+   "function": "FUN_002a1300@2a1300",
+   "europe": "0x002a22ec",
+   "reason": "float 1.46667 (USA 1.38889) in an unchanged function, not a 6/5 scale"
+  },
   {
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101d80",
@@ -2804,6 +3446,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101d88",
    "europe": "0x00101d88",
@@ -2812,6 +3455,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101da4",
    "europe": "0x00101da0",
@@ -2820,6 +3464,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101db4",
    "europe": "0x00101db4",
@@ -2828,6 +3473,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101dbc",
    "europe": "0x00101dc4",
@@ -2836,6 +3482,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101dc0",
    "europe": "0x00101dd4",
@@ -2844,6 +3491,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101de8",
    "europe": "0x00101de8",
@@ -2868,6 +3516,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101f10",
    "europe": "0x00101f18",
@@ -2876,6 +3525,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101f28",
    "europe": "0x00101f2c",
@@ -2884,6 +3534,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101f30",
    "europe": "0x00101f38",
@@ -2892,6 +3543,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101f38",
    "europe": "0x00101f48",
@@ -2908,6 +3560,7 @@
    "reason": "LUI changed, not a float"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101f3c",
    "europe": "0x00101f68",
@@ -2916,6 +3569,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101f4c",
    "europe": "0x00101f6c",
@@ -2924,6 +3578,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00101f78",
    "europe": "0x00101f80",
@@ -2940,6 +3595,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00102190",
    "europe": "0x0010219c",
@@ -2948,6 +3604,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x00102194",
    "europe": "0x001021a4",
@@ -2964,6 +3621,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x001021c4",
    "europe": "0x001021d0",
@@ -2996,6 +3654,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00101c30@101c30",
    "usa": "0x001021dc",
    "europe": "0x001021f4",
@@ -3102,6 +3761,7 @@
    "reason": "identifier-like constant kept: 12784 (USA 12768)"
   },
   {
+   "module": "main",
    "function": "orochi_referenced_001235b0@1235b0",
    "usa": "0x00123620",
    "europe": "0x00123640",
@@ -3110,6 +3770,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "orochi_referenced_001235b0@1235b0",
    "usa": "0x00123628",
    "europe": "0x00123678",
@@ -3154,6 +3815,7 @@
    "reason": "identifier-like constant kept: 16374 (USA 16373)"
   },
   {
+   "module": "main",
    "function": "FUN_001613e0@1613e0",
    "usa": "0x001613e4",
    "europe": "0x00161424",
@@ -3162,6 +3824,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_001613e0@1613e0",
    "usa": "0x00161404",
    "europe": "0x00161448",
@@ -3170,6 +3833,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_001613e0@1613e0",
    "usa": "0x00161408",
    "europe": "0x00161454",
@@ -3178,6 +3842,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_001613e0@1613e0",
    "usa": "0x00161414",
    "europe": "0x0016145c",
@@ -3274,6 +3939,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001613e0@1613e0",
    "usa": "0x00161bec",
    "europe": "0x00161c38",
@@ -3322,6 +3988,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001613e0@1613e0",
    "usa": "0x00161fc0",
    "europe": "0x0016201c",
@@ -3330,6 +3997,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_001613e0@1613e0",
    "usa": "0x00162034",
    "europe": "0x001620a0",
@@ -3354,6 +4022,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001613e0@1613e0",
    "usa": "0x00162048",
    "europe": "0x001620bc",
@@ -3362,6 +4031,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x00162684",
    "europe": "0x001626f4",
@@ -3370,6 +4040,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x00162688",
    "europe": "0x00162700",
@@ -3378,6 +4049,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x001626ac",
    "europe": "0x00162720",
@@ -3386,6 +4058,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x001626b4",
    "europe": "0x0016272c",
@@ -3394,6 +4067,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x001626b8",
    "europe": "0x0016273c",
@@ -3490,6 +4164,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x00162c54",
    "europe": "0x00162cd0",
@@ -3546,6 +4221,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x001632cc",
    "europe": "0x0016335c",
@@ -3562,6 +4238,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x001632e4",
    "europe": "0x00163370",
@@ -3578,6 +4255,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00162680@162680",
    "usa": "0x0016345c",
    "europe": "0x0016356c",
@@ -3610,6 +4288,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "orochi_block_1636a8@1636a8",
    "usa": "0x00163754",
    "europe": "0x00163864",
@@ -3618,6 +4297,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "orochi_block_1636a8@1636a8",
    "usa": "0x00163758",
    "europe": "0x00163870",
@@ -3626,6 +4306,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x001674a0",
    "europe": "0x001675b0",
@@ -3634,6 +4315,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x001674ac",
    "europe": "0x001675e0",
@@ -3642,6 +4324,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x001674b8",
    "europe": "0x001675f0",
@@ -3650,6 +4333,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x00167f54",
    "europe": "0x00168138",
@@ -3658,6 +4342,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x0016bb94",
    "europe": "0x0016bd74",
@@ -3666,6 +4351,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x0016bba0",
    "europe": "0x0016bda4",
@@ -3674,6 +4360,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x0016bbac",
    "europe": "0x0016bdb4",
@@ -3690,6 +4377,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x0016c64c",
    "europe": "0x0016c900",
@@ -3698,6 +4386,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_001673a0@1673a0",
    "usa": "0x00170238",
    "europe": "0x001704e8",
@@ -3706,6 +4395,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00190390@190390",
    "usa": "0x00190550",
    "europe": "0x0019083c",
@@ -3722,6 +4412,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "orochi_block_190600@190600",
    "usa": "0x0019066c",
    "europe": "0x00190994",
@@ -3738,6 +4429,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "orochi_block_190600@190600",
    "usa": "0x0019070c",
    "europe": "0x00190a40",
@@ -3746,6 +4438,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "orochi_block_190600@190600",
    "usa": "0x00190718",
    "europe": "0x00190a48",
@@ -3754,6 +4447,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "orochi_block_190758@190758",
    "usa": "0x00190778",
    "europe": "0x00190b4c",
@@ -3762,6 +4456,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "orochi_block_190758@190758",
    "usa": "0x0019077c",
    "europe": "0x00190b60",
@@ -3794,6 +4489,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0019b380@19b380",
    "usa": "0x0019b388",
    "europe": "0x0019b778",
@@ -3810,6 +4506,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0019b380@19b380",
    "usa": "0x0019b57c",
    "europe": "0x0019b970",
@@ -3842,6 +4539,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0019b380@19b380",
    "usa": "0x0019b5e0",
    "europe": "0x0019b9d0",
@@ -3850,6 +4548,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_0019b380@19b380",
    "usa": "0x0019b66c",
    "europe": "0x0019baa0",
@@ -3882,6 +4581,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0019b380@19b380",
    "usa": "0x0019b804",
    "europe": "0x0019bc3c",
@@ -3890,6 +4590,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_0019f3e0@19f3e0",
    "usa": "0x0019f870",
    "europe": "0x0019fcb0",
@@ -3898,6 +4599,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001a1f20@1a1f20",
    "usa": "0x001a2234",
    "europe": "0x001a2674",
@@ -3912,6 +4614,7 @@
    "reason": "identifier-like constant kept: 34079 (USA 34953)"
   },
   {
+   "module": "main",
    "function": "orochi_referenced_001ccec8@1ccec8",
    "usa": "0x001ccef0",
    "europe": "0x001cd320",
@@ -3936,6 +4639,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "orochi_referenced_001cd7e8@1cd7e8",
    "usa": "0x001cd7f8",
    "europe": "0x001cdc20",
@@ -3960,6 +4664,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "orochi_block_1d5e10@1d5e10",
    "usa": "0x001d5e50",
    "europe": "0x001d6280",
@@ -4000,6 +4705,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001e34a0@1e34a0",
    "usa": "0x001e34c8",
    "europe": "0x001e38f8",
@@ -4056,6 +4762,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001e34a0@1e34a0",
    "usa": "0x001e3518",
    "europe": "0x001e3918",
@@ -4064,6 +4771,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001e34a0@1e34a0",
    "usa": "0x001e352c",
    "europe": "0x001e3930",
@@ -4090,6 +4798,7 @@
    "reason": "identifier-like constant kept: 5096 (USA 5080)"
   },
   {
+   "module": "main",
    "function": "FUN_001e7030@1e7030",
    "usa": "0x001e7044",
    "europe": "0x001e7304",
@@ -4170,6 +4879,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001e7030@1e7030",
    "usa": "0x001e710c",
    "europe": "0x001e73d0",
@@ -4178,6 +4888,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_001e7030@1e7030",
    "usa": "0x001e7110",
    "europe": "0x001e73d8",
@@ -4186,6 +4897,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001e7030@1e7030",
    "usa": "0x001e711c",
    "europe": "0x001e73fc",
@@ -4194,6 +4906,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001e9260@1e9260",
    "usa": "0x001e9298",
    "europe": "0x001e9738",
@@ -4202,6 +4915,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_001e9260@1e9260",
    "usa": "0x001e929c",
    "europe": "0x001e9744",
@@ -4218,6 +4932,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001e9260@1e9260",
    "usa": "0x001e9318",
    "europe": "0x001e97b8",
@@ -4226,6 +4941,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_001e9260@1e9260",
    "usa": "0x001e9348",
    "europe": "0x001e9818",
@@ -4258,6 +4974,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001ee110@1ee110",
    "usa": "0x001ee150",
    "europe": "0x001ee510",
@@ -4271,6 +4988,7 @@
    "reason": "excluded: argument 50 where the USA passes 3 (FUN_001ee110): a different unit, kept as in Europe"
   },
   {
+   "module": "main",
    "function": "FUN_001ee110@1ee110",
    "usa": "0x001ee154",
    "europe": "0x001ee51c",
@@ -4279,6 +4997,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001ee110@1ee110",
    "usa": "0x001ee1a0",
    "europe": "0x001ee560",
@@ -4295,6 +5014,7 @@
    "reason": "LUI changed, not a float"
   },
   {
+   "module": "main",
    "function": "FUN_001ee110@1ee110",
    "usa": "0x001ee1b0",
    "europe": "0x001ee5c8",
@@ -4303,6 +5023,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001f0a90@1f0a90",
    "usa": "0x001f0a98",
    "europe": "0x001f0ec8",
@@ -4311,6 +5032,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001f0a90@1f0a90",
    "usa": "0x001f0aa4",
    "europe": "0x001f0ed0",
@@ -4335,6 +5057,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001f0a90@1f0a90",
    "usa": "0x001f0c18",
    "europe": "0x001f1048",
@@ -4359,6 +5082,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_001f5080@1f5080",
    "usa": "0x001f5088",
    "europe": "0x001f54d8",
@@ -4367,6 +5091,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_001f5080@1f5080",
    "usa": "0x001f50a8",
    "europe": "0x001f54e0",
@@ -4375,6 +5100,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_001f5080@1f5080",
    "usa": "0x001f50b0",
    "europe": "0x001f54ec",
@@ -4415,6 +5141,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00206440@206440",
    "usa": "0x00206494",
    "europe": "0x002068d4",
@@ -4423,6 +5150,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00206440@206440",
    "usa": "0x0020649c",
    "europe": "0x002068e8",
@@ -4439,6 +5167,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00211ae0@211ae0",
    "usa": "0x00211d64",
    "europe": "0x002121b4",
@@ -4524,6 +5253,7 @@
    "reason": "conversion block bounds"
   },
   {
+   "module": "main",
    "function": "FUN_00218ec0@218ec0",
    "usa": "0x0021919c",
    "europe": "0x0021964c",
@@ -4532,6 +5262,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00219fb0@219fb0",
    "usa": "0x0021a148",
    "europe": "0x0021a5f8",
@@ -4786,6 +5517,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0022af40@22af40",
    "usa": "0x0022b214",
    "europe": "0x0022b774",
@@ -4794,6 +5526,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_0022af40@22af40",
    "usa": "0x0022b218",
    "europe": "0x0022b780",
@@ -4866,6 +5599,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234ee4",
    "europe": "0x00235444",
@@ -4874,6 +5608,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234ee8",
    "europe": "0x00235450",
@@ -4882,6 +5617,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234ef4",
    "europe": "0x00235458",
@@ -4890,6 +5626,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234ef8",
    "europe": "0x00235460",
@@ -4898,6 +5635,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234f00",
    "europe": "0x00235464",
@@ -4922,6 +5660,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234f24",
    "europe": "0x0023548c",
@@ -4930,6 +5669,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234f44",
    "europe": "0x002354bc",
@@ -4938,6 +5678,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234f48",
    "europe": "0x002354c4",
@@ -4946,6 +5687,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00234dc0@234dc0",
    "usa": "0x00234f68",
    "europe": "0x002354cc",
@@ -4954,6 +5696,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_0023d600@23d600",
    "usa": "0x0023d774",
    "europe": "0x0023e008",
@@ -4970,6 +5713,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00245800@245800",
    "usa": "0x00245828",
    "europe": "0x00246268",
@@ -4978,6 +5722,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00245800@245800",
    "usa": "0x0024584c",
    "europe": "0x00246294",
@@ -4986,6 +5731,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00245a40@245a40",
    "usa": "0x00245a44",
    "europe": "0x00246494",
@@ -4994,6 +5740,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00245a40@245a40",
    "usa": "0x00245a50",
    "europe": "0x002464a4",
@@ -5002,6 +5749,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00245a40@245a40",
    "usa": "0x00245a54",
    "europe": "0x002464b8",
@@ -5010,6 +5758,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00245a40@245a40",
    "usa": "0x00245a88",
    "europe": "0x002464cc",
@@ -5018,6 +5767,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00245a40@245a40",
    "usa": "0x00245a8c",
    "europe": "0x002464d4",
@@ -5026,6 +5776,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x0025033c",
    "europe": "0x00250d7c",
@@ -5034,6 +5785,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x00250350",
    "europe": "0x00250d90",
@@ -5042,6 +5794,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x00250354",
    "europe": "0x00250d9c",
@@ -5050,6 +5803,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x0025041c",
    "europe": "0x00250e60",
@@ -5058,6 +5812,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x00250430",
    "europe": "0x00250e74",
@@ -5066,6 +5821,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x00250434",
    "europe": "0x00250e80",
@@ -5074,6 +5830,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x00250610",
    "europe": "0x00251058",
@@ -5082,6 +5839,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x00250624",
    "europe": "0x0025106c",
@@ -5090,6 +5848,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_0024f7b0@24f7b0",
    "usa": "0x00250628",
    "europe": "0x00251078",
@@ -5098,6 +5857,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_002509e0@2509e0",
    "usa": "0x00250a34",
    "europe": "0x00251484",
@@ -5106,6 +5866,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_002509e0@2509e0",
    "usa": "0x00250a38",
    "europe": "0x0025148c",
@@ -5114,6 +5875,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_002509e0@2509e0",
    "usa": "0x00250a3c",
    "europe": "0x00251494",
@@ -5122,6 +5884,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "orochi_block_2514e8@2514e8",
    "usa": "0x0025174c",
    "europe": "0x002521ac",
@@ -5210,6 +5973,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00251a00@251a00",
    "usa": "0x00251ab0",
    "europe": "0x00252514",
@@ -5218,6 +5982,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00251a00@251a00",
    "usa": "0x00251ac0",
    "europe": "0x0025251c",
@@ -5248,6 +6013,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00257aa0@257aa0",
    "usa": "0x00258230",
    "europe": "0x00258c90",
@@ -5272,6 +6038,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00257aa0@257aa0",
    "usa": "0x002590dc",
    "europe": "0x00259b40",
@@ -5280,6 +6047,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_0025a930@25a930",
    "usa": "0x0025af54",
    "europe": "0x0025b9b4",
@@ -5296,6 +6064,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0025a930@25a930",
    "usa": "0x0025b68c",
    "europe": "0x0025c0f0",
@@ -5320,6 +6089,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00271250@271250",
    "usa": "0x00271558",
    "europe": "0x0027212c",
@@ -5328,6 +6098,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00271250@271250",
    "usa": "0x002716b0",
    "europe": "0x002722d8",
@@ -5336,6 +6107,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00271250@271250",
    "usa": "0x002716b8",
    "europe": "0x002722e4",
@@ -5344,6 +6116,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_002719f0@2719f0",
    "usa": "0x00271aa4",
    "europe": "0x00272724",
@@ -5352,6 +6125,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_002719f0@2719f0",
    "usa": "0x00271aac",
    "europe": "0x00272730",
@@ -5360,6 +6134,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00271ae0@271ae0",
    "usa": "0x00271b98",
    "europe": "0x0027287c",
@@ -5368,6 +6143,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00271c30@271c30",
    "usa": "0x00271d84",
    "europe": "0x00272ab4",
@@ -5376,6 +6152,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00271c30@271c30",
    "usa": "0x00271d8c",
    "europe": "0x00272ac0",
@@ -5384,6 +6161,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00271dc0@271dc0",
    "usa": "0x0027200c",
    "europe": "0x00272d9c",
@@ -5392,6 +6170,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00271dc0@271dc0",
    "usa": "0x00272014",
    "europe": "0x00272da8",
@@ -5400,6 +6179,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "FUN_00273390@273390",
    "usa": "0x00273494",
    "europe": "0x00274260",
@@ -5416,6 +6196,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_00275480@275480",
    "usa": "0x002757bc",
    "europe": "0x00276698",
@@ -5424,6 +6205,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "FUN_00275480@275480",
    "usa": "0x002757c4",
    "europe": "0x002766a8",
@@ -5432,6 +6214,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "FUN_00275810@275810",
    "usa": "0x0027591c",
    "europe": "0x00276858",
@@ -5568,6 +6351,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0027ac10@27ac10",
    "usa": "0x0027ac94",
    "europe": "0x0027bbe4",
@@ -5584,6 +6368,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0027ae00@27ae00",
    "usa": "0x0027b0c4",
    "europe": "0x0027c014",
@@ -5600,6 +6385,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_0027ae00@27ae00",
    "usa": "0x0027b0f0",
    "europe": "0x0027c044",
@@ -5608,6 +6394,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bbd0",
    "europe": "0x0027cb20",
@@ -5616,6 +6403,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bbf8",
    "europe": "0x0027cb50",
@@ -5624,6 +6412,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bc20",
    "europe": "0x0027cb80",
@@ -5632,6 +6421,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bc48",
    "europe": "0x0027cbb0",
@@ -5640,6 +6430,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bc70",
    "europe": "0x0027cbe0",
@@ -5648,6 +6439,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bc98",
    "europe": "0x0027cc10",
@@ -5656,6 +6448,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bcac",
    "europe": "0x0027cc2c",
@@ -5688,6 +6481,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bcc8",
    "europe": "0x0027cc4c",
@@ -5696,6 +6490,7 @@
    "reason": "insert"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bd44",
    "europe": "0x0027cccc",
@@ -5704,6 +6499,7 @@
    "reason": "replace"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bd58",
    "europe": "0x0027cce8",
@@ -5736,6 +6532,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "orochi_indirect_27bb80@27bb80",
    "usa": "0x0027bd74",
    "europe": "0x0027cd08",
@@ -5800,6 +6597,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_002ab410@2ab410",
    "usa": "0x002ab514",
    "europe": "0x002ac4f4",
@@ -5898,6 +6696,7 @@
    "reason": "identifier-like constant kept: 425 (USA 424)"
   },
   {
+   "module": "main",
    "function": "FUN_002ae8b0@2ae8b0",
    "usa": "0x002ae8e0",
    "europe": "0x002af8d0",
@@ -5922,6 +6721,7 @@
    "reason": "different instruction"
   },
   {
+   "module": "main",
    "function": "FUN_002afff0@2afff0",
    "usa": "0x002b00f8",
    "europe": "0x002b10f8",
@@ -5930,6 +6730,7 @@
    "reason": "delete"
   },
   {
+   "module": "main",
    "function": "orochi_block_2b8420@2b8420",
    "usa": "0x002b84cc",
    "europe": "0x002b94bc",
@@ -5962,6 +6763,21 @@
    "usa": "0x002e9568",
    "europe": "0x002ea628",
    "reason": "identifier-like constant kept: 16237 (USA 16236)"
+  },
+  {
+   "function": "FUN_0082f060@82f060",
+   "usa": "0x0082f0d0",
+   "europe": "0x008308d0",
+   "reason": "identifier-like constant kept: 1981 (USA 1980)"
+  },
+  {
+   "module": "ovl_00",
+   "function": "FUN_00834b30@834b30",
+   "usa": "0x00834b70",
+   "europe": "0x00836370",
+   "usa_words": 0,
+   "europe_words": 1,
+   "reason": "insert"
   },
   {
    "europe": "0x0023eb08",

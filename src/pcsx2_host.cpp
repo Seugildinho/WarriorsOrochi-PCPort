@@ -138,10 +138,13 @@ const char *Host::TranslateToCString(const std::string_view, const std::string_v
 
 // ---- VM and GS thread: the port drives the GS from its own GS thread
 // O PCSX2 pergunta pela "maquina virtual" (o emulador). O port nao tem uma:
-// respondemos fixo que ha um jogo rodando, qual e o disco (SLUS-21662) e
-// que o video e NTSC entrelacado a 59,94 Hz, como no PS2 original.
+// respondemos que ha um jogo rodando, qual e o disco (o serial da regiao do build) e
+// que o video e entrelacado: NTSC a 59,94 Hz, ou PAL a 50 Hz na opcao de 50 Hz
+// da versao europeia (SetPalVideo).
 bool VMManager::HasValidVM() { return true; }
-std::string VMManager::GetDiscSerial() { return "SLUS-21662"; }
+namespace { std::string g_orochiDiscSerial = "SLUS-21662"; }
+void OrochiPcsx2Host::SetDiscSerial(const char *serial) { if (serial && *serial) g_orochiDiscSerial = serial; }
+std::string VMManager::GetDiscSerial() { return g_orochiDiscSerial; }
 std::string VMManager::GetTitle(bool) { return "Warriors Orochi"; }
 u32 VMManager::GetDiscCRC() { return 0; }
 const std::vector<u32> &VMManager::Internal::GetSoftwareRendererProcessorList()

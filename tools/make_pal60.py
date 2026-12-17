@@ -112,23 +112,34 @@ class Pal60:
         self.map = rm.AddressMap()
         self.us = rm.Image.from_elf(PORT / 'local/SLUS_216.62')
         self.eu = rm.Image.from_elf(rm.STAGING / 'eu/SLES_548.75')
-        self.patches = {}      # eu address -> dict
+        # Every module: the two disc overlays share their load address, so patches are keyed
+        # by (module, address).
+        self.images = {'main': (self.us, self.eu)}
+        for module in ('ovl_00', 'ovl_01'):
+            rec = self.map.data['modules'][module]
+            self.images[module] = (
+                rm.Image.from_overlay(rm.read_overlay(rm.US_ISO, int(rec['us_iso_offset'], 16), rec['us_bytes'])),
+                rm.Image.from_overlay(rm.read_overlay(rm.EU_ISO, int(rec['eu_iso_offset'], 16), rec['eu_bytes'])))
+        self.module = 'main'
+        self.patches = {}      # (module, eu address) -> dict
         self.block_ranges = []
         self.review = []
         self.blocks = []
 
-    def add(self, address, original, value, kind, note, module='main'):
+    def add(self, address, original, value, kind, note, module=None):
+        module = module or self.module
         assert original >> 16 == value >> 16 and original != value
-        old = self.patches.get(address)
+        old = self.patches.get((module, address))
         if old:
-            assert old['value'] == '0x%08x' % value, 'conflicting patches at %#x' % address
+            assert old['value'] == '0x%08x' % value, 'conflicting patches at %s %#x' % (module, address)
             return
-        self.patches[address] = dict(address='0x%08x' % address, original='0x%08x' % original,
-                                     value='0x%08x' % value, kind=kind, note=note, module=module)
+        self.patches[(module, address)] = dict(address='0x%08x' % address, original='0x%08x' % original,
+                                               value='0x%08x' % value, kind=kind, note=note, module=module)
 
-    def bodies(self):
+    def bodies(self, module='main'):
         """(name, us words, us start, eu words, eu start) of each changed function."""
-        mod = self.map.modules['main']
+        mod = self.map.modules[module]
+        us_img, eu_img = self.images[module]
         funcs = sorted(mod.functions.items(), key=lambda kv: kv[1][0])
         starts = sorted(f[2] for _, f in funcs if f[2] is not None)
         for name, (s, e, t, changed) in funcs:
@@ -136,7 +147,7 @@ class Pal60:
                 continue
             i = bisect.bisect_right(starts, t)
             end = starts[i] if i < len(starts) else t + (e - s)
-            yield name, self.us.span(s, e), s, self.eu.span(t, end), t
+            yield name, us_img.span(s, e), s, eu_img.span(t, end), t
 
     def us_low(self, words, k):
         """Low half the USA ORI gives the float built by the LUI words[k] (0 without ORI)."""
@@ -278,7 +289,7 @@ class Pal60:
         a_lui, a_ori = start + 4 * index, start + 4 * ori_at
         # Every instruction of the block (skeleton, arithmetic, final mask, minimum-1 clamp and
         # its store) belongs to the conversion: no other rule may patch it.
-        self.block_ranges.append((start + 4 * bne, start + 4 * min(last + 5, len(words))))
+        self.block_ranges.append((self.module, start + 4 * bne, start + 4 * min(last + 5, len(words))))
         self.add(a_lui, lui, (lui & 0xFFFF0000) | (MAGIC50 >> 16), 'conversion', '%s: 50 Hz conversion block, magic 1/60 -> 1/50' % name)
         self.add(a_ori, words[ori_at], (words[ori_at] & 0xFFFF0000) | (MAGIC50 & 0xFFFF), 'conversion',
                  '%s: 50 Hz conversion block, magic low half' % name)
@@ -435,8 +446,41 @@ class Pal60:
         self.add(eu_addr + 4 * (ori_abs - ei), body[ori_i], patched[ori_i], 'divisor', '%s: x / %d -> x / %d (low half)' % (name, d_eu, d_us))
         return True
 
+    def matched_floats(self, module):
+        """Functions counted as unchanged accept any LUI difference as a relocation, which also
+        hides float constants scaled for 50 Hz (60.0 -> 50.0, 1/60 -> 1/50). Restore those whose
+        USA/European ratio is the 6/5 frame-rate scale; list the other float changes for review."""
+        us_img, eu_img = self.images[module]
+        for name, (s, e, t, changed) in self.map.modules[module].functions.items():
+            if changed or t is None:
+                continue
+            ua, ea = us_img.span(s, e), eu_img.span(t, t + (e - s))
+            for k, (a, b) in enumerate(zip(ua, ea)):
+                if a >> 26 != 0x0F or a == b or abs((a & 0xFFFF) - (b & 0xFFFF)) <= 1:
+                    continue
+                hu, he = a & 0xFFFF, b & 0xFFFF
+                if not (self.float_like(hu) and self.float_like(he)) or (hu ^ he) & 0x8000:
+                    continue
+                fu = self.float_of(hu, self.us_low(ua, k))
+                ori, _ = self.lui_ori(ea, k)
+                fe = self.float_of(he, ea[ori] & 0xFFFF if ori is not None else 0)
+                ratio = fu / fe if fe else 0
+                if abs(ratio - 1.2) < 0.03 or abs(ratio - 1 / 1.2) < 0.03:
+                    self.patch_float(name, ea, k, t + 4 * k, hu, self.us_low(ua, k), fe, fu)
+                else:
+                    self.review.append(dict(module=module, function=name, europe='0x%08x' % (t + 4 * k),
+                                            reason='float %g (USA %g) in an unchanged function, not a 6/5 scale' % (fe, fu)))
+
     def run(self):
-        for name, ua, us0, ea, eu0 in self.bodies():
+        for module in ('main', 'ovl_00', 'ovl_01'):
+            self.module = module
+            self.matched_floats(module)
+            self.run_module(module)
+        self.module = 'main'
+        return self
+
+    def run_module(self, module):
+        for name, ua, us0, ea, eu0 in self.bodies(module):
             sm = difflib.SequenceMatcher(None, [rm.norm(w) for w in ua], [rm.norm(w) for w in ea], autojunk=False)
             for tag, i1, i2, j1, j2 in sm.get_opcodes():
                 if tag == 'equal' or (tag == 'replace' and i2 - i1 == j2 - j1):
@@ -452,19 +496,19 @@ class Pal60:
                 if all(w == 0 for w in ea[j1:j2]) and i1 == i2:
                     continue  # alignment padding
                 if not magic and not floats:
-                    self.review.append(dict(function=name, usa='0x%08x' % (us0 + 4 * i1), europe='0x%08x' % (eu0 + 4 * j1),
-                                            usa_words=i2 - i1, europe_words=j2 - j1, reason=tag))
-        return self
+                    self.review.append(dict(module=module, function=name, usa='0x%08x' % (us0 + 4 * i1),
+                                            europe='0x%08x' % (eu0 + 4 * j1), usa_words=i2 - i1, europe_words=j2 - j1,
+                                            reason=tag))
 
 
 def main():
     p = Pal60().run()
-    inside = [a for a, x in p.patches.items() if x['kind'] != 'conversion'
-              and any(lo <= a < hi for lo, hi in p.block_ranges)]
-    for a in inside:
-        x = p.patches.pop(a)
+    inside = [key for key, x in p.patches.items() if x['kind'] != 'conversion'
+              and any(m == key[0] and lo <= key[1] < hi for m, lo, hi in p.block_ranges)]
+    for key in inside:
+        x = p.patches.pop(key)
         p.review.append(dict(europe=x['address'], reason='dropped: inside a 50 Hz conversion block (' + x['note'] + ')'))
-    print('dropped inside conversion blocks:', [hex(a) for a in inside])
+    print('dropped inside conversion blocks:', ['%s:%#x' % key for key in inside])
     kinds = collections.Counter(x['kind'] for x in p.patches.values())
     print('patches', len(p.patches), dict(kinds), 'conversion blocks', len(p.blocks))
     print('to review', len(p.review))
@@ -474,7 +518,7 @@ def main():
     (OUT / 'pal60_patches.json').write_text(json.dumps(dict(
         comment='Generated by tools/make_pal60.py: European instructions that get their USA (NTSC, 60 Hz) immediate '
                 'back when the option pal60 is on. Every patch is an immediate of the same instruction.',
-        patches=sorted(p.patches.values(), key=lambda x: int(x['address'], 16)),
+        patches=sorted(p.patches.values(), key=lambda x: (x['module'], int(x['address'], 16))),
         review=p.review), indent=1) + '\n')
 
 

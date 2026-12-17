@@ -50,7 +50,7 @@ void showOrochiWindow()
 void applyOrochiSettings(const OrochiSettings &settings)
 {
     setDefault("OROCHI_RENDERER", settings.pcsx2 ? "pcsx2" : "auto");
-    setDefault("OROCHI_PCSX2_SCALE", std::to_string(settings.scale));
+    setDefault("OROCHI_PCSX2_SCALE", settings.scale ? std::to_string(settings.scale) : std::string("auto"));
     setDefault("OROCHI_SPU2", settings.audio ? "1" : "0");
     setDefault("OROCHI_VOLUME", std::to_string(settings.volume));
     setDefault("OROCHI_CROWD", std::to_string(settings.crowd));

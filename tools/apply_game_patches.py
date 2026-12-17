@@ -66,7 +66,9 @@ def load_options():
         for patch in patches:
             address, original, value = (int(patch[key], 0) for key in ('address', 'original', 'value'))
             assert original >> 16 == value >> 16, f'0x{address:x}: only the immediate may change'
-            entry = by_address.setdefault(address, dict(original=original, options=[]))
+            # ovl_01 shares its addresses with ovl_00 and lives in its own generated files.
+            group = 'ovl_01' if patch.get('module') == 'ovl_01' else 'base'
+            entry = by_address.setdefault((group, address), dict(original=original, options=[], module=patch.get('module', 'main')))
             assert entry['original'] == original, f'0x{address:x}: options disagree on the original word'
             entry['options'].append((name, ((value & 0xFFFF) - (original & 0xFFFF)) & 0xFFFF))
     return by_address
@@ -83,7 +85,7 @@ def ensure():
     generated = PORT / 'generated'
     pattern = re.compile(r'^\s*// 0x([0-9a-f]+): 0x([0-9a-f]{8}) ')
     files = {path: path.read_text(encoding='utf8') for path in sorted(generated.glob('*.cpp'))}
-    wanted = {f'{a:x}' for a in by_address}
+    wanted = {(g, f'{a:x}') for g, a in by_address}
     changed_files = 0
     rewritten = 0
     for path, text in files.items():
@@ -91,6 +93,7 @@ def ensure():
         lines = text.split(newline)
         touched = False
         flags = set()
+        group = 'ovl_01' if path.name.startswith('zzz_ovl01_') else 'base'
         # First undo every earlier patch in this file (configuration may have changed).
         for i, line in enumerate(lines):
             if MARK in line:
@@ -100,10 +103,10 @@ def ensure():
                     touched = True
         for i, line in enumerate(lines):
             m = pattern.match(line)
-            if not m or m.group(1) not in wanted:
+            if not m or (group, m.group(1)) not in wanted:
                 continue
             address, word = int(m.group(1), 16), int(m.group(2), 16)
-            entry = by_address[address]
+            entry = by_address[(group, address)]
             assert word == entry['original'], f'0x{address:x}: generated word 0x{word:08x} is not the configured original'
             # The statement follows, after an optional "ctx->pc = ...;" line.
             j = i + 1
@@ -142,10 +145,10 @@ def ensure():
             if new_text != text:
                 path.write_text(new_text, encoding='utf8', newline='')
                 changed_files += 1
-    missing = [hex(a) for a, e in by_address.items() if not e.get('found')]
+    missing = ['%s:%#x' % key for key, e in by_address.items() if not e.get('found')]
     # ELF check: every configured original is the word the region's executable has (main ELF).
-    for address, entry in by_address.items():
-        if 0x100000 <= address < 0x100000 + len(elf) - 0x800 and address < 0x800000:
+    for (group, address), entry in by_address.items():
+        if entry['module'] == 'main' and 0x100000 <= address < 0x100000 + len(elf) - 0x800:
             assert struct.unpack_from('<I', elf, address - 0x100000 + 0x800)[0] == entry['original'], \
                 f'0x{address:x} differs in the ELF'
     assert not missing, f'patched instructions not found in generated code: {missing[:10]}'
