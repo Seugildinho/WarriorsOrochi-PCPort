@@ -786,6 +786,14 @@
    "module": "main"
   },
   {
+   "address": "0x001a2674",
+   "original": "0x24020bb8",
+   "value": "0x24020e10",
+   "kind": "manual",
+   "note": "FUN_001a1f20: battle time limit set at start, minutes x 3000 frames -> x 3600 (the USA multiplies by 15 x 15 x 16 with shifts)",
+   "module": "main"
+  },
+  {
    "address": "0x001a3aec",
    "original": "0x2404012c",
    "value": "0x24040168",
@@ -853,32 +861,32 @@
    "address": "0x001cd300",
    "original": "0x3c0251eb",
    "value": "0x3c024444",
-   "kind": "divisor",
-   "note": "orochi_referenced_001ccec8@1ccec8: x / 50 -> x / 60 (magic 0x44444445)",
+   "kind": "manual",
+   "note": "orochi_referenced_001ccec8: value / 50 -> / 60 (magic, sra 4)",
    "module": "main"
   },
   {
    "address": "0x001cd308",
    "original": "0x3445851f",
    "value": "0x34454445",
-   "kind": "divisor",
-   "note": "orochi_referenced_001ccec8@1ccec8: x / 50 -> x / 60 (low half)",
+   "kind": "manual",
+   "note": "orochi_referenced_001ccec8: / 50 -> / 60 (low half)",
    "module": "main"
   },
   {
    "address": "0x001d627c",
    "original": "0x3c030576",
    "value": "0x3c03048d",
-   "kind": "divisor",
-   "note": "orochi_block_1d5e10@1d5e10: x / 3000 -> x / 3600 (magic 0x048d159f)",
+   "kind": "manual",
+   "note": "orochi_block_1d5e10: elapsed frames / 3000 -> / 3600 (minutes; magic, sra 6)",
    "module": "main"
   },
   {
    "address": "0x001d6280",
    "original": "0x346319f1",
    "value": "0x3463159f",
-   "kind": "divisor",
-   "note": "orochi_block_1d5e10@1d5e10: x / 3000 -> x / 3600 (low half)",
+   "kind": "manual",
+   "note": "orochi_block_1d5e10: / 3000 -> / 3600 (low half)",
    "module": "main"
   },
   {
@@ -1013,16 +1021,16 @@
    "address": "0x001f0eb4",
    "original": "0x3c033f99",
    "value": "0x3c033f80",
-   "kind": "factor",
-   "note": "FUN_001f0a90@1f0a90: PAL speed factor 1.2 -> 1.0",
+   "kind": "manual",
+   "note": "FUN_001f0a90: speed argument x1.2 at entry -> x1.0 (USA has none)",
    "module": "main"
   },
   {
    "address": "0x001f0ebc",
    "original": "0x3463999a",
    "value": "0x34630000",
-   "kind": "factor",
-   "note": "FUN_001f0a90@1f0a90: PAL speed factor 1.2 -> 1.0 (low half)",
+   "kind": "manual",
+   "note": "FUN_001f0a90: x1.2 -> x1.0 (low half)",
    "module": "main"
   },
   {
@@ -1095,6 +1103,15 @@
    "value": "0x240200f0",
    "kind": "addiu",
    "note": "FUN_0020b940@20b940: 200 -> 240",
+   "module": "main"
+  },
+  {
+   "address": "0x002121b4",
+   "original": "0x28417530",
+   "value": "0x28417530",
+   "wide": 36000,
+   "kind": "manual-wide",
+   "note": "FUN_00211f30: on-screen timer shown below 30000 frames (10 min at 50 Hz) -> 36000 (10 min at 60 Hz); the USA uses ORI 0x8CA0 + SLT",
    "module": "main"
   },
   {
@@ -1213,16 +1230,16 @@
    "address": "0x0022c56c",
    "original": "0x3c046666",
    "value": "0x3c045555",
-   "kind": "divisor",
-   "note": "FUN_0022bfd0@22bfd0: x / 20 -> x / 24 (magic 0x55555556)",
+   "kind": "manual",
+   "note": "FUN_0022bfd0: animation step every 20 frames -> 24 (magic, sra 3)",
    "module": "main"
   },
   {
    "address": "0x0022c580",
    "original": "0x34866667",
    "value": "0x34865556",
-   "kind": "divisor",
-   "note": "FUN_0022bfd0@22bfd0: x / 20 -> x / 24 (low half)",
+   "kind": "manual",
+   "note": "FUN_0022bfd0: / 20 -> / 24 (low half)",
    "module": "main"
   },
   {
@@ -1269,16 +1286,16 @@
    "address": "0x0022c988",
    "original": "0x3c046666",
    "value": "0x3c045555",
-   "kind": "divisor",
-   "note": "FUN_0022c3e0@22c3e0: x / 20 -> x / 24 (magic 0x55555556)",
+   "kind": "manual",
+   "note": "FUN_0022c3e0: animation step every 20 frames -> 24 (magic, sra 3)",
    "module": "main"
   },
   {
    "address": "0x0022c990",
    "original": "0x34866667",
    "value": "0x34865556",
-   "kind": "divisor",
-   "note": "FUN_0022c3e0@22c3e0: x / 20 -> x / 24 (low half)",
+   "kind": "manual",
+   "note": "FUN_0022c3e0: / 20 -> / 24 (low half)",
    "module": "main"
   },
   {
@@ -1925,16 +1942,16 @@
    "address": "0x00252498",
    "original": "0x3c03453b",
    "value": "0x3c034561",
-   "kind": "float",
-   "note": "FUN_00251a00@251a00: float 3000 -> 3600",
+   "kind": "manual",
+   "note": "FUN_00251a00: 3000.0 frames (1 min at 50 Hz) -> 3600.0",
    "module": "main"
   },
   {
    "address": "0x002524a0",
    "original": "0x34638000",
    "value": "0x34630000",
-   "kind": "float",
-   "note": "FUN_00251a00@251a00: float 3000 -> 3600 (low half)",
+   "kind": "manual",
+   "note": "FUN_00251a00: 3000.0 -> 3600.0 (low half)",
    "module": "main"
   },
   {
@@ -2564,9 +2581,10 @@
   {
    "address": "0x0027bbd4",
    "original": "0x3c02c000",
-   "value": "0x3c02bfd5",
-   "kind": "float",
-   "note": "FUN_0027ac10@27ac10: float -2 -> -1.66667 (Europe has no ORI: -1.66406 instead of -1.66667)",
+   "value": "0x3c02c000",
+   "wide": 3218429269,
+   "kind": "manual-wide",
+   "note": "FUN_0027ac10: velocity -2.0 -> -1.6667 (full float, LUI alone)",
    "module": "main"
   },
   {
@@ -2589,24 +2607,25 @@
    "address": "0x0027c004",
    "original": "0x3c023f99",
    "value": "0x3c023f80",
-   "kind": "float",
-   "note": "FUN_0027ae00@27ae00: float 1.19531 -> 1",
+   "kind": "manual",
+   "note": "FUN_0027ae00: vector scale 1.2 -> 1.0",
    "module": "main"
   },
   {
    "address": "0x0027c00c",
    "original": "0x3444999a",
    "value": "0x34440000",
-   "kind": "float",
-   "note": "FUN_0027ae00@27ae00: float 1.19531 -> 1 (low half)",
+   "kind": "manual",
+   "note": "FUN_0027ae00: 1.2 -> 1.0 (low half)",
    "module": "main"
   },
   {
    "address": "0x0027c034",
    "original": "0x3c024000",
-   "value": "0x3c023fd5",
-   "kind": "float",
-   "note": "FUN_0027ae00@27ae00: float 2 -> 1.66667 (Europe has no ORI: 1.66406 instead of 1.66667)",
+   "value": "0x3c024000",
+   "wide": 1070945621,
+   "kind": "manual-wide",
+   "note": "FUN_0027ae00: vector scale 2.0 -> 1.6667 (full float, LUI alone)",
    "module": "main"
   },
   {
@@ -2866,6 +2885,14 @@
    "module": "main"
   },
   {
+   "address": "0x0028e0f0",
+   "original": "0x640500fa",
+   "value": "0x6405012c",
+   "kind": "manual",
+   "note": "orochi_block_28d0b8: 250 -> 300 frames stored at +0x78 (USA stores 300; the x50/60 conversion that follows is identity under pal60)",
+   "module": "main"
+  },
+  {
    "address": "0x0028e108",
    "original": "0x3c038888",
    "value": "0x3c03a3d7",
@@ -2893,16 +2920,16 @@
    "address": "0x0029f208",
    "original": "0x3c033f66",
    "value": "0x3c033f40",
-   "kind": "float",
-   "note": "FUN_0029e0e0@29e0e0: float 0.898438 -> 0.75",
+   "kind": "manual",
+   "note": "FUN_0029e0e0: +0.9 per frame -> +0.75",
    "module": "main"
   },
   {
    "address": "0x0029f210",
    "original": "0x34636666",
    "value": "0x34630000",
-   "kind": "float",
-   "note": "FUN_0029e0e0@29e0e0: float 0.898438 -> 0.75 (low half)",
+   "kind": "manual",
+   "note": "FUN_0029e0e0: 0.9 -> 0.75 (low half)",
    "module": "main"
   },
   {
@@ -3159,6 +3186,14 @@
    "value": "0x2403003c",
    "kind": "addiu",
    "note": "FUN_002aa260@2aa260: 50 -> 60",
+   "module": "main"
+  },
+  {
+   "address": "0x002b10e8",
+   "original": "0x24030bb8",
+   "value": "0x24030e10",
+   "kind": "manual",
+   "note": "FUN_002afff0: battle time limit, minutes x 3000 frames -> x 3600",
    "module": "main"
   },
   {

@@ -62,6 +62,12 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   (eram 349). Fora da escala, revisados à mão (`Pal60.MANUAL`): 0x291194 (contador +1/quadro, limite 16 → 20) e
   0x2a22ec/0x2a22f4 (limite 22/15 → 25/18 do contador que agora anda 1/18 por quadro): 430 patches. Fica como
   na Europa só 0x1ed744 (detecção de passagem em 2.0 contra 1.0 na USA: não é proporção de tempo).
+- **Código reescrito da EU revisado (17/12):** comparação instrução a instrução com a USA (script
+  `sidebyside` sobre `generated/` das duas regiões) das 90 funções em `review`. Quase tudo que era tempo o gerador
+  já cobria; faltavam: **limite de tempo da batalha** (minutos × 3000 → × 3600 em 0x1a2674 e 0x2b10e8; a 60 Hz uma
+  batalha de 50 min acabava em 41min40s), o cronômetro que some aos 30000 quadros (36000 não cabe no `slti`:
+  novo patch "wide", só no C), 250 → 300 quadros em 0x28e0f0 e as velocidades −2.0/2.0 → −1.6667/1.6667 exatas
+  (LUI sem ORI, também "wide"). `FUN_00276630` (×600 contra ×620) não é tempo. 434 patches.
 - **Serial no PCSX2:** o GS recebe o serial da região do build (SLES-54875 na europeia); o GameDB do PCSX2 não tem
   correções para nenhuma das duas, então muda só o nome de dumps/capturas e a pasta `textures/<serial>`.
 - **Resolução interna automática (padrão):** `scale=auto` escolhe o menor multiplicador que cobre a altura do

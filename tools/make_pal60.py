@@ -110,6 +110,37 @@ class Pal60:
         0x291194: (0x3C024180, 0x3C0241A0, 'FUN_00291180: limit of a +1 per frame counter, 16 frames (50 Hz) -> 20 (60 Hz)'),
         0x2A22EC: (0x3C043FBB, 0x3C043FB1, 'FUN_002a22e0: limit 22/15 -> 25/18 of the counter that now steps 1/18 per frame'),
         0x2A22F4: (0x3484BBBC, 0x3484C71C, 'FUN_002a22e0: limit 22/15 -> 25/18 (low half)'),
+        # Rewritten European code (found by comparing it instruction by instruction with the USA):
+        0x1F0EB4: (0x3C033F99, 0x3C033F80, 'FUN_001f0a90: speed argument x1.2 at entry -> x1.0 (USA has none)'),
+        0x1F0EBC: (0x3463999A, 0x34630000, 'FUN_001f0a90: x1.2 -> x1.0 (low half)'),
+        0x252498: (0x3C03453B, 0x3C034561, 'FUN_00251a00: 3000.0 frames (1 min at 50 Hz) -> 3600.0'),
+        0x2524A0: (0x34638000, 0x34630000, 'FUN_00251a00: 3000.0 -> 3600.0 (low half)'),
+        0x29F208: (0x3C033F66, 0x3C033F40, 'FUN_0029e0e0: +0.9 per frame -> +0.75'),
+        0x29F210: (0x34636666, 0x34630000, 'FUN_0029e0e0: 0.9 -> 0.75 (low half)'),
+        0x27C004: (0x3C023F99, 0x3C023F80, 'FUN_0027ae00: vector scale 1.2 -> 1.0'),
+        0x27C00C: (0x3444999A, 0x34440000, 'FUN_0027ae00: 1.2 -> 1.0 (low half)'),
+        0x2B10E8: (0x24030BB8, 0x24030E10, 'FUN_002afff0: battle time limit, minutes x 3000 frames -> x 3600'),
+        0x1A2674: (0x24020BB8, 0x24020E10, 'FUN_001a1f20: battle time limit set at start, minutes x 3000 frames -> x 3600 '
+                                           '(the USA multiplies by 15 x 15 x 16 with shifts)'),
+        0x28E0F0: (0x640500FA, 0x6405012C, 'orochi_block_28d0b8: 250 -> 300 frames stored at +0x78 (USA stores 300; '
+                                           'the x50/60 conversion that follows is identity under pal60)'),
+        0x1D627C: (0x3C030576, 0x3C03048D, 'orochi_block_1d5e10: elapsed frames / 3000 -> / 3600 (minutes; magic, sra 6)'),
+        0x1D6280: (0x346319F1, 0x3463159F, 'orochi_block_1d5e10: / 3000 -> / 3600 (low half)'),
+        0x22C56C: (0x3C046666, 0x3C045555, 'FUN_0022bfd0: animation step every 20 frames -> 24 (magic, sra 3)'),
+        0x22C580: (0x34866667, 0x34865556, 'FUN_0022bfd0: / 20 -> / 24 (low half)'),
+        0x22C988: (0x3C046666, 0x3C045555, 'FUN_0022c3e0: animation step every 20 frames -> 24 (magic, sra 3)'),
+        0x22C990: (0x34866667, 0x34865556, 'FUN_0022c3e0: / 20 -> / 24 (low half)'),
+        0x1CD300: (0x3C0251EB, 0x3C024444, 'orochi_referenced_001ccec8: value / 50 -> / 60 (magic, sra 4)'),
+        0x1CD308: (0x3445851F, 0x34454445, 'orochi_referenced_001ccec8: / 50 -> / 60 (low half)'),
+    }
+    # Limits whose 60 Hz value does not fit the 16-bit field (the USA builds them with ORI + SLT):
+    # only the generated C compares with the wide value. European address -> (word, 60 Hz value, note).
+    MANUAL_WIDE = {
+        0x2121B4: (0x28417530, 36000, 'FUN_00211f30: on-screen timer shown below 30000 frames (10 min at 50 Hz) '
+                                      '-> 36000 (10 min at 60 Hz); the USA uses ORI 0x8CA0 + SLT'),
+        # Floats the European code builds with a LUI alone (no ORI to carry the low half).
+        0x27BBD4: (0x3C02C000, 0xBFD55555, 'FUN_0027ac10: velocity -2.0 -> -1.6667 (full float, LUI alone)'),
+        0x27C034: (0x3C024000, 0x3FD55555, 'FUN_0027ae00: vector scale 2.0 -> 1.6667 (full float, LUI alone)'),
     }
     DISPLAY_LUIS = {(0x7900, 0x7800),
                     # Vertical display centre as a float: 2048 - 224/2 = 1936.0 (NTSC), 2048 - 256/2 = 1920.0 (PAL).
@@ -489,6 +520,12 @@ class Pal60:
             self.matched_floats(module)
             self.run_module(module)
         self.module = 'main'
+        # Last, so they replace the 16-bit approximation a LUI-only float may have received.
+        for address, (europe, wide, note) in self.MANUAL_WIDE.items():
+            assert self.eu.span(address, address + 4)[0] == europe, hex(address)
+            self.patches[('main', address)] = dict(address='0x%08x' % address, original='0x%08x' % europe,
+                                                   value='0x%08x' % europe, wide=wide, kind='manual-wide',
+                                                   note=note, module='main')
         return self
 
     def run_module(self, module):

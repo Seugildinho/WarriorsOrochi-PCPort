@@ -135,7 +135,8 @@ def short_path_problem():
     if length <= MAX_FOLDER_LENGTH:
         return ''
     return (f'this folder path has {length} characters, the build needs at most {MAX_FOLDER_LENGTH}: '
-            r'move the folder to a short path such as C:\WO (the ISO goes next to it, e.g. C:\Warriors Orochi (USA).iso)')
+            'move the folder to a short path such as C:\\WO (the ISO goes next to it, e.g. '
+            f'C:\\{ISO.name})')
 
 
 def pathcheck():

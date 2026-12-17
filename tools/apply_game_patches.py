@@ -12,6 +12,12 @@ rewritten line keeps its original statement in the comment; running again restor
 the tool is idempotent and follows changes of the configuration. Lines rewritten by the former
 format ("if (flag) { patched } else { original } // game patch: ...") are restored the same way.
 
+A patch of an SLTI/SLTIU may instead give "wide": the C-level comparison constant, for a limit the
+16-bit field cannot hold (e.g. 30000 frames at 50 Hz -> 36000 at 60 Hz). Only the generated C changes:
+    < (int64_t)(int32_t)(OrochiGamePatches::pal60 ? 36000 : 30000)
+For a LUI, "wide" is the whole 32-bit register value (a float the code builds without an ORI).
+Such an instruction takes no other patch.
+
 An option may list its patches inline ("patches") or in a file next to game_patches.json
 ("patches_file", e.g. the European pal60_patches.json). Run after generation (workflow does).
 """
@@ -68,9 +74,16 @@ def load_options():
             assert original >> 16 == value >> 16, f'0x{address:x}: only the immediate may change'
             # ovl_01 shares its addresses with ovl_00 and lives in its own generated files.
             group = 'ovl_01' if patch.get('module') == 'ovl_01' else 'base'
-            entry = by_address.setdefault((group, address), dict(original=original, options=[], module=patch.get('module', 'main')))
+            entry = by_address.setdefault((group, address), dict(original=original, options=[], wide=[],
+                                                                 module=patch.get('module', 'main')))
             assert entry['original'] == original, f'0x{address:x}: options disagree on the original word'
-            entry['options'].append((name, ((value & 0xFFFF) - (original & 0xFFFF)) & 0xFFFF))
+            if 'wide' in patch:
+                assert original >> 26 in (0x0A, 0x0B, 0x0F) and value == original, \
+                    f'0x{address:x}: wide patches are for SLTI/SLTIU/LUI'
+                entry['wide'].append((name, int(patch['wide'])))
+            else:
+                entry['options'].append((name, ((value & 0xFFFF) - (original & 0xFFFF)) & 0xFFFF))
+            assert not (entry['wide'] and entry['options']), f'0x{address:x}: a wide patch takes no other patch'
     return by_address
 
 
@@ -122,11 +135,26 @@ def ensure():
                 if MASK_BUILD and name == 'pal60':
                     return f'(OrochiGamePatches::pal60 && OrochiGamePatches::enabledAt(0x{address:x}u))'
                 return f'OrochiGamePatches::{name}'
-            expression = '(uint16_t)(0x%x%s)' % (word & 0xFFFF, ''.join(
-                f' + ({condition(name)} ? {delta} : 0)' for name, delta in entry['options']))
-            names = ', '.join(name for name, _ in entry['options'])
-            lines[j] = statement.replace(literal, wrap(expression)) + ' ' + MARK + names + SEPARATOR + statement.strip()
-            flags.update(name for name, _ in entry['options'])
+            if entry['wide'] and word >> 26 == 0x0F:
+                expression = f'((uint32_t){word & 0xFFFF} << 16)'
+                for name, wide in entry['wide']:
+                    expression = f'({condition(name)} ? 0x{wide & 0xFFFFFFFF:08x}u : {expression})'
+                replacement = f'(uint32_t){expression})'
+                used = entry['wide']
+            elif entry['wide']:
+                expression = str(sext(word & 0xFFFF))
+                for name, wide in entry['wide']:
+                    expression = f'({condition(name)} ? {wide} : {expression})'
+                replacement = literal.replace(f'(int32_t){sext(word & 0xFFFF)})', f'(int32_t){expression})')
+                used = entry['wide']
+            else:
+                expression = '(uint16_t)(0x%x%s)' % (word & 0xFFFF, ''.join(
+                    f' + ({condition(name)} ? {delta} : 0)' for name, delta in entry['options']))
+                replacement = wrap(expression)
+                used = entry['options']
+            names = ', '.join(name for name, _ in used)
+            lines[j] = statement.replace(literal, replacement) + ' ' + MARK + names + SEPARATOR + statement.strip()
+            flags.update(name for name, _ in used)
             entry.setdefault('found', 0)
             entry['found'] += 1
             touched = True
