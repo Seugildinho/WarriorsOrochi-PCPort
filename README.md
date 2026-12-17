@@ -30,15 +30,17 @@ Não é emulação do jogo inteiro: o código do PS2 vira código C++ e é compi
 
 > [!IMPORTANT]
 > **O jogo não vem junto.** Este projeto não contém a ISO, arquivos do disco nem código gerado a partir dele.
-> Para jogar, você precisa da **sua própria cópia** do *Warriors Orochi* (USA, **SLUS-21662**).
-> A tradução PT-BR feita sobre essa versão também funciona.
+> Para jogar, você precisa da **sua própria cópia** do *Warriors Orochi* europeu (**SLES-54875**).
+> O port roda essa versão a **60 Hz** (no ritmo e na imagem da americana) ou, se preferir, a 50 Hz como o PAL original.
+> Quem tem a versão americana (SLUS-21662) pode compilar o port para ela: veja [Compilar](#-compilar-a-partir-do-código).
 
 ## 🎮 Baixar e jogar
 
 1. **[Baixe o port (zip)](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/releases/latest/download/WarriorsOrochi-Port-Windows.zip)** e extraia numa pasta com permissão de escrita (não use *Arquivos de Programas*).
 2. Abra **`WarriorsOrochi-Setup.exe`**.
 3. Na aba **Jogo**, escolha a sua ISO em *Selecionar outra ISO*.
-4. Ajuste as abas **Gráficos**, **Áudio**, **Controles** e **Trapaças** como quiser e clique em **Salvar e jogar**.
+4. Na mesma aba, *Frequência* escolhe 60 Hz (padrão) ou 50 Hz.
+5. Ajuste as abas **Gráficos**, **Áudio**, **Controles** e **Trapaças** como quiser e clique em **Salvar e jogar**. Em *Gráficos*, a resolução *Automática* acompanha a tela (1080p usa 3x).
 
 Depois disso, basta abrir **`WarriorsOrochi.exe`**. Para trocar a ISO ou as opções, abra o Setup de novo.
 
@@ -49,7 +51,7 @@ Depois disso, basta abrir **`WarriorsOrochi.exe`**. Para trocar a ISO ou as opç
 | Sistema | Windows 10 ou 11, 64 bits |
 | Processador | x64 com **AVX2** |
 | Vídeo | Placa com **Direct3D 11** |
-| Jogo | Sua ISO do *Warriors Orochi* (USA, SLUS-21662) |
+| Jogo | Sua ISO do *Warriors Orochi* (Europa, SLES-54875) |
 
 ## ✨ Recursos
 
@@ -88,7 +90,9 @@ A lista completa e a troca de teclas ficam na aba **Controles** do Setup.
 
 ## 🛠️ Compilar a partir do código
 
-Coloque o projeto num **caminho curto** (por exemplo `C:\WO`): a compilação cria arquivos muito fundos e o Windows não aceita caminhos com mais de 260 caracteres. Deixe a ISO ao lado da pasta, com o nome exato `Warriors Orochi (USA).iso`.
+Coloque o projeto num **caminho curto** (por exemplo `C:\WO`): a compilação cria arquivos muito fundos e o Windows não aceita caminhos com mais de 260 caracteres. Deixe a ISO ao lado da pasta, com o nome exato `Warriors Orochi (Europe).iso` (ou dentro de uma pasta `Warriors Orochi (Europe)` ao lado).
+
+Para compilar para a versão americana, defina `OROCHI_REGION=usa` antes dos comandos (`$env:OROCHI_REGION='usa'` no PowerShell) e use a ISO `Warriors Orochi (USA).iso`. Cada compilação serve a uma versão só; ao trocar, rode `make generate` de novo.
 
 ```powershell
 winget install ezwinports.make   # depois feche e abra o terminal

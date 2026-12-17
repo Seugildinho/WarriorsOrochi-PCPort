@@ -4,19 +4,21 @@ Esta pasta tem o codigo do port: adaptadores (src), configuracao da compilacao
 (config), ferramentas (tools), as correcoes das dependencias (patches) e o
 icone (assets). NAO inclui o jogo, a ISO, o codigo recompilado gerado a partir
 dele nem as dependencias. Cada pessoa precisa da sua propria ISO do Warriors
-Orochi (USA, SLUS-21662).
+Orochi europeu (SLES-54875). Para a versao americana (SLUS-21662), veja
+"VERSAO AMERICANA" no fim.
 
 IMPORTANTE: PASTA CURTA
 A compilacao cria arquivos muito fundos e o Windows nao aceita caminhos com mais
 de 260 caracteres. Coloque esta pasta num caminho curto, por exemplo C:\WO
-(e a ISO ao lado: C:\Warriors Orochi (USA).iso). Na Area de Trabalho ou em
+(e a ISO ao lado: C:\Warriors Orochi (Europe).iso). Na Area de Trabalho ou em
 Downloads o caminho fica longo demais e a etapa "toml11" falha.
 
 JEITO FACIL: MAKE
 1. Instale o GNU make:      winget install ezwinports.make
    (feche e abra o terminal depois).
 2. Coloque a ISO ao lado desta pasta, com o nome exato
-   "Warriors Orochi (USA).iso".
+   "Warriors Orochi (Europe).iso" (ou dentro de uma pasta
+   "Warriors Orochi (Europe)" ao lado desta).
 3. Nesta pasta:
      make deps       instala o que faltar (Git, Python, Visual Studio Build
                      Tools com C++) e baixa PS2Recomp e PCSX2 nas versoes certas
@@ -47,6 +49,12 @@ com C++, Python 3.12 ou superior e Git.
      python tools/workflow.py native
      python tools/make_helper.py install
      python tools/run_regressions.py
+
+VERSAO AMERICANA
+Cada compilacao serve a uma versao do jogo. Para a americana, antes dos
+comandos: $env:OROCHI_REGION='usa' (PowerShell) ou set OROCHI_REGION=usa (cmd),
+com a ISO "Warriors Orochi (USA).iso" ao lado da pasta. Ao trocar de versao,
+rode "make generate" de novo antes de "make install".
 
 LICENCA
 O codigo do port esta sob GPL-3.0 (LICENSE e NOTICES.md). PS2Recomp e PCSX2

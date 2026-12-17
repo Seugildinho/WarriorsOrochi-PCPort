@@ -96,8 +96,12 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   automática: apertos de 8 quadros andam uma posição (20 quadros andam duas).
 - **VU1 em thread própria:** já existe (patch 0028, VIF1 + microprogramas do VU1 numa thread, ligada por padrão; mais
   a tradução AOT do VU1). O "75% no VU1" de `config/vu1_programs.json` é de 24/10, antes disso.
-- **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual; (2) decidir o serial informado ao PCSX2;
-  (3) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz; (4) tela PAL no renderizador próprio.
+- **Documentação para a Europa (17/12):** README, LEIA-ME do jogador, COMPILAR e LEIA-ME-PRIMEIRO pedem a ISO
+  europeia (SLES-54875), explicam 60/50 Hz e como compilar a USA (`OROCHI_REGION=usa` + `make generate`).
+  `region.iso()` aceita a ISO no caminho de `regions.json` ou com o mesmo nome ao lado de `port_pc`.
+- **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
+  (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
+  Serial e tela PAL no renderizador próprio: feitos.
 - Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
   `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`
   até pedido de envio.

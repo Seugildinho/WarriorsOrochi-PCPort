@@ -39,7 +39,14 @@ def elf(region=None):
 
 
 def iso(region=None):
-    return ROOT / info(region)['iso']
+    """The region's disc image: at the path in regions.json (relative to the folder that holds
+    port_pc) or, failing that, with the same file name right next to port_pc. When neither
+    exists, the second one is returned, so messages ask for the simplest place."""
+    configured = ROOT / info(region)['iso']
+    beside = ROOT / configured.name
+    if configured.exists() or not beside.exists() and configured == beside:
+        return configured
+    return beside
 
 
 def serial(region=None):

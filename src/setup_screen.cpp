@@ -1156,8 +1156,8 @@ namespace
             switch (row)
             {
             case Row::Disc:
-                return "Qual ISO o jogo abre. Aqui aparecem as ISOs compatíveis da mesma pasta, como a "
-                       "tradução em português. Os saves são os mesmos para todas.";
+                return "Qual ISO o jogo abre. Aqui aparecem as ISOs compatíveis da mesma pasta, como uma "
+                       "tradução feita sobre a mesma versão. Os saves são os mesmos para todas.";
             case Row::Browse:
                 return "Escolha a ISO do Warriors Orochi (" OROCHI_DISC_LABEL ") em qualquer pasta ou disco. "
                        "O nome do arquivo não importa: o Setup confere se o jogo é compatível.";

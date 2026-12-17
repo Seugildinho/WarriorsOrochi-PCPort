@@ -6,8 +6,9 @@ E preciso ter a sua propria ISO do jogo.
 
 COMO JOGAR
 1. Abra WarriorsOrochi-Setup.exe.
-2. Na aba Jogo, em "Selecionar outra ISO", escolha a sua ISO do Warriors Orochi (USA, SLUS-21662).
-   A traducao PT-BR tambem funciona. A ISO nao vem junto e pode ficar em qualquer pasta.
+2. Na aba Jogo, em "Selecionar outra ISO", escolha a sua ISO do Warriors Orochi europeu (SLES-54875).
+   A ISO nao vem junto e pode ficar em qualquer pasta. Na mesma aba, "Frequencia"
+   escolhe 60 Hz (padrao, no ritmo e na imagem da versao americana) ou 50 Hz (PAL original).
 3. Ajuste as opcoes nas abas (Jogo, Graficos, Audio, Controles, Trapacas)
    e clique em "Salvar e jogar". Q/E ou Tab trocam de aba.
 

@@ -4,7 +4,7 @@ Este pacote tem tres pastas:
 
 programa\
   O port pronto para jogar. Abra WarriorsOrochi-Setup.exe, escolha a sua ISO
-  do Warriors Orochi (USA, SLUS-21662) na aba Jogo e clique em "Salvar e
+  do Warriors Orochi europeu (SLES-54875) na aba Jogo e clique em "Salvar e
   jogar". Depois basta abrir WarriorsOrochi.exe. O LEIA-ME.txt dessa pasta
   explica controles, trapacas e onde ficam os saves.
   A ISO nao vem junto: cada um precisa da sua propria copia do jogo.
