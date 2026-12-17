@@ -462,6 +462,12 @@ def game_patches(p):
                 p.problem('game_patch', '%s %s' % (name, patch['address']), error)
         out['options'][name] = dict(option, patches=patches)
     out['comment'] = spec['comment'] + ' Europe: addresses translated by tools/make_europe_profile.py; each original word checked in SLES_548.75.'
+    # 60 Hz: the European PAL adaptations undone (tools/make_pal60.py writes the list).
+    out['options']['pal60'] = dict(
+        variable='OROCHI_50HZ',
+        source='tools/make_pal60.py: aligned USA/Europe instructions whose immediate differs, the 1.2 PAL speed factor, '
+               'the 50 Hz conversion blocks and frame divisions, each proven against SLES_548.75',
+        patches_file='pal60_patches.json')
     (OUT / 'game_patches.json').write_text(json.dumps(out, indent=2) + '\n')
 
 

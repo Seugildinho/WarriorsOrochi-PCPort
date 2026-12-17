@@ -1,0 +1,465 @@
+"""60 Hz for the European executable: immediate patches that restore the USA (NTSC) values.
+
+The European build differs from the USA one in its PAL adaptations: video mode 3 instead of 2,
+512-line heights and offsets, frame counts scaled by 5/6, 50 Hz float constants, a 1.2 speed
+factor, and blocks that convert counts read from the data files to 50 Hz (floor(50x/60)).
+Every one of those is an immediate of an otherwise identical instruction, or a LUI/ORI pair:
+
+- Aligned instruction pairs (USA vs Europe, same opcode and registers) whose immediate differs:
+  the European instruction gets the USA immediate.
+- LUI pairs whose upper half moved by more than a data relocation (|delta| > 1): float or
+  large constants (60.0 -> 50.0); restored with their ORI low half when there is one.
+- Conversion blocks inserted in Europe (no USA counterpart): their divide-by-60 magic
+  0x88888889 becomes the divide-by-50 magic 0xA3D70A3E, so floor(50x/50) = x. Each block is
+  executed on every 16-bit input before and after the change to prove it.
+
+Output: config/europe/pal60_patches.json (consumed through config/europe/game_patches.json,
+option "pal60") and a report of anything that does not fit, which must be reviewed by hand.
+
+    python tools/make_pal60.py            # needs local/eu-staging/address_map.json
+"""
+from pathlib import Path
+import bisect, collections, difflib, json, struct, sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import region_map as rm
+
+PORT = rm.PORT
+OUT = PORT / 'config/europe'
+PATCHABLE = {0x09: 'addiu', 0x0A: 'slti', 0x0B: 'sltiu', 0x0C: 'andi', 0x0D: 'ori', 0x0E: 'xori', 0x0F: 'lui', 0x19: 'daddiu'}
+MAGIC60 = 0x88888889
+MAGIC50 = 0xA3D70A3E
+
+
+def sext(x):
+    return x - 0x10000 if x & 0x8000 else x
+
+
+def run_block(words, regs, max_steps=64, keep=None):
+    """Execute a straight-line integer block (the conversion arithmetic) on a register dict."""
+    hi = lo = 0
+    for w in words[:max_steps]:
+        op, rs, rt, rd, sa, fn = w >> 26, (w >> 21) & 31, (w >> 16) & 31, (w >> 11) & 31, (w >> 6) & 31, w & 0x3F
+        g = lambda r: regs.get(r, 0) & 0xFFFFFFFF
+        def s(r, v):
+            if r:
+                regs[r] = v & 0xFFFFFFFF
+        if w == 0:
+            continue
+        if op == 0:
+            if fn == 0x00: s(rd, g(rt) << sa)
+            elif fn == 0x02: s(rd, g(rt) >> sa)
+            elif fn == 0x03: s(rd, (g(rt) - (1 << 32) if g(rt) & 0x80000000 else g(rt)) >> sa)
+            elif fn in (0x21, 0x2D): s(rd, g(rs) + g(rt))
+            elif fn in (0x23, 0x2F): s(rd, g(rs) - g(rt))
+            elif fn == 0x25: s(rd, g(rs) | g(rt))
+            elif fn == 0x18:
+                a = g(rs) - (1 << 32) if g(rs) & 0x80000000 else g(rs)
+                b = g(rt) - (1 << 32) if g(rt) & 0x80000000 else g(rt)
+                p = a * b
+                lo, hi = p & 0xFFFFFFFF, (p >> 32) & 0xFFFFFFFF
+                if rd:
+                    s(rd, lo)  # EE MULT also writes rd
+            elif fn == 0x10: s(rd, hi)
+            elif fn == 0x12: s(rd, lo)
+            elif fn == 0x2A:
+                sa_, sb_ = g(rs), g(rt)
+                sa_ = sa_ - (1 << 32) if sa_ & 0x80000000 else sa_
+                sb_ = sb_ - (1 << 32) if sb_ & 0x80000000 else sb_
+                s(rd, 1 if sa_ < sb_ else 0)
+            elif fn == 0x2B: s(rd, 1 if g(rs) < g(rt) else 0)
+            elif fn in (0x1A, 0x1B):  # DIV / DIVU
+                a, b = g(rs), g(rt)
+                if fn == 0x1A:
+                    a = a - (1 << 32) if a & 0x80000000 else a
+                    b = b - (1 << 32) if b & 0x80000000 else b
+                if b:
+                    q = abs(a) // abs(b) * (1 if (a < 0) == (b < 0) else -1)
+                    lo, hi = q & 0xFFFFFFFF, (a - q * b) & 0xFFFFFFFF
+            else:
+                raise ValueError('unsupported %08x' % w)
+        elif op == 0x0F: s(rt, (w & 0xFFFF) << 16)
+        elif op == 0x0D: s(rt, g(rs) | (w & 0xFFFF))
+        elif op == 0x09: s(rt, g(rs) + sext(w & 0xFFFF))
+        elif op == 0x0C: s(rt, g(rs) & (w & 0xFFFF))
+        elif op in (0x28, 0x29, 0x2B, 0x3F, 0x1F, 0x39):
+            continue  # stores do not change registers
+        elif op in (0x20, 0x21, 0x23, 0x24, 0x25, 0x27, 0x37, 0x1E):
+            if rt != keep:
+                s(rt, 0x1234)  # loads: an arbitrary value, off the division's chain
+        elif op in (1, 4, 5, 6, 7, 0x14, 0x15, 0x16, 0x17):
+            continue  # straight-line proof: the division itself has no branch
+        elif op == 0x31:
+            continue  # LWC1 writes an FPU register
+        else:
+            raise ValueError('unsupported %08x' % w)
+    return regs
+
+
+class Pal60:
+    # LUI upper halves of GS display values that differ between NTSC and PAL (odd-field
+    # XYOFFSET Y 0x7900... in NTSC, 0x7800... in PAL), as (USA, Europe).
+    DISPLAY_LUIS = {(0x7900, 0x7800),
+                    # Vertical display centre as a float: 2048 - 224/2 = 1936.0 (NTSC), 2048 - 256/2 = 1920.0 (PAL).
+                    (0x44F2, 0x44F0)}
+
+    def __init__(self):
+        self.map = rm.AddressMap()
+        self.us = rm.Image.from_elf(PORT / 'local/SLUS_216.62')
+        self.eu = rm.Image.from_elf(rm.STAGING / 'eu/SLES_548.75')
+        self.patches = {}      # eu address -> dict
+        self.block_ranges = []
+        self.review = []
+        self.blocks = []
+
+    def add(self, address, original, value, kind, note, module='main'):
+        assert original >> 16 == value >> 16 and original != value
+        old = self.patches.get(address)
+        if old:
+            assert old['value'] == '0x%08x' % value, 'conflicting patches at %#x' % address
+            return
+        self.patches[address] = dict(address='0x%08x' % address, original='0x%08x' % original,
+                                     value='0x%08x' % value, kind=kind, note=note, module=module)
+
+    def bodies(self):
+        """(name, us words, us start, eu words, eu start) of each changed function."""
+        mod = self.map.modules['main']
+        funcs = sorted(mod.functions.items(), key=lambda kv: kv[1][0])
+        starts = sorted(f[2] for _, f in funcs if f[2] is not None)
+        for name, (s, e, t, changed) in funcs:
+            if not changed or t is None:
+                continue
+            i = bisect.bisect_right(starts, t)
+            end = starts[i] if i < len(starts) else t + (e - s)
+            yield name, self.us.span(s, e), s, self.eu.span(t, end), t
+
+    def us_low(self, words, k):
+        """Low half the USA ORI gives the float built by the LUI words[k] (0 without ORI)."""
+        if words is None:
+            return 0
+        ori, _ = self.lui_ori(words, k)
+        return words[ori] & 0xFFFF if ori is not None else 0
+
+    def patch_float(self, name, words, index, address, hi, lo, old, new):
+        """Give the European float built at words[index] (LUI, and its ORI if any) the USA value."""
+        w = words[index]
+        ori, _ = self.lui_ori(words, index)
+        exact = self.float_of(hi, lo)
+        if ori is None and lo:
+            note = ' (Europe has no ORI: %g instead of %g)' % (self.float_of(hi), exact)
+        else:
+            note = ''
+        if (w & 0xFFFF) != hi:
+            self.add(address, w, (w & 0xFFFF0000) | hi, 'float', '%s: float %g -> %g%s' % (name, old, exact, note))
+        if ori is not None and (words[ori] & 0xFFFF) != lo:
+            self.add(address + 4 * (ori - index), words[ori], (words[ori] & 0xFFFF0000) | lo, 'float',
+                     '%s: float %g -> %g (low half)' % (name, old, exact))
+
+    def goes_to_fpu(self, words, k):
+        """The LUI at words[k] (possibly completed by an ORI) is moved to the FPU: a float constant."""
+        rt = (words[k] >> 16) & 31
+        regs = {rt}
+        for j in range(k + 1, min(k + 8, len(words))):
+            x = words[j]
+            if x >> 26 == 0x0D and (x >> 21) & 31 in regs:
+                regs.add((x >> 16) & 31)
+            if x >> 26 == 0x11 and (x >> 21) & 31 == 4 and (x >> 16) & 31 in regs:
+                return True
+        return False
+
+    @staticmethod
+    def float_like(hi):
+        """Upper half of a plausible float constant (|value| between ~1e-4 and ~1e9)."""
+        exponent = (hi >> 7) & 0xFF
+        return 0x70 <= exponent <= 0x9E
+
+    def compare_pair(self, name, a, b, ua, ea, words=None, index=None, us_words=None, us_index=None):
+        """One aligned instruction pair of a changed body (words/index: the European body,
+        us_words/us_index: the USA body)."""
+        if a == b:
+            return
+        op = a >> 26
+        same_regs = (a & 0xFFFF0000) == (b & 0xFFFF0000)
+        if op == 0x0F and same_regs:
+            if abs(((b & 0xFFFF) - (a & 0xFFFF))) > 1:
+                if us_words is not None and self.magic_division(name, us_words, us_index, words, index, ua, ea):
+                    return
+                hu, he = a & 0xFFFF, b & 0xFFFF
+                fu, fe = self.float_of(hu), self.float_of(he)
+                ratio = abs(fu / fe) if fe else 0
+                floats = self.float_like(hu) and self.float_like(he) and (hu ^ he) & 0x8000 == 0
+                if floats and ((words is not None and self.goes_to_fpu(words, index)) or abs(ratio - 1.2) < 0.02
+                               or abs(ratio - 1 / 1.2) < 0.02):
+                    self.patch_float(name, words, index, ea, hu, self.us_low(us_words, us_index), fe, fu)
+                elif he == 0x3F99 and words is not None and self.used_as_factor(words, index + 1, (b >> 16) & 31) | \
+                        self.used_as_factor(words, (self.lui_ori(words, index)[0] or index) + 1, self.lui_ori(words, index)[1]):
+                    ori, _ = self.lui_ori(words, index)
+                    self.add(ea, b, (b & 0xFFFF0000) | 0x3F80, 'factor', '%s: PAL speed factor 1.2 -> 1.0' % name)
+                    if ori is not None:
+                        self.add(ea + 4 * (ori - index), words[ori], words[ori] & 0xFFFF0000, 'factor', '%s: PAL speed factor 1.2 -> 1.0 (low half)' % name)
+                elif (hu, he) in self.DISPLAY_LUIS:
+                    self.add(ea, b, (b & 0xFFFF0000) | hu, 'lui', '%s: display constant %#06x -> %#06x' % (name, he, hu))
+                else:
+                    self.review.append(dict(function=name, usa='0x%08x' % ua, europe='0x%08x' % ea,
+                                            usa_word='0x%08x' % a, europe_word='0x%08x' % b, reason='LUI changed, not a float'))
+            return
+        if op in PATCHABLE and same_regs:
+            rs = (a >> 21) & 31
+            if rs == 0 or op in (0x0A, 0x0B, 0x0C, 0x0E):
+                self.add(ea, b, (b & 0xFFFF0000) | (a & 0xFFFF), PATCHABLE[op],
+                         '%s: %d -> %d' % (name, sext(b & 0xFFFF), sext(a & 0xFFFF)))
+                return
+            if rm.word_similar(a, b):
+                return  # low half of a relocated address
+            self.add(ea, b, (b & 0xFFFF0000) | (a & 0xFFFF), PATCHABLE[op],
+                     '%s: %d -> %d (register base)' % (name, sext(b & 0xFFFF), sext(a & 0xFFFF)))
+            return
+        if rm.word_similar(a, b):
+            return
+        if op in (1, 4, 5, 6, 7, 0x14, 0x15, 0x16, 0x17) and same_regs:
+            return  # branch offset moved with the inserted code
+        self.review.append(dict(function=name, usa='0x%08x' % ua, europe='0x%08x' % ea,
+                                usa_word='0x%08x' % a, europe_word='0x%08x' % b, reason='different instruction'))
+
+    def conversion_block(self, name, words, start, index):
+        """words[index] is a LUI 0x8888 inserted in Europe. Prove and patch the block."""
+        lui = words[index]
+        rt = (lui >> 16) & 31
+        ori_at = next((k for k in range(index + 1, min(index + 4, len(words)))
+                       if words[k] >> 26 == 0x0D and (words[k] >> 21) & 31 == rt and (words[k] >> 16) & 31 == rt), None)
+        if ori_at is None or words[ori_at] & 0xFFFF != 0x8889:
+            self.review.append(dict(function=name, europe='0x%08x' % (start + 4 * index), reason='magic LUI without ORI 0x8889'))
+            return
+        # Skeleton before the arithmetic: "bne zero,src,+3 / nop / beq zero,zero,skip / sh zero,..(delay)".
+        # The count is in src; the arithmetic runs from after that skeleton to "andi res,res,0xffff".
+        bne = next((k for k in range(index - 1, max(index - 8, -1), -1)
+                    if words[k] >> 26 == 0x05 and (words[k] >> 16) & 31 == 0 and words[k] & 0xFFFF == 3), None)
+        last = next((k for k in range(ori_at + 1, min(ori_at + 24, len(words)))
+                     if words[k] >> 26 == 0x0C and words[k] & 0xFFFF == 0xFFFF), None)
+        if bne is None or last is None or words[bne + 2] >> 26 != 0x04 or words[bne + 3] >> 26 != 0x29:
+            self.review.append(dict(function=name, europe='0x%08x' % (start + 4 * index), reason='conversion block bounds'))
+            return
+        source = (words[bne] >> 21) & 31        # register holding the count (bne src,zero)
+        result = (words[last] >> 21) & 31        # register ANDI'd at the end
+        first = bne + 3
+        branch_ops = (1, 4, 5, 6, 7, 0x14, 0x15, 0x16, 0x17)
+        body = [w for w in words[first + 1:last] if w >> 26 not in branch_ops]
+        patched = [((w & 0xFFFF0000) | (MAGIC50 >> 16)) if k == index else ((w & 0xFFFF0000) | (MAGIC50 & 0xFFFF)) if k == ori_at else w
+                   for k, w in zip(range(first + 1, last), words[first + 1:last]) if w >> 26 not in branch_ops]
+        ok_orig = ok_new = True
+        for x in range(1, 0x10000):
+            r1 = run_block(body, {source: x})[result] & 0xFFFF
+            r2 = run_block(patched, {source: x})[result] & 0xFFFF
+            ok_orig &= r1 == (50 * x // 60) & 0xFFFF
+            ok_new &= r2 == x
+            if not (ok_orig and ok_new):
+                break
+        if not (ok_orig and ok_new):
+            self.review.append(dict(function=name, europe='0x%08x' % (start + 4 * index),
+                                    reason='block is not floor(50x/60) or the 1/50 magic does not give x'))
+            return
+        a_lui, a_ori = start + 4 * index, start + 4 * ori_at
+        # Every instruction of the block (skeleton, arithmetic, final mask, minimum-1 clamp and
+        # its store) belongs to the conversion: no other rule may patch it.
+        self.block_ranges.append((start + 4 * bne, start + 4 * min(last + 5, len(words))))
+        self.add(a_lui, lui, (lui & 0xFFFF0000) | (MAGIC50 >> 16), 'conversion', '%s: 50 Hz conversion block, magic 1/60 -> 1/50' % name)
+        self.add(a_ori, words[ori_at], (words[ori_at] & 0xFFFF0000) | (MAGIC50 & 0xFFFF), 'conversion',
+                 '%s: 50 Hz conversion block, magic low half' % name)
+        self.blocks.append(hex(a_lui))
+
+    @staticmethod
+    def float_of(hi, lo=0):
+        return struct.unpack('<f', struct.pack('<I', ((hi & 0xFFFF) << 16) | (lo & 0xFFFF)))[0]
+
+    def lui_ori(self, words, k):
+        """(ori index or None, destination register) of the float built by the LUI at words[k]."""
+        rt = (words[k] >> 16) & 31
+        for j in range(k + 1, min(k + 4, len(words))):
+            x = words[j]
+            if x >> 26 == 0x0D and (x >> 21) & 31 == rt:
+                return j, (x >> 16) & 31
+        return None, rt
+
+    def used_as_factor(self, words, start, reg):
+        """The register goes to an FPU register (MTC1) whose first arithmetic use is MUL.S or DIV.S
+        (as the divisor), so 1.0 removes the factor exactly."""
+        for j in range(start, min(start + 12, len(words))):
+            x = words[j]
+            if x >> 26 == 0x11 and (x >> 21) & 31 == 4 and (x >> 16) & 31 == reg:
+                f = (x >> 11) & 31
+                for m in range(j + 1, min(j + 12, len(words))):
+                    y = words[m]
+                    if y >> 26 == 0x11 and (y >> 21) & 31 == 0x10:
+                        ft, fs, fn = (y >> 16) & 31, (y >> 11) & 31, y & 0x3F
+                        if f in (ft, fs):
+                            return fn == 2 or (fn == 3 and ft == f)
+                return False
+        return False
+
+    def pal_float(self, name, ea, eu0, j1, j2, ua, us0, i1, i2):
+        """LUI float constants in inserted European code: the 1.2 speed factor, or a constant
+        scaled by 5/6 next to its USA value. Returns the handled LUI indices."""
+        handled = set()
+        near_us = [(us0 + 4 * k, ua[k] & 0xFFFF) for k in range(max(0, i1 - 6), min(len(ua), i2 + 6))
+                   if ua[k] >> 26 == 0x0F]
+        for k in range(j1, j2):
+            w = ea[k]
+            if w >> 26 != 0x0F:
+                continue
+            hi = w & 0xFFFF
+            ori, reg = self.lui_ori(ea, k)
+            lo = ea[ori] & 0xFFFF if ori is not None else 0
+            value = self.float_of(hi, lo)
+            address = eu0 + 4 * k
+            if hi == 0x3F99 and abs(value - 1.2) < 0.01:
+                if not self.used_as_factor(ea, (ori if ori is not None else k) + 1, reg):
+                    self.review.append(dict(function=name, europe='0x%08x' % address, reason='1.2 not used as a factor'))
+                    continue
+                self.add(address, w, (w & 0xFFFF0000) | 0x3F80, 'factor', '%s: PAL speed factor 1.2 -> 1.0' % name)
+                if ori is not None:
+                    self.add(eu0 + 4 * ori, ea[ori], ea[ori] & 0xFFFF0000, 'factor', '%s: PAL speed factor 1.2 -> 1.0 (low half)' % name)
+                handled.add(k)
+                continue
+            for _, us_hi in near_us:
+                us_value = self.float_of(us_hi)
+                if value > 1 and us_value > 1 and abs(us_value / value - 1.2) < 0.02:
+                    self.patch_float(name, ea, k, address, us_hi, 0, value, us_value)
+                    handled.add(k)
+                    break
+        return handled
+
+    @staticmethod
+    def parse_division(words, k):
+        """Division by a constant starting at the LUI words[k]: LUI/ORI magic, MULT with the dividend,
+        MFHI, optional add-back of the dividend, SRA. Returns (magic, add_back, shift, dividend,
+        first, last) with words[first:last] the arithmetic to execute, or None."""
+        w = words[k]
+        if w >> 26 != 0x0F:
+            return None
+        rt = (w >> 16) & 31
+        ori = mreg = None
+        for j in range(k + 1, min(k + 9, len(words))):
+            x = words[j]
+            if x >> 26 == 0x0D and (x >> 21) & 31 == rt:
+                ori, mreg = j, (x >> 16) & 31
+                break
+        if ori is None:
+            return None
+        magic = ((w & 0xFFFF) << 16) | (words[ori] & 0xFFFF)
+        mult = next((j for j in range(ori + 1, min(ori + 12, len(words)))
+                     if words[j] >> 26 == 0 and words[j] & 0x3F == 0x18 and mreg in ((words[j] >> 21) & 31, (words[j] >> 16) & 31)), None)
+        if mult is None:
+            return None
+        rs, rtm = (words[mult] >> 21) & 31, (words[mult] >> 16) & 31
+        dividend = rtm if rs == mreg else rs
+        mfhi = next((j for j in range(mult + 1, min(mult + 6, len(words))) if words[j] >> 26 == 0 and words[j] & 0x3F == 0x10), None)
+        if mfhi is None:
+            return None
+        hreg = (words[mfhi] >> 11) & 31
+        add_back = False
+        j = mfhi + 1
+        while j < min(mfhi + 4, len(words)):
+            x = words[j]
+            if x >> 26 == 0 and x & 0x3F in (0x21, 0x2D) and (x >> 11) & 31 == hreg and dividend in ((x >> 21) & 31, (x >> 16) & 31):
+                add_back = True
+            if x >> 26 == 0 and x & 0x3F == 0x03 and (x >> 16) & 31 == hreg:
+                shift = (x >> 6) & 31
+                return magic, add_back, shift, dividend, min(k, mult), min(j + 3, len(words))
+            j += 1
+        return None
+
+    @staticmethod
+    def divisor_of(magic, shift):
+        return round(2 ** (32 + shift) / magic)
+
+    def magic_division(self, name, ua, ui, ea, ei, us_addr, eu_addr):
+        """Aligned LUIs of two divisions by different constants: rewrite the European magic so it
+        divides by the USA divisor with the European shift and form, proven by execution."""
+        du, de = self.parse_division(ua, ui), self.parse_division(ea, ei)
+        if not du or not de:
+            return False
+        d_us, d_eu = self.divisor_of(du[0], du[2]), self.divisor_of(de[0], de[2])
+        if d_us == d_eu:
+            return False
+        magic, add_back, shift, dividend, first, last = de
+        new = -(-(1 << (32 + shift)) // d_us)
+        if add_back != (new >= 1 << 31) or new >= 1 << 32:
+            self.review.append(dict(function=name, europe='0x%08x' % eu_addr, reason='division %d -> %d needs another form' % (d_eu, d_us)))
+            return True
+        # Execute only the division: the magic (LUI, ORI) then MULT..SRA..sign fix, with the
+        # dividend placed just before the MULT (the surrounding code computes it from memory).
+        ori_abs = next(j for j in range(ei + 1, len(ea)) if ea[j] >> 26 == 0x0D and (ea[j] >> 21) & 31 == (ea[ei] >> 16) & 31)
+        mult_abs = next(j for j in range(ori_abs + 1, len(ea)) if ea[j] >> 26 == 0 and ea[j] & 0x3F == 0x18)
+        body = [ea[ei], ea[ori_abs]] + list(ea[mult_abs:last])
+        lui_i, ori_i = 0, 1
+        patched = list(body)
+        patched[lui_i] = (body[lui_i] & 0xFFFF0000) | (new >> 16)
+        patched[ori_i] = (body[ori_i] & 0xFFFF0000) | (new & 0xFFFF)
+        import random
+        rnd = random.Random(eu_addr)
+        samples = list(range(0, 100000)) + [rnd.randrange(0, 1 << 26) for _ in range(20000)]
+        try:
+            probe = 7 * d_eu * d_us + 3
+            r1, r2 = run_block(body, {dividend: probe}, keep=dividend), run_block(patched, {dividend: probe}, keep=dividend)
+        except ValueError as error:
+            self.review.append(dict(function=name, europe='0x%08x' % eu_addr, reason='division body not executable: %s' % error))
+            return True
+        cands = [r for r, v in r1.items() if v == probe // d_eu and r2.get(r) == probe // d_us]
+        result = cands[0] if cands else None
+        for n in samples if result is not None else []:
+            r1, r2 = run_block(body, {dividend: n}, keep=dividend), run_block(patched, {dividend: n}, keep=dividend)
+            if r1[result] != n // d_eu or r2[result] != n // d_us:
+                self.review.append(dict(function=name, europe='0x%08x' % eu_addr, reason='division proof failed n=%d' % n))
+                return True
+        if result is None:
+            self.review.append(dict(function=name, europe='0x%08x' % eu_addr, reason='division result register not found'))
+            return True
+        self.add(eu_addr, body[lui_i], patched[lui_i], 'divisor', '%s: x / %d -> x / %d (magic %#010x)' % (name, d_eu, d_us, new))
+        self.add(eu_addr + 4 * (ori_abs - ei), body[ori_i], patched[ori_i], 'divisor', '%s: x / %d -> x / %d (low half)' % (name, d_eu, d_us))
+        return True
+
+    def run(self):
+        for name, ua, us0, ea, eu0 in self.bodies():
+            sm = difflib.SequenceMatcher(None, [rm.norm(w) for w in ua], [rm.norm(w) for w in ea], autojunk=False)
+            for tag, i1, i2, j1, j2 in sm.get_opcodes():
+                if tag == 'equal' or (tag == 'replace' and i2 - i1 == j2 - j1):
+                    for k in range(i2 - i1):
+                        self.compare_pair(name, ua[i1 + k], ea[j1 + k], us0 + 4 * (i1 + k), eu0 + 4 * (j1 + k), ea, j1 + k, ua, i1 + k)
+                    continue
+                # Inserted/replaced European code: conversion blocks, or code to review.
+                inserted = range(j1, j2)
+                magic = [k for k in inserted if ea[k] >> 26 == 0x0F and ea[k] & 0xFFFF == 0x8888]
+                for k in magic:
+                    self.conversion_block(name, ea, eu0, k)
+                floats = self.pal_float(name, ea, eu0, j1, j2, ua, us0, i1, i2)
+                if all(w == 0 for w in ea[j1:j2]) and i1 == i2:
+                    continue  # alignment padding
+                if not magic and not floats:
+                    self.review.append(dict(function=name, usa='0x%08x' % (us0 + 4 * i1), europe='0x%08x' % (eu0 + 4 * j1),
+                                            usa_words=i2 - i1, europe_words=j2 - j1, reason=tag))
+        return self
+
+
+def main():
+    p = Pal60().run()
+    inside = [a for a, x in p.patches.items() if x['kind'] != 'conversion'
+              and any(lo <= a < hi for lo, hi in p.block_ranges)]
+    for a in inside:
+        x = p.patches.pop(a)
+        p.review.append(dict(europe=x['address'], reason='dropped: inside a 50 Hz conversion block (' + x['note'] + ')'))
+    print('dropped inside conversion blocks:', [hex(a) for a in inside])
+    kinds = collections.Counter(x['kind'] for x in p.patches.values())
+    print('patches', len(p.patches), dict(kinds), 'conversion blocks', len(p.blocks))
+    print('to review', len(p.review))
+    for r in p.review[:80]:
+        print('  ', r)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / 'pal60_patches.json').write_text(json.dumps(dict(
+        comment='Generated by tools/make_pal60.py: European instructions that get their USA (NTSC, 60 Hz) immediate '
+                'back when the option pal60 is on. Every patch is an immediate of the same instruction.',
+        patches=sorted(p.patches.values(), key=lambda x: int(x['address'], 16)),
+        review=p.review), indent=1) + '\n')
+
+
+if __name__ == '__main__':
+    main()

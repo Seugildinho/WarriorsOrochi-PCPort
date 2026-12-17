@@ -84,6 +84,11 @@
           "note": "sceGsSetHalfOffset2, second drawing environment"
         }
       ]
+    },
+    "pal60": {
+      "variable": "OROCHI_50HZ",
+      "source": "tools/make_pal60.py: aligned USA/Europe instructions whose immediate differs, the 1.2 PAL speed factor, the 50 Hz conversion blocks and frame divisions, each proven against SLES_548.75",
+      "patches_file": "pal60_patches.json"
     }
   }
 }

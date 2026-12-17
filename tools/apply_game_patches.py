@@ -1,67 +1,145 @@
-"""Apply config/game_patches.json to the generated code as runtime choices.
+"""Apply the region's game_patches.json to the generated code as runtime choices.
 
-Each patch replaces the 16-bit immediate of one LUI/ORI/ADDIU/DADDIU. The generated line for
-that instruction becomes `if (option) <patched> else <original>`, and the
-option is a flag the port sets at startup (src/game_patches.cpp). Idempotent:
-lines already rewritten are recognised and left alone. Run after generation."""
+Each patch replaces the 16-bit immediate of one instruction (ADDIU, DADDIU, SLTI, SLTIU, ANDI, ORI,
+XORI, LUI). In the generated C++ the literal becomes an expression of the options, e.g.
+    (uint16_t)(0x7808 + (OrochiGamePatches::pal60 ? 256 : 0) + (OrochiGamePatches::fixedFieldOffset ? 65528 : 0))
+so several options may change the same instruction (their immediate deltas add up). The options
+are flags the port sets at startup (src/game_patches.cpp).
+
+Instructions are found by the recompiler's header comment ("// 0x<address>: 0x<word> ..."), so
+delay-slot copies (emitted once per branch path, without "ctx->pc = ...") are patched too. Every
+rewritten line keeps its original statement in the comment; running again restores it first, so
+the tool is idempotent and follows changes of the configuration. Lines rewritten by the former
+format ("if (flag) { patched } else { original } // game patch: ...") are restored the same way.
+
+An option may list its patches inline ("patches") or in a file next to game_patches.json
+("patches_file", e.g. the European pal60_patches.json). Run after generation (workflow does).
+"""
 from pathlib import Path
-import json, re, struct
+import json, re, struct, sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import region
 
-PORT=Path(__file__).resolve().parents[1]
-MARK='// game patch: '
+PORT = region.PORT
+MARK = '// game patch: '
+SEPARATOR = ' | original: '
+OLD_FORMAT = re.compile(r'^(\s*)if \(OrochiGamePatches::\w+\) \{ .* \} else \{ (.*) \} // game patch: .*$')
+NEW_FORMAT = re.compile(r'^(\s*).*' + re.escape(MARK) + r'.*' + re.escape(SEPARATOR) + r'(.*)$')
 
-def translation(word,immediate):
-    # The recompiler's text for these (ps2xRecomp instruction translator).
-    opcode,rs,rt=word>>26,(word>>21)&31,(word>>16)&31
-    if opcode==0x0F:
-        return f'SET_GPR_S32(ctx, {rt}, (int32_t)((uint32_t){immediate} << 16));'
-    if opcode==0x0D:
-        assert rs==rt,'ORI patches are expected to update their source register'
-        return f'SET_GPR_U64(ctx, {rt}, GPR_U64(ctx, {rs}) | (uint64_t)(uint16_t){immediate});'
-    if opcode==0x09:
-        assert not immediate&0x8000,'ADDIU patches are expected to be positive'
-        return f'SET_GPR_S32(ctx, {rt}, (int32_t)ADD32(GPR_U32(ctx, {rs}), {immediate}));'
-    if opcode==0x19:
-        assert not immediate&0x8000,'DADDIU patches are expected to be positive'
-        return f'SET_GPR_S64(ctx, {rt}, (int64_t)GPR_S64(ctx, {rs}) + (int64_t)(int32_t){immediate});'
+
+def sext(x):
+    return x - 0x10000 if x & 0x8000 else x
+
+
+def literal_pattern(word):
+    """(text of the immediate in the recompiler's statement, how to wrap a 16-bit expression)."""
+    op, rs = word >> 26, (word >> 21) & 31
+    imm = word & 0xFFFF
+    if op == 0x09:
+        return f'ADD32(GPR_U32(ctx, {rs}), {sext(imm) & 0xFFFFFFFF})', \
+            lambda e: f'ADD32(GPR_U32(ctx, {rs}), (uint32_t)(int32_t)(int16_t){e})'
+    if op == 0x19:
+        return f'(int64_t)GPR_S64(ctx, {rs}) + (int64_t)(int32_t){sext(imm)})', \
+            lambda e: f'(int64_t)GPR_S64(ctx, {rs}) + (int64_t)(int32_t)(int16_t){e})'
+    if op == 0x0A:
+        return f'< (int64_t)(int32_t){sext(imm)})', lambda e: f'< (int64_t)(int32_t)(int16_t){e})'
+    if op == 0x0B:
+        return f'< (uint64_t)(int64_t)(int32_t){sext(imm)})', lambda e: f'< (uint64_t)(int64_t)(int32_t)(int16_t){e})'
+    if op in (0x0C, 0x0D, 0x0E):
+        sym = {0x0C: '&', 0x0D: '|', 0x0E: '^'}[op]
+        return f'{sym} (uint64_t)(uint16_t){imm})', lambda e: f'{sym} (uint64_t)(uint16_t){e})'
+    if op == 0x0F:
+        return f'(uint32_t){imm} << 16)', lambda e: f'(uint32_t){e} << 16)'
     raise AssertionError(f'unsupported patched instruction 0x{word:08x}')
 
-def ensure():
-    spec=json.loads(region.config('game_patches.json').read_text())
-    elf=region.elf().read_bytes()
-    generated=PORT/'generated'
-    sources=sorted(generated.glob('*.cpp'))
-    changed=0
-    for name,option in spec['options'].items():
-        flag=f'OrochiGamePatches::{name}'
-        for patch in option['patches']:
-            address,original,value=(int(patch[key],0) for key in ('address','original','value'))
-            # Verified ELF PT_LOAD mapping: vaddr 0x100000 -> file offset 0x800.
-            assert struct.unpack_from('<I',elf,address-0x100000+0x800)[0]==original,f'0x{address:x} differs in the ELF'
-            assert original>>16==value>>16,f'0x{address:x}: only the immediate may change'
-            before=translation(original,original&0xFFFF)
-            after=translation(value,value&0xFFFF)
-            header=re.compile(rf'^    // 0x{address:x}: 0x{original:x} ',re.M)
-            matches=[path for path in sources if header.search(path.read_text(encoding='utf8'))]
-            assert len(matches)==1,f'0x{address:x}: expected one generated function, found {len(matches)}'
-            path=matches[0];text=path.read_text(encoding='utf8')
-            newline='\r\n' if b'\r\n' in path.read_bytes() else '\n'
-            plain=f'    ctx->pc = 0x{address:x}u;\n    {before}\n'
-            patched=(f'    ctx->pc = 0x{address:x}u;\n'
-                     f'    if ({flag}) {{ {after} }} else {{ {before} }} {MARK}{name}, {patch["note"]}\n')
-            if patched in text:
-                continue
-            assert text.count(plain)==1,f'0x{address:x}: generated line not found in {path.name}'
-            text=text.replace(plain,patched)
-            declaration=f'namespace OrochiGamePatches {{ extern bool {name}; }}\n'
-            if declaration not in text:
-                anchor='#include "ps2_stubs.h"\n'
-                assert text.count(anchor)==1,f'{path.name}: include block not found'
-                text=text.replace(anchor,anchor+declaration)
-            path.write_text(text,encoding='utf8',newline=newline)
-            changed+=1
-    print(f'Game patches: {changed} generated line(s) rewritten',flush=True)
 
-if __name__=='__main__':
+def load_options():
+    spec = json.loads(region.config('game_patches.json').read_text())
+    by_address = {}
+    for name, option in spec['options'].items():
+        patches = list(option.get('patches', []))
+        if option.get('patches_file'):
+            patches += json.loads(region.config(option['patches_file']).read_text())['patches']
+        for patch in patches:
+            address, original, value = (int(patch[key], 0) for key in ('address', 'original', 'value'))
+            assert original >> 16 == value >> 16, f'0x{address:x}: only the immediate may change'
+            entry = by_address.setdefault(address, dict(original=original, options=[]))
+            assert entry['original'] == original, f'0x{address:x}: options disagree on the original word'
+            entry['options'].append((name, ((value & 0xFFFF) - (original & 0xFFFF)) & 0xFFFF))
+    return by_address
+
+
+def restore(line):
+    m = NEW_FORMAT.match(line) or OLD_FORMAT.match(line)
+    return m.group(1) + m.group(2) if m else line
+
+
+def ensure():
+    by_address = load_options()
+    elf = region.elf().read_bytes()
+    generated = PORT / 'generated'
+    pattern = re.compile(r'^\s*// 0x([0-9a-f]+): 0x([0-9a-f]{8}) ')
+    files = {path: path.read_text(encoding='utf8') for path in sorted(generated.glob('*.cpp'))}
+    wanted = {f'{a:x}' for a in by_address}
+    changed_files = 0
+    rewritten = 0
+    for path, text in files.items():
+        newline = '\r\n' if '\r\n' in text else '\n'
+        lines = text.split(newline)
+        touched = False
+        flags = set()
+        # First undo every earlier patch in this file (configuration may have changed).
+        for i, line in enumerate(lines):
+            if MARK in line:
+                original = restore(line)
+                if original != line:
+                    lines[i] = original
+                    touched = True
+        for i, line in enumerate(lines):
+            m = pattern.match(line)
+            if not m or m.group(1) not in wanted:
+                continue
+            address, word = int(m.group(1), 16), int(m.group(2), 16)
+            entry = by_address[address]
+            assert word == entry['original'], f'0x{address:x}: generated word 0x{word:08x} is not the configured original'
+            # The statement follows, after an optional "ctx->pc = ...;" line.
+            j = i + 1
+            if lines[j].strip().startswith('ctx->pc = '):
+                j += 1
+            statement = lines[j]
+            literal, wrap = literal_pattern(word)
+            assert statement.count(literal) == 1, f'0x{address:x}: immediate not found in "{statement.strip()}"'
+            expression = '(uint16_t)(0x%x%s)' % (word & 0xFFFF, ''.join(
+                f' + (OrochiGamePatches::{name} ? {delta} : 0)' for name, delta in entry['options']))
+            names = ', '.join(name for name, _ in entry['options'])
+            lines[j] = statement.replace(literal, wrap(expression)) + ' ' + MARK + names + SEPARATOR + statement.strip()
+            flags.update(name for name, _ in entry['options'])
+            entry.setdefault('found', 0)
+            entry['found'] += 1
+            touched = True
+            rewritten += 1
+        if touched:
+            new_text = newline.join(lines)
+            for name in sorted(flags):
+                declaration = f'namespace OrochiGamePatches {{ extern bool {name}; }}'
+                if declaration not in new_text:
+                    anchor = '#include "ps2_stubs.h"'
+                    assert new_text.count(anchor) == 1, f'{path.name}: include block not found'
+                    new_text = new_text.replace(anchor, anchor + newline + declaration)
+            if new_text != text:
+                path.write_text(new_text, encoding='utf8', newline='')
+                changed_files += 1
+    missing = [hex(a) for a, e in by_address.items() if not e.get('found')]
+    # ELF check: every configured original is the word the region's executable has (main ELF).
+    for address, entry in by_address.items():
+        if 0x100000 <= address < 0x100000 + len(elf) - 0x800 and address < 0x800000:
+            assert struct.unpack_from('<I', elf, address - 0x100000 + 0x800)[0] == entry['original'], \
+                f'0x{address:x} differs in the ELF'
+    assert not missing, f'patched instructions not found in generated code: {missing[:10]}'
+    print(f'Game patches: {len(by_address)} instruction(s), {rewritten} generated line(s), {changed_files} file(s) updated',
+          flush=True)
+
+
+if __name__ == '__main__':
     ensure()

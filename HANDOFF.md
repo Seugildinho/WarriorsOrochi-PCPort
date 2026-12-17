@@ -40,9 +40,19 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   ovl_00 europeu conferido, acampamento de Shu e tutorial; nenhuma função ausente nem bloqueio. Capturas em
   `relatorios/europa-*.png`. Ainda PAL a 59,94 Hz do runtime (jogo ~20% rápido) e imagem estreita com faixas
   laterais (modo PAL de 512 linhas) — ambos devem ser resolvidos pela variante 60 Hz/NTSC.
-- **Próximos passos:** (1) variantes 60 Hz (modo 3→2, alturas 512→448/offsets, ~230 contagens, floats, fator PAL
-  1,2 em 0x1908c0 e os 33 blocos de conversão); (2) opção 50 Hz com VBlank PAL; (3) decidir o serial informado ao
-  PCSX2; (4) repetir batalha, áudio e saves na Europa.
+- **60 Hz (opção `pal60`, ligada por padrão; `OROCHI_50HZ=1` desliga):** `tools/make_pal60.py` →
+  `config/europe/pal60_patches.json` (381 patches de imediato: constantes, floats, fator 1,2→1,0, 35 blocos de
+  conversão com a constante mágica 1/60→1/50 provados nos 65.535 valores, 7 divisões 50/75/3000/20→60/90/3600/24
+  provadas por execução). `tools/apply_game_patches.py` reescrito: acha a instrução pelo comentário do recompilador
+  (inclui delay slots), combina opções na mesma instrução por soma de deltas, guarda o original e é idempotente.
+  Boot a 60 Hz: imagem NTSC de largura total, ~60 VSyncs/s, título/acampamento/tutorial; regressões ok
+  (`--test-gs-thread` falhou uma vez por tempo e passou ao repetir).
+- **Defeito aberto:** a 60 Hz aparece um retângulo escuro atrás do logo CAMP/TUTORIAL e uma caixa dourada atrás de
+  "STORY MODE" (não existe na USA nem na Europa em PAL); não vem dos 8 patches removidos dentro dos blocos de
+  conversão. Próximo passo: desligar grupos de patches até achar o responsável. Revisar também o trecho reescrito em
+  `FUN_00162680` e as 3 funções alteradas do ovl_00 (ainda sem análise PAL).
+- **Próximos passos:** (1) caixa do cabeçalho; (2) opção 50 Hz com VBlank PAL e escolha no Setup; (3) decidir o
+  serial informado ao PCSX2; (4) repetir batalha, áudio e saves na Europa.
 - Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
   `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`
   até pedido de envio.
