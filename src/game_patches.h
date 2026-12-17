@@ -14,4 +14,8 @@ namespace OrochiGamePatches
     // (video mode, 512 lines, frame counts x5/6, 50 Hz constants, 1.2 speed factor) so the
     // game runs at 60 Hz like the USA version. On unless OROCHI_50HZ=1 (original PAL timing).
     extern bool pal60;
+    // Diagnostic builds (OROCHI_PATCH_MASK_BUILD=1 at generation): whether the pal60 patch at this
+    // address is on. OROCHI_PAL60_RANGES="lo-hi,lo-hi" (hex, hi exclusive) keeps only those on;
+    // unset = all on. Used by tools/bisect_pal60.py.
+    bool enabledAt(unsigned address);
 }

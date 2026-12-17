@@ -99,6 +99,11 @@ def run_block(words, regs, max_steps=64, keep=None):
 class Pal60:
     # LUI upper halves of GS display values that differ between NTSC and PAL (odd-field
     # XYOFFSET Y 0x7900... in NTSC, 0x7800... in PAL), as (USA, Europe).
+    # European constants that differ from the USA for another reason than 50/60 Hz or the
+    # screen size (found by tools/bisect_pal60.py or by reading the code).
+    NOT_TIMING = {
+        0x1EE518: 'argument 50 where the USA passes 3 (FUN_001ee110): a different unit, kept as in Europe',
+    }
     DISPLAY_LUIS = {(0x7900, 0x7800),
                     # Vertical display centre as a float: 2048 - 224/2 = 1936.0 (NTSC), 2048 - 256/2 = 1920.0 (PAL).
                     (0x44F2, 0x44F0)}
@@ -203,8 +208,20 @@ class Pal60:
                     self.review.append(dict(function=name, usa='0x%08x' % ua, europe='0x%08x' % ea,
                                             usa_word='0x%08x' % a, europe_word='0x%08x' % b, reason='LUI changed, not a float'))
             return
-        if op in PATCHABLE and same_regs:
+        if op in PATCHABLE and same_regs and op != 0x0F:
             rs = (a >> 21) & 31
+            ua_v, ea_v = (a & 0xFFFF, b & 0xFFFF) if op in (0x0C, 0x0D, 0x0E) else (sext(a & 0xFFFF), sext(b & 0xFFFF))
+            if ea in self.NOT_TIMING:
+                self.review.append(dict(function=name, europe='0x%08x' % ea, reason='excluded: ' + self.NOT_TIMING[ea]))
+                return
+            ue, uu = b & 0xFFFF, a & 0xFFFF
+            gs_offset = (ue & 0xFF) == (uu & 0xFF) and {ue >> 8, uu >> 8} in ({0x78, 0x79}, {0x88, 0x87})
+            if not gs_offset and abs(ua_v - ea_v) <= 0.05 * max(abs(ua_v), abs(ea_v), 1):
+                # A few units apart on a large number: a resource or file index (the European
+                # LINKDATA numbers its files differently), not a frame count or a screen size.
+                self.review.append(dict(function=name, usa='0x%08x' % ua, europe='0x%08x' % ea,
+                                        reason='identifier-like constant kept: %d (USA %d)' % (ea_v, ua_v)))
+                return
             if rs == 0 or op in (0x0A, 0x0B, 0x0C, 0x0E):
                 self.add(ea, b, (b & 0xFFFF0000) | (a & 0xFFFF), PATCHABLE[op],
                          '%s: %d -> %d' % (name, sext(b & 0xFFFF), sext(a & 0xFFFF)))

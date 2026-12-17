@@ -47,11 +47,14 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   (inclui delay slots), combina opções na mesma instrução por soma de deltas, guarda o original e é idempotente.
   Boot a 60 Hz: imagem NTSC de largura total, ~60 VSyncs/s, título/acampamento/tutorial; regressões ok
   (`--test-gs-thread` falhou uma vez por tempo e passou ao repetir).
-- **Defeito aberto:** a 60 Hz aparece um retângulo escuro atrás do logo CAMP/TUTORIAL e uma caixa dourada atrás de
-  "STORY MODE" (não existe na USA nem na Europa em PAL); não vem dos 8 patches removidos dentro dos blocos de
-  conversão. Próximo passo: desligar grupos de patches até achar o responsável. Revisar também o trecho reescrito em
-  `FUN_00162680` e as 3 funções alteradas do ovl_00 (ainda sem análise PAL).
-- **Próximos passos:** (1) caixa do cabeçalho; (2) opção 50 Hz com VBlank PAL e escolha no Setup; (3) decidir o
+- **Caixa no cabeçalho a 60 Hz: corrigida (17/12/2026).** `tools/bisect_pal60.py` (build de diagnóstico com
+  `OROCHI_PATCH_MASK_BUILD=1`, subconjuntos por `OROCHI_PAL60_RANGES`, medição da região "STORY MODE" com
+  `tools/png_stats.py`) achou em 17 testes o patch 0x2ae688: um número de recurso (16100 Europa / 16099 USA), não
+  tempo; o LINKDATA europeu numera os arquivos de outro jeito. `make_pal60.py` agora mantém constantes inteiras que
+  diferem até 5% (identificadores: 45) e o argumento 50/3 de 0x1ee518; os offsets XYOFFSET do GS continuam. 349
+  patches. Boot: cabeçalho igual à USA (`relatorios/europa60-acampamento.png`), ~60 VSyncs/s, regressões ok.
+- **Ainda a revisar:** trecho reescrito em `FUN_00162680` e as 3 funções alteradas do ovl_00 (sem análise PAL).
+- **Próximos passos:** (1) atualizar o PS2Recomp (26 commits de precisão desde eb8688b); (2) opção 50 Hz com VBlank PAL e escolha no Setup; (3) decidir o
   serial informado ao PCSX2; (4) repetir batalha, áudio e saves na Europa.
 - Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
   `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`

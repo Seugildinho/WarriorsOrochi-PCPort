@@ -22,6 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import region
 
 PORT = region.PORT
+import os
+MASK_BUILD = os.environ.get('OROCHI_PATCH_MASK_BUILD', '') not in ('', '0')
 MARK = '// game patch: '
 SEPARATOR = ' | original: '
 OLD_FORMAT = re.compile(r'^(\s*)if \(OrochiGamePatches::\w+\) \{ .* \} else \{ (.*) \} // game patch: .*$')
@@ -110,8 +112,15 @@ def ensure():
             statement = lines[j]
             literal, wrap = literal_pattern(word)
             assert statement.count(literal) == 1, f'0x{address:x}: immediate not found in "{statement.strip()}"'
+            # OROCHI_PATCH_MASK_BUILD=1 (diagnostic builds only): every pal60 patch also asks
+            # OrochiGamePatches::enabledAt(address), so OROCHI_PAL60_RANGES can switch subsets on and
+            # off at run time (tools/bisect_pal60.py). Normal builds read the flag alone.
+            def condition(name):
+                if MASK_BUILD and name == 'pal60':
+                    return f'(OrochiGamePatches::pal60 && OrochiGamePatches::enabledAt(0x{address:x}u))'
+                return f'OrochiGamePatches::{name}'
             expression = '(uint16_t)(0x%x%s)' % (word & 0xFFFF, ''.join(
-                f' + (OrochiGamePatches::{name} ? {delta} : 0)' for name, delta in entry['options']))
+                f' + ({condition(name)} ? {delta} : 0)' for name, delta in entry['options']))
             names = ', '.join(name for name, _ in entry['options'])
             lines[j] = statement.replace(literal, wrap(expression)) + ' ' + MARK + names + SEPARATOR + statement.strip()
             flags.update(name for name, _ in entry['options'])
@@ -121,8 +130,11 @@ def ensure():
             rewritten += 1
         if touched:
             new_text = newline.join(lines)
+            if MASK_BUILD and 'pal60' in flags:
+                flags.add('enabledAt')
             for name in sorted(flags):
-                declaration = f'namespace OrochiGamePatches {{ extern bool {name}; }}'
+                declaration = (f'namespace OrochiGamePatches {{ bool enabledAt(unsigned address); }}' if name == 'enabledAt'
+                               else f'namespace OrochiGamePatches {{ extern bool {name}; }}')
                 if declaration not in new_text:
                     anchor = '#include "ps2_stubs.h"'
                     assert new_text.count(anchor) == 1, f'{path.name}: include block not found'

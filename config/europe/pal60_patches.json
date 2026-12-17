@@ -130,38 +130,6 @@
    "module": "main"
   },
   {
-   "address": "0x00107628",
-   "original": "0x24053ff7",
-   "value": "0x24053ff6",
-   "kind": "addiu",
-   "note": "FUN_00106fa0@106fa0: 16375 -> 16374",
-   "module": "main"
-  },
-  {
-   "address": "0x00107c78",
-   "original": "0x24053ff7",
-   "value": "0x24053ff6",
-   "kind": "addiu",
-   "note": "FUN_00106fa0@106fa0: 16375 -> 16374",
-   "module": "main"
-  },
-  {
-   "address": "0x0010bd38",
-   "original": "0x24053ff7",
-   "value": "0x24053ff6",
-   "kind": "addiu",
-   "note": "FUN_0010b6b0@10b6b0: 16375 -> 16374",
-   "module": "main"
-  },
-  {
-   "address": "0x0010c388",
-   "original": "0x24053ff7",
-   "value": "0x24053ff6",
-   "kind": "addiu",
-   "note": "FUN_0010b6b0@10b6b0: 16375 -> 16374",
-   "module": "main"
-  },
-  {
    "address": "0x00122f30",
    "original": "0x24060003",
    "value": "0x24060002",
@@ -207,54 +175,6 @@
    "value": "0x24071180",
    "kind": "addiu",
    "note": "FUN_001232c0@1232c0: 5120 -> 4480",
-   "module": "main"
-  },
-  {
-   "address": "0x0015306c",
-   "original": "0x240b0792",
-   "value": "0x240b078e",
-   "kind": "addiu",
-   "note": "FUN_00153000@153000: 1938 -> 1934",
-   "module": "main"
-  },
-  {
-   "address": "0x00153088",
-   "original": "0x24063ee2",
-   "value": "0x24063ee0",
-   "kind": "addiu",
-   "note": "FUN_00153000@153000: 16098 -> 16096",
-   "module": "main"
-  },
-  {
-   "address": "0x0015309c",
-   "original": "0x24053ee3",
-   "value": "0x24053ee1",
-   "kind": "addiu",
-   "note": "FUN_00153000@153000: 16099 -> 16097",
-   "module": "main"
-  },
-  {
-   "address": "0x001530d4",
-   "original": "0x240b079d",
-   "value": "0x240b0799",
-   "kind": "addiu",
-   "note": "FUN_00153000@153000: 1949 -> 1945",
-   "module": "main"
-  },
-  {
-   "address": "0x001530f0",
-   "original": "0x24063ff5",
-   "value": "0x24063ff4",
-   "kind": "addiu",
-   "note": "FUN_00153000@153000: 16373 -> 16372",
-   "module": "main"
-  },
-  {
-   "address": "0x00153100",
-   "original": "0x24053ff6",
-   "value": "0x24053ff5",
-   "kind": "addiu",
-   "note": "FUN_00153000@153000: 16374 -> 16373",
    "module": "main"
   },
   {
@@ -930,30 +850,6 @@
    "module": "main"
   },
   {
-   "address": "0x001e6220",
-   "original": "0x240b13e6",
-   "value": "0x240b13d6",
-   "kind": "addiu",
-   "note": "FUN_001e5f10@1e5f10: 5094 -> 5078",
-   "module": "main"
-  },
-  {
-   "address": "0x001e624c",
-   "original": "0x240b13e7",
-   "value": "0x240b13d7",
-   "kind": "addiu",
-   "note": "FUN_001e5f10@1e5f10: 5095 -> 5079",
-   "module": "main"
-  },
-  {
-   "address": "0x001e6278",
-   "original": "0x240b13e8",
-   "value": "0x240b13d8",
-   "kind": "addiu",
-   "note": "FUN_001e5f10@1e5f10: 5096 -> 5080",
-   "module": "main"
-  },
-  {
    "address": "0x001eb86c",
    "original": "0x240405dc",
    "value": "0x24040708",
@@ -1007,14 +903,6 @@
    "value": "0x34630a3e",
    "kind": "conversion",
    "note": "FUN_001edfa0@1edfa0: 50 Hz conversion block, magic low half",
-   "module": "main"
-  },
-  {
-   "address": "0x001ee518",
-   "original": "0x24050032",
-   "value": "0x24050003",
-   "kind": "addiu",
-   "note": "FUN_001ee110@1ee110: 50 -> 3",
    "module": "main"
   },
   {
@@ -1231,14 +1119,6 @@
    "value": "0x34630a3e",
    "kind": "conversion",
    "note": "FUN_0021d1e0@21d1e0: 50 Hz conversion block, magic low half",
-   "module": "main"
-  },
-  {
-   "address": "0x0022b460",
-   "original": "0x24063fe4",
-   "value": "0x24063fe3",
-   "kind": "addiu",
-   "note": "FUN_0022ad70@22ad70: 16356 -> 16355",
    "module": "main"
   },
   {
@@ -1767,14 +1647,6 @@
    "value": "0x34630000",
    "kind": "float",
    "note": "FUN_00251a00@251a00: float 3000 -> 3600 (low half)",
-   "module": "main"
-  },
-  {
-   "address": "0x002525a0",
-   "original": "0x24063fa4",
-   "value": "0x24063fa3",
-   "kind": "addiu",
-   "note": "FUN_00251af0@251af0: 16292 -> 16291",
    "module": "main"
   },
   {
@@ -2658,118 +2530,6 @@
    "module": "main"
   },
   {
-   "address": "0x002ae674",
-   "original": "0x240b03f4",
-   "value": "0x240b03f3",
-   "kind": "addiu",
-   "note": "FUN_002ad5c0@2ad5c0: 1012 -> 1011",
-   "module": "main"
-  },
-  {
-   "address": "0x002ae688",
-   "original": "0x24063ee4",
-   "value": "0x24063ee3",
-   "kind": "addiu",
-   "note": "FUN_002ad5c0@2ad5c0: 16100 -> 16099",
-   "module": "main"
-  },
-  {
-   "address": "0x002ae708",
-   "original": "0x240b0229",
-   "value": "0x240b0228",
-   "kind": "addiu",
-   "note": "FUN_002ad5c0@2ad5c0: 553 -> 552",
-   "module": "main"
-  },
-  {
-   "address": "0x002ae7fc",
-   "original": "0x240b03d5",
-   "value": "0x240b03d4",
-   "kind": "addiu",
-   "note": "FUN_002ad780@2ad780: 981 -> 980",
-   "module": "main"
-  },
-  {
-   "address": "0x002ae820",
-   "original": "0x240a3f08",
-   "value": "0x240a3f07",
-   "kind": "addiu",
-   "note": "FUN_002ad780@2ad780: 16136 -> 16135",
-   "module": "main"
-  },
-  {
-   "address": "0x002ae888",
-   "original": "0x240b0391",
-   "value": "0x240b0390",
-   "kind": "addiu",
-   "note": "FUN_002ad860@2ad860: 913 -> 912",
-   "module": "main"
-  },
-  {
-   "address": "0x002aea08",
-   "original": "0x240b0369",
-   "value": "0x240b0368",
-   "kind": "addiu",
-   "note": "FUN_002ad9e0@2ad9e0: 873 -> 872",
-   "module": "main"
-  },
-  {
-   "address": "0x002af020",
-   "original": "0x240b0291",
-   "value": "0x240b0290",
-   "kind": "addiu",
-   "note": "FUN_002adfc0@2adfc0: 657 -> 656",
-   "module": "main"
-  },
-  {
-   "address": "0x002af178",
-   "original": "0x240b0291",
-   "value": "0x240b0290",
-   "kind": "addiu",
-   "note": "FUN_002ae150@2ae150: 657 -> 656",
-   "module": "main"
-  },
-  {
-   "address": "0x002af324",
-   "original": "0x240b0252",
-   "value": "0x240b0251",
-   "kind": "addiu",
-   "note": "FUN_002ae300@2ae300: 594 -> 593",
-   "module": "main"
-  },
-  {
-   "address": "0x002af410",
-   "original": "0x240b0229",
-   "value": "0x240b0228",
-   "kind": "addiu",
-   "note": "FUN_002ae3a0@2ae3a0: 553 -> 552",
-   "module": "main"
-  },
-  {
-   "address": "0x002af4b8",
-   "original": "0x240b01f8",
-   "value": "0x240b01f7",
-   "kind": "addiu",
-   "note": "FUN_002ae490@2ae490: 504 -> 503",
-   "module": "main"
-  },
-  {
-   "address": "0x002af548",
-   "original": "0x240b01d1",
-   "value": "0x240b01d0",
-   "kind": "addiu",
-   "note": "FUN_002ae520@2ae520: 465 -> 464",
-   "module": "main"
-  },
-  {
-   "address": "0x002af600",
-   "original": "0x240b01a9",
-   "value": "0x240b01a8",
-   "kind": "addiu",
-   "note": "FUN_002ae5b0@2ae5b0: 425 -> 424",
-   "module": "main"
-  },
-  {
    "address": "0x002b11f8",
    "original": "0x24020bb8",
    "value": "0x24020e10",
@@ -2895,22 +2655,6 @@
    "value": "0x3c0544f2",
    "kind": "lui",
    "note": "FUN_002bf3e0@2bf3e0: display constant 0x44f0 -> 0x44f2",
-   "module": "main"
-  },
-  {
-   "address": "0x002ea574",
-   "original": "0x24063f64",
-   "value": "0x24063f63",
-   "kind": "addiu",
-   "note": "FUN_002e9470@2e9470: 16228 -> 16227",
-   "module": "main"
-  },
-  {
-   "address": "0x002ea628",
-   "original": "0x240a3f6d",
-   "value": "0x240a3f6c",
-   "kind": "addiu",
-   "note": "FUN_002e9500@2e9500: 16237 -> 16236",
    "module": "main"
   },
   {
@@ -3268,6 +3012,96 @@
    "reason": "different instruction"
   },
   {
+   "function": "FUN_001023b0@1023b0",
+   "usa": "0x001026ec",
+   "europe": "0x001026fc",
+   "reason": "identifier-like constant kept: 656 (USA 636)"
+  },
+  {
+   "function": "FUN_00102890@102890",
+   "usa": "0x00102960",
+   "europe": "0x00102970",
+   "reason": "identifier-like constant kept: 656 (USA 636)"
+  },
+  {
+   "function": "FUN_001029f0@1029f0",
+   "usa": "0x00102a20",
+   "europe": "0x00102a30",
+   "reason": "identifier-like constant kept: 656 (USA 636)"
+  },
+  {
+   "function": "FUN_00106fa0@106fa0",
+   "usa": "0x00107618",
+   "europe": "0x00107628",
+   "reason": "identifier-like constant kept: 16375 (USA 16374)"
+  },
+  {
+   "function": "FUN_00106fa0@106fa0",
+   "usa": "0x00107c68",
+   "europe": "0x00107c78",
+   "reason": "identifier-like constant kept: 16375 (USA 16374)"
+  },
+  {
+   "function": "FUN_0010b6b0@10b6b0",
+   "usa": "0x0010bd28",
+   "europe": "0x0010bd38",
+   "reason": "identifier-like constant kept: 16375 (USA 16374)"
+  },
+  {
+   "function": "FUN_0010b6b0@10b6b0",
+   "usa": "0x0010c378",
+   "europe": "0x0010c388",
+   "reason": "identifier-like constant kept: 16375 (USA 16374)"
+  },
+  {
+   "function": "FUN_001232c0@1232c0",
+   "usa": "0x00123340",
+   "europe": "0x00123360",
+   "reason": "identifier-like constant kept: 14576 (USA 14496)"
+  },
+  {
+   "function": "FUN_001232c0@1232c0",
+   "usa": "0x00123350",
+   "europe": "0x00123370",
+   "reason": "identifier-like constant kept: 13968 (USA 13888)"
+  },
+  {
+   "function": "FUN_001232c0@1232c0",
+   "usa": "0x00123360",
+   "europe": "0x00123380",
+   "reason": "identifier-like constant kept: 13776 (USA 13744)"
+  },
+  {
+   "function": "FUN_001232c0@1232c0",
+   "usa": "0x00123370",
+   "europe": "0x00123390",
+   "reason": "identifier-like constant kept: 13680 (USA 13648)"
+  },
+  {
+   "function": "FUN_001232c0@1232c0",
+   "usa": "0x00123380",
+   "europe": "0x001233a0",
+   "reason": "identifier-like constant kept: 15216 (USA 15136)"
+  },
+  {
+   "function": "FUN_001232c0@1232c0",
+   "usa": "0x00123390",
+   "europe": "0x001233b0",
+   "reason": "identifier-like constant kept: 15264 (USA 15184)"
+  },
+  {
+   "function": "FUN_001232c0@1232c0",
+   "usa": "0x001233a0",
+   "europe": "0x001233c0",
+   "reason": "identifier-like constant kept: 13472 (USA 13456)"
+  },
+  {
+   "function": "FUN_001232c0@1232c0",
+   "usa": "0x001233b0",
+   "europe": "0x001233d0",
+   "reason": "identifier-like constant kept: 12784 (USA 12768)"
+  },
+  {
    "function": "orochi_referenced_001235b0@1235b0",
    "usa": "0x00123620",
    "europe": "0x00123640",
@@ -3282,6 +3116,42 @@
    "usa_words": 2,
    "europe_words": 1,
    "reason": "replace"
+  },
+  {
+   "function": "FUN_00153000@153000",
+   "usa": "0x0015302c",
+   "europe": "0x0015306c",
+   "reason": "identifier-like constant kept: 1938 (USA 1934)"
+  },
+  {
+   "function": "FUN_00153000@153000",
+   "usa": "0x00153048",
+   "europe": "0x00153088",
+   "reason": "identifier-like constant kept: 16098 (USA 16096)"
+  },
+  {
+   "function": "FUN_00153000@153000",
+   "usa": "0x0015305c",
+   "europe": "0x0015309c",
+   "reason": "identifier-like constant kept: 16099 (USA 16097)"
+  },
+  {
+   "function": "FUN_00153000@153000",
+   "usa": "0x00153094",
+   "europe": "0x001530d4",
+   "reason": "identifier-like constant kept: 1949 (USA 1945)"
+  },
+  {
+   "function": "FUN_00153000@153000",
+   "usa": "0x001530b0",
+   "europe": "0x001530f0",
+   "reason": "identifier-like constant kept: 16373 (USA 16372)"
+  },
+  {
+   "function": "FUN_00153000@153000",
+   "usa": "0x001530c0",
+   "europe": "0x00153100",
+   "reason": "identifier-like constant kept: 16374 (USA 16373)"
   },
   {
    "function": "FUN_001613e0@1613e0",
@@ -4037,6 +3907,12 @@
   },
   {
    "function": "orochi_referenced_001ccec8@1ccec8",
+   "usa": "0x001cced8",
+   "europe": "0x001cd308",
+   "reason": "identifier-like constant kept: 34079 (USA 34953)"
+  },
+  {
+   "function": "orochi_referenced_001ccec8@1ccec8",
    "usa": "0x001ccef0",
    "europe": "0x001cd320",
    "usa_words": 4,
@@ -4194,6 +4070,24 @@
    "usa_words": 40,
    "europe_words": 0,
    "reason": "delete"
+  },
+  {
+   "function": "FUN_001e5f10@1e5f10",
+   "usa": "0x001e5f60",
+   "europe": "0x001e6220",
+   "reason": "identifier-like constant kept: 5094 (USA 5078)"
+  },
+  {
+   "function": "FUN_001e5f10@1e5f10",
+   "usa": "0x001e5f8c",
+   "europe": "0x001e624c",
+   "reason": "identifier-like constant kept: 5095 (USA 5079)"
+  },
+  {
+   "function": "FUN_001e5f10@1e5f10",
+   "usa": "0x001e5fb8",
+   "europe": "0x001e6278",
+   "reason": "identifier-like constant kept: 5096 (USA 5080)"
   },
   {
    "function": "FUN_001e7030@1e7030",
@@ -4370,6 +4264,11 @@
    "usa_words": 0,
    "europe_words": 2,
    "reason": "insert"
+  },
+  {
+   "function": "FUN_001ee110@1ee110",
+   "europe": "0x001ee518",
+   "reason": "excluded: argument 50 where the USA passes 3 (FUN_001ee110): a different unit, kept as in Europe"
   },
   {
    "function": "FUN_001ee110@1ee110",
@@ -4655,6 +4554,12 @@
    "usa_word": "0x320300ff",
    "europe_word": "0x320500ff",
    "reason": "different instruction"
+  },
+  {
+   "function": "FUN_0022ad70@22ad70",
+   "usa": "0x0022af00",
+   "europe": "0x0022b460",
+   "reason": "identifier-like constant kept: 16356 (USA 16355)"
   },
   {
    "function": "FUN_0022af40@22af40",
@@ -5321,6 +5226,12 @@
    "reason": "insert"
   },
   {
+   "function": "FUN_00251af0@251af0",
+   "usa": "0x00251b40",
+   "europe": "0x002525a0",
+   "reason": "identifier-like constant kept: 16292 (USA 16291)"
+  },
+  {
    "function": "FUN_00257aa0@257aa0",
    "usa": "0x00257ef0",
    "europe": "0x00258950",
@@ -5897,6 +5808,96 @@
    "reason": "insert"
   },
   {
+   "function": "FUN_002ad5c0@2ad5c0",
+   "usa": "0x002ad684",
+   "europe": "0x002ae674",
+   "reason": "identifier-like constant kept: 1012 (USA 1011)"
+  },
+  {
+   "function": "FUN_002ad5c0@2ad5c0",
+   "usa": "0x002ad698",
+   "europe": "0x002ae688",
+   "reason": "identifier-like constant kept: 16100 (USA 16099)"
+  },
+  {
+   "function": "FUN_002ad5c0@2ad5c0",
+   "usa": "0x002ad718",
+   "europe": "0x002ae708",
+   "reason": "identifier-like constant kept: 553 (USA 552)"
+  },
+  {
+   "function": "FUN_002ad760@2ad760",
+   "usa": "0x002ad764",
+   "europe": "0x002ae754",
+   "reason": "identifier-like constant kept: 16100 (USA 16099)"
+  },
+  {
+   "function": "FUN_002ad780@2ad780",
+   "usa": "0x002ad80c",
+   "europe": "0x002ae7fc",
+   "reason": "identifier-like constant kept: 981 (USA 980)"
+  },
+  {
+   "function": "FUN_002ad780@2ad780",
+   "usa": "0x002ad830",
+   "europe": "0x002ae820",
+   "reason": "identifier-like constant kept: 16136 (USA 16135)"
+  },
+  {
+   "function": "FUN_002ad860@2ad860",
+   "usa": "0x002ad898",
+   "europe": "0x002ae888",
+   "reason": "identifier-like constant kept: 913 (USA 912)"
+  },
+  {
+   "function": "FUN_002ad9e0@2ad9e0",
+   "usa": "0x002ada18",
+   "europe": "0x002aea08",
+   "reason": "identifier-like constant kept: 873 (USA 872)"
+  },
+  {
+   "function": "FUN_002adfc0@2adfc0",
+   "usa": "0x002ae030",
+   "europe": "0x002af020",
+   "reason": "identifier-like constant kept: 657 (USA 656)"
+  },
+  {
+   "function": "FUN_002ae150@2ae150",
+   "usa": "0x002ae188",
+   "europe": "0x002af178",
+   "reason": "identifier-like constant kept: 657 (USA 656)"
+  },
+  {
+   "function": "FUN_002ae300@2ae300",
+   "usa": "0x002ae334",
+   "europe": "0x002af324",
+   "reason": "identifier-like constant kept: 594 (USA 593)"
+  },
+  {
+   "function": "FUN_002ae3a0@2ae3a0",
+   "usa": "0x002ae420",
+   "europe": "0x002af410",
+   "reason": "identifier-like constant kept: 553 (USA 552)"
+  },
+  {
+   "function": "FUN_002ae490@2ae490",
+   "usa": "0x002ae4c8",
+   "europe": "0x002af4b8",
+   "reason": "identifier-like constant kept: 504 (USA 503)"
+  },
+  {
+   "function": "FUN_002ae520@2ae520",
+   "usa": "0x002ae558",
+   "europe": "0x002af548",
+   "reason": "identifier-like constant kept: 465 (USA 464)"
+  },
+  {
+   "function": "FUN_002ae5b0@2ae5b0",
+   "usa": "0x002ae610",
+   "europe": "0x002af600",
+   "reason": "identifier-like constant kept: 425 (USA 424)"
+  },
+  {
    "function": "FUN_002ae8b0@2ae8b0",
    "usa": "0x002ae8e0",
    "europe": "0x002af8d0",
@@ -5943,6 +5944,24 @@
    "usa_word": "0x00a0a82d",
    "europe_word": "0x24b5001c",
    "reason": "different instruction"
+  },
+  {
+   "function": "FUN_002e9470@2e9470",
+   "usa": "0x002e94b4",
+   "europe": "0x002ea574",
+   "reason": "identifier-like constant kept: 16228 (USA 16227)"
+  },
+  {
+   "function": "FUN_002e94e0@2e94e0",
+   "usa": "0x002e94e4",
+   "europe": "0x002ea5a4",
+   "reason": "identifier-like constant kept: 16228 (USA 16227)"
+  },
+  {
+   "function": "FUN_002e9500@2e9500",
+   "usa": "0x002e9568",
+   "europe": "0x002ea628",
+   "reason": "identifier-like constant kept: 16237 (USA 16236)"
   },
   {
    "europe": "0x0023eb08",
