@@ -1,11 +1,12 @@
 """Identify the exact original disc and record the PS2 boot executable layout."""
 from pathlib import Path
 import hashlib, json, re, struct
+import region
 
 PORT=Path(__file__).resolve().parents[1]
 ROOT=PORT.parent
-SOURCE=ROOT/'Warriors Orochi (USA).iso'
-EXPECTED='1c7a1ee34b56612593625ad327f38e3b955c850320b13cfaecada326f86df85e'
+SOURCE=region.iso()
+EXPECTED=region.disc_sha256()
 
 def digest(path):
     h=hashlib.sha256()
@@ -42,24 +43,24 @@ def inspect_elf(data):
                 segments=segments)
 
 def main():
-    PORT.joinpath('local').mkdir(exist_ok=True)
+    region.local().mkdir(parents=True,exist_ok=True)
     PORT.joinpath('relatorios').mkdir(exist_ok=True)
     actual=digest(SOURCE)
-    assert actual==EXPECTED,'Use the unmodified USA SLUS-21662 disc'
-    entries=json.loads(PORT.joinpath('config/disc_layout.json').read_text())
+    assert actual==EXPECTED,f'Use the unmodified {region.serial()} disc'
+    entries=json.loads(region.config('disc_layout.json').read_text())
     extracted={}
     with SOURCE.open('rb') as iso:
         for item in entries:
-            if item['name'] not in ('SLUS_216.62','SYSTEM.CNF','MODULES/IOPRP300.IMG','MODULES/MODULE_R.BIN'):continue
+            if item['name'] not in (region.info()['elf'],'SYSTEM.CNF','MODULES/IOPRP300.IMG','MODULES/MODULE_R.BIN'):continue
             iso.seek(item['offset']);data=iso.read(item['size'])
-            path=PORT/'local'/item['name'];path.parent.mkdir(exist_ok=True,parents=True)
+            path=region.local(item['name']);path.parent.mkdir(exist_ok=True,parents=True)
             path.write_bytes(data)
             extracted[item['name']]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest(),
                                           embedded_elf_offsets=[m.start() for m in re.finditer(b'\x7fELF',data)])
-    boot=PORT/'local/SLUS_216.62'
-    report=dict(game='Warriors Orochi',serial='SLUS-21662',region='USA',
+    boot=region.elf()
+    report=dict(game='Warriors Orochi',serial=region.serial(),region=region.name(),
                 disc_sha256=actual,disc_bytes=SOURCE.stat().st_size,
-                system_cnf=PORT.joinpath('local/SYSTEM.CNF').read_text(encoding='ascii'),
+                system_cnf=region.local('SYSTEM.CNF').read_text(encoding='ascii'),
                 executable=inspect_elf(boot.read_bytes()),local_files=extracted,
                 status='original disc identity and ELF layout verified; see teste_boot.json for runtime status')
     PORT.joinpath('relatorios/inventario_ps2.json').write_text(json.dumps(report,indent=2),encoding='utf8')

@@ -5,21 +5,22 @@ additional ELF is only input to the static recompiler, never distributed.
 """
 from pathlib import Path
 import argparse, hashlib, json, os, shutil, struct, subprocess
+import region
 
 PORT=Path(__file__).resolve().parents[1]
 
 def prepare(index=0):
-    spec=json.loads((PORT/f'config/overlay_{index:02}.json').read_text())
-    source=PORT.parent/'Warriors Orochi (USA).iso'
-    output=PORT/'local/overlays'; output.mkdir(parents=True,exist_ok=True)
+    spec=json.loads(region.config(f'overlay_{index:02}.json').read_text())
+    source=region.iso()
+    output=region.local('overlays'); output.mkdir(parents=True,exist_ok=True)
     with source.open('rb') as disc:
         disc.seek(spec['iso_offset']); blob=disc.read(spec['bytes'])
     assert hashlib.sha256(blob).hexdigest()==spec['sha256'],'Overlay disc bytes differ'
     header=struct.unpack_from('<8I',blob)
     assert header[0]==0x336f574d and header[2]==int(spec['base'],0) and header[3]<=len(blob)
     (output/f'ovl_{index:02}.bin').write_bytes(blob)
-    original=(PORT/'local/SLUS_216.62').read_bytes()
-    profile=json.loads((PORT/'config/analysis.json').read_text())
+    original=region.elf().read_bytes()
+    profile=json.loads(region.config('analysis.json').read_text())
     assert hashlib.sha256(original).hexdigest()==profile['elf_sha256']
     elf=bytearray(original)
     phoff,shoff=struct.unpack_from('<II',elf,28)
@@ -33,7 +34,7 @@ def prepare(index=0):
     elf.extend(sections)
     elf.extend(struct.pack('<10I',0,1,6,header[2],offset,len(blob),0,0,16,0))
     struct.pack_into('<I',elf,32,new_shoff); struct.pack_into('<H',elf,48,shnum+1)
-    (output/f'SLUS-with-overlay-{index:02}.elf').write_bytes(elf)
+    region.overlay_elf(index).write_bytes(elf)
     print('Verified overlay extracted; private code-generation ELF prepared.',flush=True)
     return output,spec
 
@@ -47,7 +48,7 @@ def analyze(output,spec,index=0):
     env['PATH']=str(Path(paths['java_home'])/'bin')+os.pathsep+env['PATH']
     env['JAVA_TOOL_OPTIONS']=f'-Duser.home={(PORT/"local/ghidra-home").as_posix()} -Djava.io.tmpdir={(PORT/"local/tmp").as_posix()}'
     seeds=spec.get('entries',[spec.get('entry_reached')])
-    args=[str(Path(paths['ghidra'])/'support/analyzeHeadless.bat'),str(project),f'OrochiOverlay{index:02}',
+    args=[str(Path(paths['ghidra'])/'support/analyzeHeadless.bat'),str(project),f'OrochiOverlay{index:02}'+('' if region.is_usa() else 'Europe'),
           '-import',str(output/f'ovl_{index:02}.bin'),'-overwrite','-loader','BinaryLoader',
           '-loader-baseAddr',spec['base'],'-processor','r5900:LE:32:default',
           '-scriptPath',str(scripts),'-preScript','SeedOrochiFunctions.java',*seeds,

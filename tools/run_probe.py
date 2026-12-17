@@ -1,6 +1,7 @@
 """Run only our native prototype, with a bounded diagnostic interval."""
 from pathlib import Path
 import argparse, datetime, hashlib, json, os, re, subprocess, time
+import region
 
 PORT=Path(__file__).resolve().parents[1]
 BUTTONS={'NONE':0xffff,'START':0xfff7,'SELECT':0xfffe,'CROSS':0xbfff,
@@ -36,8 +37,8 @@ def main():
     if len({frame for frame,_ in args.input})!=len(args.input):parser.error('Duplicate input frame')
     if args.press_start and any(frame in (600,630) for frame,_ in args.input):parser.error('Input overlaps START preset')
     runner=PORT/'build-tools/ps2xRuntime/Release/WarriorsOrochi.exe'
-    elf=PORT/'local/SLUS_216.62'
-    iso=PORT.parent/'Warriors Orochi (USA).iso'
+    elf=region.elf()
+    iso=region.iso()
     assert runner.exists() and elf.exists() and iso.exists()
     logs=PORT/'logs';logs.mkdir(exist_ok=True)
     start=time.monotonic();started_wall=time.time();timed_out=False

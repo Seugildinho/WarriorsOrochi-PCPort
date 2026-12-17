@@ -21,7 +21,7 @@ PCSX2 = PORT / 'thirdparty/pcsx2'
 BUILD = PORT / 'build-tools'
 RELEASE = BUILD / 'ps2xRuntime/Release'
 PLAYER = PORT / 'Warriors Orochi'
-ISO = PORT.parent / 'Warriors Orochi (USA).iso'
+ISO = None  # the active region's disc, set below from tools/region.py
 PACKAGE = PORT.parent / 'Warriors Orochi Port - pacote completo.zip'
 PS2RECOMP = ('https://github.com/ran-j/PS2Recomp.git', 'eb8688b2fd191129f103a39543002c005b33409c')
 PCSX2_PIN = ('https://github.com/PCSX2/pcsx2.git', 'fd9d310ccbb6b8b62c976da8886a3c8fd3a10ff3')
@@ -44,6 +44,8 @@ MAKE_HELP = """make targets:
   make all        deps, check, generate, install and test"""
 
 sys.path.insert(0, str(PORT / 'tools'))
+import region
+ISO = region.iso()
 
 
 def say(text):

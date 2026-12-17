@@ -6,6 +6,7 @@ option is a flag the port sets at startup (src/game_patches.cpp). Idempotent:
 lines already rewritten are recognised and left alone. Run after generation."""
 from pathlib import Path
 import json, re, struct
+import region
 
 PORT=Path(__file__).resolve().parents[1]
 MARK='// game patch: '
@@ -27,8 +28,8 @@ def translation(word,immediate):
     raise AssertionError(f'unsupported patched instruction 0x{word:08x}')
 
 def ensure():
-    spec=json.loads((PORT/'config/game_patches.json').read_text())
-    elf=(PORT/'local/SLUS_216.62').read_bytes()
+    spec=json.loads(region.config('game_patches.json').read_text())
+    elf=region.elf().read_bytes()
     generated=PORT/'generated'
     sources=sorted(generated.glob('*.cpp'))
     changed=0

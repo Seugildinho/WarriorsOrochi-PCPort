@@ -9,7 +9,10 @@
       "elf_sha256": "40e68b87a4a000000a1b22b07f71f601073109c77fa3b8840d5286afe2eb75db",
       "config": "config",
       "local": "local",
-      "video": "NTSC"
+      "video": "NTSC",
+      "disc_sha256": "1c7a1ee34b56612593625ad327f38e3b955c850320b13cfaecada326f86df85e",
+      "ghidra_project": "OrochiUSA",
+      "overlay_prefix": "SLUS"
     },
     "europe": {
       "serial": "SLES-54875",
@@ -18,7 +21,10 @@
       "elf_sha256": "fa7df3743f0ad7dec3a0b14342085540fa240fefa930114f9b2a848c48df97da",
       "config": "config/europe",
       "local": "local/europe",
-      "video": "PAL"
+      "video": "PAL",
+      "disc_sha256": "cf6de775b7976e480b86c962c47cc8d0d37cff822d22798ccfd8900ab43eaaeb",
+      "ghidra_project": "OrochiEurope",
+      "overlay_prefix": "SLES"
     }
   }
 }

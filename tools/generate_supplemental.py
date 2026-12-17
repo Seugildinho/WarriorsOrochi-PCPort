@@ -1,6 +1,7 @@
 """Recompile verified late-discovered functions without regenerating the game."""
 from pathlib import Path
 import csv, hashlib, json, re, struct, subprocess
+import region
 
 PORT=Path(__file__).resolve().parents[1]
 
@@ -11,14 +12,14 @@ def overlay_module(index):
     so it gets a private partial generation and prefixed symbols; the loader
     (src/native_overlay.cpp) swaps the function table when the module is loaded.
     """
-    spec=json.loads((PORT/f'config/overlay_{index:02}.json').read_text())
+    spec=json.loads(region.config(f'overlay_{index:02}.json').read_text())
     prefix=f'ovl{index:02}_'
-    folder=PORT/'local/supplemental'/f'overlay-{index:02}';folder.mkdir(parents=True,exist_ok=True)
-    combined=PORT/f'local/overlays/SLUS-with-overlay-{index:02}.elf'
+    folder=region.local('supplemental')/f'overlay-{index:02}';folder.mkdir(parents=True,exist_ok=True)
+    combined=region.overlay_elf(index)
     if not combined.exists():
         from analyze_overlay import prepare
         prepare(index)
-    rows=list(csv.DictReader((PORT/f'config/overlay_{index:02}.ranges.csv').open(encoding='utf8')))
+    rows=list(csv.DictReader(region.config(f'overlay_{index:02}.ranges.csv').open(encoding='utf8')))
     temporary=bytearray(combined.read_bytes());struct.pack_into('<I',temporary,24,int(rows[0]['Start'],0))
     generation_elf=folder/'entry-only.elf';generation_elf.write_bytes(temporary)
     table=folder/'range.csv'
@@ -58,8 +59,8 @@ patch_cache = true
     return [f'void {symbol}(uint8_t *,R5900Context *,PS2Runtime *);' for symbol in symbols],pairs
 
 def ensure():
-    spec=json.loads((PORT/'config/analysis.json').read_text())
-    elf=PORT/'local/SLUS_216.62';data=elf.read_bytes()
+    spec=json.loads(region.config('analysis.json').read_text())
+    elf=region.elf();data=elf.read_bytes()
     assert hashlib.sha256(data).hexdigest()==spec['elf_sha256']
     # Core functions are checked against the ELF at startup (ranges); overlay
     # functions are covered by the whole-overlay fingerprint the loader checks
@@ -68,8 +69,8 @@ def ensure():
     work=[(item,data,start-0x100000+0x800,True) for item in spec.get('traced_functions',[])
           for start in [int(item['start'],0)]]
     if spec.get('overlay_traced_functions'):
-        overlay=json.loads((PORT/'config/overlay_00.json').read_text())
-        combined=PORT/'local/overlays/SLUS-with-overlay-00.elf'
+        overlay=json.loads(region.config('overlay_00.json').read_text())
+        combined=region.overlay_elf(0)
         if not combined.exists():
             from analyze_overlay import prepare
             prepare()
@@ -87,7 +88,7 @@ def ensure():
         start,end=int(item['start'],0),int(item['end'],0)
         body=data[first:first+end-start]
         assert hashlib.sha256(body).hexdigest()==item['sha256']
-        folder=PORT/'local/supplemental'/f'{start:x}';folder.mkdir(parents=True,exist_ok=True)
+        folder=region.local('supplemental')/f'{start:x}';folder.mkdir(parents=True,exist_ok=True)
         # Registration emission requires an ELF entry inside this partial map.
         # Change only the private generation copy's entry metadata; the runtime
         # always loads the untouched original ELF.

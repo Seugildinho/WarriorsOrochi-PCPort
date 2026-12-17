@@ -2,6 +2,7 @@
 from pathlib import Path
 import argparse, csv, datetime, hashlib, json, os, re, shutil, struct, subprocess, sys, tomllib
 from runtime_patches import synchronize
+import region
 
 PORT=Path(__file__).resolve().parents[1]
 ROOT=PORT.parent
@@ -42,6 +43,8 @@ def configure(native=False):
     if native:
         from generate_supplemental import ensure
         ensure()
+        import generate_addresses
+        generate_addresses.ensure()
         import apply_game_patches
         apply_game_patches.ensure()
     args=[cmake(),'-S',VENDOR,'-B',BUILD,'-G','Visual Studio 17 2022','-A','x64',
@@ -71,8 +74,8 @@ def tools():
 
 def analyze():
     check_pin()
-    output=PORT/'local/analysis';output.mkdir(parents=True,exist_ok=True)
-    run([BUILD/'ps2xAnalyzer/Release/ps2_analyzer.exe',PORT/'local/SLUS_216.62',output/'orochi.auto.toml'],'analyze')
+    output=region.local('analysis');output.mkdir(parents=True,exist_ok=True)
+    run([BUILD/'ps2xAnalyzer/Release/ps2_analyzer.exe',region.elf(),output/'orochi.auto.toml'],'analyze')
 
 def split_jump_table_cases(rows,elf,profile):
     # A discontiguous Ghidra body can contain multiple computed-jump cases in
@@ -104,20 +107,21 @@ SELF_MODIFYING_PATCH=re.compile(r'^\s*\{ address = "0x[0-9a-fA-F]+", value = "0x
 
 def generate():
     check_pin()
-    raw=(PORT/'local/analysis/orochi.auto.toml').read_text(encoding='utf8')
-    input_elf=PORT/'local/SLUS_216.62'
-    overlay_spec=PORT/'config/overlay_00.json'
+    print('Region:',region.name(),region.serial(),flush=True)
+    raw=region.local('analysis/orochi.auto.toml').read_text(encoding='utf8')
+    input_elf=region.elf()
+    overlay_spec=region.config('overlay_00.json')
     overlay_enabled=overlay_spec.exists() and json.loads(overlay_spec.read_text()).get('enabled',False)
     if overlay_enabled:
         from analyze_overlay import prepare
         prepare()
-        input_elf=PORT/'local/overlays/SLUS-with-overlay-00.elf'
+        input_elf=region.overlay_elf(0)
     raw=re.sub(r'^input\s*=.*$',f'input = "{input_elf.as_posix()}"',raw,flags=re.M)
     raw=re.sub(r'^output\s*=.*$',f'output = "{(PORT/"generated").as_posix()}"',raw,flags=re.M)
-    ranges_csv=PORT/'local/analysis/orochi.ranges.csv'
-    if not ranges_csv.exists() and (PORT/'config/orochi.ranges.csv').exists():
+    ranges_csv=region.local('analysis/orochi.ranges.csv')
+    if not ranges_csv.exists() and region.config('orochi.ranges.csv').exists():
         ranges_csv.parent.mkdir(parents=True,exist_ok=True)
-        shutil.copy2(PORT/'config/orochi.ranges.csv',ranges_csv)
+        shutil.copy2(region.config('orochi.ranges.csv'),ranges_csv)
     if not ranges_csv.exists():
         raise RuntimeError('Export orochi.ranges.csv with analyze_ghidra.py before generating; legacy spans can overlap')
     ghidra_csv=ranges_csv
@@ -127,11 +131,11 @@ def generate():
         # entry points cover anonymous internal labels without decoding the gaps.
         rows=list(csv.DictReader(ghidra_csv.open(encoding='utf8')))
         if overlay_enabled:
-            overlay_ranges=PORT/'config/overlay_00.ranges.csv'
+            overlay_ranges=region.config('overlay_00.ranges.csv')
             rows+=list(csv.DictReader(overlay_ranges.open(encoding='utf8')))
             rows.sort(key=lambda row:int(row['Start'],0))
-        profile=json.loads((PORT/'config/analysis.json').read_text())
-        elf=(PORT/'local/SLUS_216.62').read_bytes()
+        profile=json.loads(region.config('analysis.json').read_text())
+        elf=region.elf().read_bytes()
         assert hashlib.sha256(elf).hexdigest()==profile['elf_sha256']
         for leaf in profile.get('verified_return_leaves',[]):
             start=int(leaf['start'],0)
@@ -154,7 +158,7 @@ def generate():
             end=stop
         for name in profile.get('recompile_sdk_functions',[]):
             raw=re.sub(r'^\s*"'+re.escape(name)+r'@0x[0-9a-fA-F]+",?\s*$', '', raw, flags=re.M)
-        elf=(PORT/'local/SLUS_216.62').read_bytes()
+        elf=region.elf().read_bytes()
         assert hashlib.sha256(elf).hexdigest()==profile['elf_sha256']
         rows=split_jump_table_cases(rows,elf,profile)
         # This constructor table was reached by the first native execution.
@@ -166,7 +170,7 @@ def generate():
         by_start={int(row['Start'],0):row for row in rows}
         assert targets.issubset(by_start), 'A constructor target is missing from the analysis map'
         functions=rows if ghidra_csv==ranges_csv else [row for row in rows if not row['Name'].startswith('entry_') or int(row['Start'],0) in targets]
-        mapped=PORT/'local/analysis/orochi.functions.csv'
+        mapped=region.local('analysis/orochi.functions.csv')
         with mapped.open('w',newline='',encoding='utf8') as handle:
             writer=csv.DictWriter(handle,fieldnames=['Name','Start','End','Size'])
             writer.writeheader();writer.writerows(functions)
@@ -183,7 +187,7 @@ def generate():
     # single LOAD segment as code, so it nops plain stores to data (RPC arguments).
     raw=SELF_MODIFYING_PATCH.sub('',raw)
     raw=raw.replace('single_file_output = false','single_file_output = false\nlow_memory_mode = true\noutput_worker_threads = 4')
-    config=PORT/'local/orochi.toml';config.write_text(raw,encoding='utf8')
+    config=region.local('orochi.toml');config.write_text(raw,encoding='utf8')
     tomllib.loads(raw)
     run([BUILD/'ps2xRecomp/Release/ps2_recomp.exe',config],'generate')
     import apply_game_patches

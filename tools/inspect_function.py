@@ -1,6 +1,7 @@
 """Read one existing EE or sound-IOP function from a private Ghidra project."""
 from pathlib import Path
 import argparse,json,os,shutil,subprocess
+import region
 
 PORT=Path(__file__).resolve().parents[1]
 
@@ -22,7 +23,7 @@ def main():
     env['PATH']=str(Path(paths['java_home'])/'bin')+os.pathsep+env['PATH']
     env['JAVA_TOOL_OPTIONS']=f'-Duser.home={(PORT/"local/ghidra-home").as_posix()} -Djava.io.tmpdir={(PORT/"local/tmp").as_posix()}'
     command=[str(Path(paths['ghidra'])/'support/analyzeHeadless.bat'),str(PORT/'local/ghidra-project'),
-        'OrochiIop' if args.iop else 'OrochiUSA','-process','module-1179648.irx' if args.iop else 'SLUS_216.62','-readOnly','-noanalysis',
+        'OrochiIop' if args.iop else region.ghidra_project(),'-process','module-1179648.irx' if args.iop else region.info()['elf'],'-readOnly','-noanalysis',
         '-scriptPath',str(script.parent),'-postScript','InspectOrochiFunction.java',hex(args.address),str(target),'-max-cpu','2']
     with (PORT/'logs/inspect-function.log').open('w',encoding='utf8') as log:
         result=subprocess.run(command,env=env,cwd=PORT,stdout=log,stderr=subprocess.STDOUT)

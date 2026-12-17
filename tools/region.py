@@ -50,5 +50,18 @@ def elf_sha256(region=None):
     return info(region)['elf_sha256']
 
 
+def disc_sha256(region=None):
+    return info(region)['disc_sha256']
+
+
+def ghidra_project(region=None):
+    return info(region)['ghidra_project']
+
+
+def overlay_elf(index, region=None):
+    """Private code-generation ELF: the original executable plus one disc overlay."""
+    return local(f"overlays/{info(region)['overlay_prefix']}-with-overlay-{index:02}.elf", region)
+
+
 def is_usa(region=None):
     return (region or name()) == 'usa'
