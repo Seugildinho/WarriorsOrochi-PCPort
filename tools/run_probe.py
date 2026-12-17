@@ -33,7 +33,7 @@ def main():
     parser.add_argument('--ipu-verify',type=int,default=0,help='Compare the first N in-process ipu2 decodes with the ffmpeg.exe reference')
     parser.add_argument('--ipu-cli',action='store_true',help='Use the former external ffmpeg.exe ipu2 decoder (A/B measurement only)')
     args=parser.parse_args()
-    if not 1<=args.seconds<=300:parser.error('Duration must be 1..300 seconds')
+    if not 1<=args.seconds<=1200:parser.error('Duration must be 1..1200 seconds')
     if len({frame for frame,_ in args.input})!=len(args.input):parser.error('Duplicate input frame')
     if args.press_start and any(frame in (600,630) for frame,_ in args.input):parser.error('Input overlaps START preset')
     runner=PORT/'build-tools/ps2xRuntime/Release/WarriorsOrochi.exe'

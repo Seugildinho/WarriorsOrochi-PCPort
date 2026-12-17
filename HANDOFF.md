@@ -64,7 +64,15 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   e SMODE1 padrão com CMOD=3. Medido: 50 VSyncs/s; com o renderizador PCSX2 a imagem PAL ocupa a tela toda
   (`relatorios/europa50-selecao-historia.png`). O renderizador próprio ainda mostra a tela PAL estreita.
   `run_probe.py --renderer pcsx2` agora captura a imagem do PCSX2 (o que o jogador vê).
-- **Próximos passos:** (1) VU1 em thread própria (desempenho); (2) decidir o serial informado ao PCSX2;
+- **Batalha europeia a 60 Hz (17/12/2026):** com controle ao vivo (`run_probe --live-inputs` + `control_probe`):
+  menu → História → Shu → acampamento → NEXT → Ueda → dificuldade → narração (TRIANGLE encerra) → preparação
+  com o mapa 3D → FIGHT → cena de abertura (START) → batalha com HUD, minimapa e controle respondendo
+  (`relatorios/europa60-batalha-ueda.png`). Ritmo: ~51–58 VSyncs/s nos primeiros ~8 s, depois 60/s; nenhuma pausa
+  ≥100 ms (renderizador próprio, capturas ligadas, interior do castelo, poucos inimigos). Menus com repetição
+  automática: apertos de 8 quadros andam uma posição (20 quadros andam duas).
+- **VU1 em thread própria:** já existe (patch 0028, VIF1 + microprogramas do VU1 numa thread, ligada por padrão; mais
+  a tradução AOT do VU1). O "75% no VU1" de `config/vu1_programs.json` é de 24/10, antes disso.
+- **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual; (2) decidir o serial informado ao PCSX2;
   (3) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz; (4) tela PAL no renderizador próprio.
 - Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
   `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`
