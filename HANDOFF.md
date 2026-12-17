@@ -59,12 +59,18 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **pal60 em todos os módulos:** `make_pal60.py` agora percorre principal, ovl_00 e ovl_01 (patches por módulo e
   endereço; `apply_game_patches.py` aplica o ovl_01 só nos `zzz_ovl01_*`) e também as funções "iguais": nelas,
   floats em LUI com a escala exata 6/5 (50→60, 1/50→1/60, π/200→π/240…) passam a valer 60 Hz. 427 patches
-  (eram 349). Três floats fora da escala ficam em `review` (0x1ed744, 0x291194, 0x2a22ec).
+  (eram 349). Fora da escala, revisados à mão (`Pal60.MANUAL`): 0x291194 (contador +1/quadro, limite 16 → 20) e
+  0x2a22ec/0x2a22f4 (limite 22/15 → 25/18 do contador que agora anda 1/18 por quadro): 430 patches. Fica como
+  na Europa só 0x1ed744 (detecção de passagem em 2.0 contra 1.0 na USA: não é proporção de tempo).
 - **Serial no PCSX2:** o GS recebe o serial da região do build (SLES-54875 na europeia); o GameDB do PCSX2 não tem
   correções para nenhuma das duas, então muda só o nome de dumps/capturas e a pasta `textures/<serial>`.
 - **Resolução interna automática (padrão):** `scale=auto` escolhe o menor multiplicador que cobre a altura do
   monitor: 1080p → 3x (1920x1344), 1440p → 4x, 4K → 5x. Quem já tem `orochi-settings.ini` com `scale=2` precisa
   escolher "Automática" no Setup.
+- **USA conferida com os patches 0057–0074 (17/12):** `OROCHI_REGION=usa` analyze + generate + configure + build
+  Release + regressões `passed=true`; depois a europeia foi regerada do zero e também passou. Trocar de região
+  exige analyze + generate (o configure-native sozinho aplica os patches da região nova sobre o `generated/`
+  antigo e falha no `apply_game_patches`).
 - **Renderizador próprio em 4:3:** patch 0074 apresenta sempre em 4:3 (o PAL de 512 linhas saía 1,25:1, estreito).
 - **PS2Recomp (17/12/2026):** base continua `eb8688b`; 16 correções do oficial (até `a25c97a`) entraram como patches
   0057-0072 (instruções MOVZ/MOVN, MMI, CVT.S.W, VU1 vf0/EFU/VCALLMSR, memórias do VU, DMA de pacotes, retornos de

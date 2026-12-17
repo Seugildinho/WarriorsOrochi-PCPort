@@ -2882,6 +2882,14 @@
    "module": "main"
   },
   {
+   "address": "0x00291194",
+   "original": "0x3c024180",
+   "value": "0x3c0241a0",
+   "kind": "manual",
+   "note": "FUN_00291180: limit of a +1 per frame counter, 16 frames (50 Hz) -> 20 (60 Hz)",
+   "module": "main"
+  },
+  {
    "address": "0x0029f208",
    "original": "0x3c033f66",
    "value": "0x3c033f40",
@@ -2898,11 +2906,27 @@
    "module": "main"
   },
   {
+   "address": "0x002a22ec",
+   "original": "0x3c043fbb",
+   "value": "0x3c043fb1",
+   "kind": "manual",
+   "note": "FUN_002a22e0: limit 22/15 -> 25/18 of the counter that now steps 1/18 per frame",
+   "module": "main"
+  },
+  {
    "address": "0x002a22f0",
    "original": "0x3c053d88",
    "value": "0x3c053d63",
    "kind": "float",
    "note": "FUN_002a1300@2a1300: float 0.0666667 -> 0.0555556",
+   "module": "main"
+  },
+  {
+   "address": "0x002a22f4",
+   "original": "0x3484bbbc",
+   "value": "0x3484c71c",
+   "kind": "manual",
+   "note": "FUN_002a22e0: limit 22/15 -> 25/18 (low half)",
    "module": "main"
   },
   {
@@ -3424,18 +3448,6 @@
    "function": "FUN_001ec0b0@1ec0b0",
    "europe": "0x001ed744",
    "reason": "float 2 (USA 1) in an unchanged function, not a 6/5 scale"
-  },
-  {
-   "module": "main",
-   "function": "FUN_002901a0@2901a0",
-   "europe": "0x00291194",
-   "reason": "float 16 (USA 20) in an unchanged function, not a 6/5 scale"
-  },
-  {
-   "module": "main",
-   "function": "FUN_002a1300@2a1300",
-   "europe": "0x002a22ec",
-   "reason": "float 1.46667 (USA 1.38889) in an unchanged function, not a 6/5 scale"
   },
   {
    "function": "FUN_00101c30@101c30",

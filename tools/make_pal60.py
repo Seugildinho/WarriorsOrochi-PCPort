@@ -104,6 +104,13 @@ class Pal60:
     NOT_TIMING = {
         0x1EE518: 'argument 50 where the USA passes 3 (FUN_001ee110): a different unit, kept as in Europe',
     }
+    # Timing constants the 6/5 rule cannot prove, restored by hand after reading the code:
+    # European address -> (European word, USA word, note).
+    MANUAL = {
+        0x291194: (0x3C024180, 0x3C0241A0, 'FUN_00291180: limit of a +1 per frame counter, 16 frames (50 Hz) -> 20 (60 Hz)'),
+        0x2A22EC: (0x3C043FBB, 0x3C043FB1, 'FUN_002a22e0: limit 22/15 -> 25/18 of the counter that now steps 1/18 per frame'),
+        0x2A22F4: (0x3484BBBC, 0x3484C71C, 'FUN_002a22e0: limit 22/15 -> 25/18 (low half)'),
+    }
     DISPLAY_LUIS = {(0x7900, 0x7800),
                     # Vertical display centre as a float: 2048 - 224/2 = 1936.0 (NTSC), 2048 - 256/2 = 1920.0 (PAL).
                     (0x44F2, 0x44F0)}
@@ -461,6 +468,8 @@ class Pal60:
                 hu, he = a & 0xFFFF, b & 0xFFFF
                 if not (self.float_like(hu) and self.float_like(he)) or (hu ^ he) & 0x8000:
                     continue
+                if module == 'main' and t + 4 * k in self.MANUAL:
+                    continue
                 fu = self.float_of(hu, self.us_low(ua, k))
                 ori, _ = self.lui_ori(ea, k)
                 fe = self.float_of(he, ea[ori] & 0xFFFF if ori is not None else 0)
@@ -472,6 +481,9 @@ class Pal60:
                                             reason='float %g (USA %g) in an unchanged function, not a 6/5 scale' % (fe, fu)))
 
     def run(self):
+        for address, (europe, usa, note) in self.MANUAL.items():
+            assert self.eu.span(address, address + 4)[0] == europe, hex(address)
+            self.add(address, europe, usa, 'manual', note, module='main')
         for module in ('main', 'ovl_00', 'ovl_01'):
             self.module = module
             self.matched_floats(module)
