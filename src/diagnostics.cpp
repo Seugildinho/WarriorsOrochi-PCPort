@@ -15,6 +15,9 @@
 #include <stdexcept>
 #include <cstring>
 #include <orochi_addresses.h>
+#ifdef OROCHI_PCSX2_GS
+#include "pcsx2_runtime.h"
+#endif
 
 namespace {
 unsigned frames = 0;
@@ -83,8 +86,16 @@ void drawDiagnostics(PS2Runtime &runtime, void *) {
         rlDrawRenderBatchActive();
         const auto image = LoadImageFromScreen();
         ExportImage(image, screenshot.string().c_str());
-        if(!captureDirectory.empty())
-            ExportImage(image,(captureDirectory/("frame-"+std::to_string(frames)+".png")).string().c_str());
+        if(!captureDirectory.empty()) {
+            const auto framePath=(captureDirectory/("frame-"+std::to_string(frames)+".png")).string();
+            bool saved=false;
+#ifdef OROCHI_PCSX2_GS
+            // With PCSX2's renderer the raylib frame is empty: save PCSX2's picture instead.
+            const char *renderer=std::getenv("OROCHI_RENDERER");
+            if(renderer && std::string(renderer)=="pcsx2") saved=OrochiPcsx2Window::SaveFrame(framePath);
+#endif
+            if(!saved) ExportImage(image,framePath.c_str());
+        }
         UnloadImage(image);
         pngMicroseconds = static_cast<uint64_t>(
             std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - pngStart).count());

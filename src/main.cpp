@@ -58,6 +58,12 @@ int runMpegAudioRegressionTests();
 #endif
 #include "runtime/gs/gs_cpu_backend.h"
 #include <orochi_addresses.h>
+#include "game_patches.h"
+#include "runtime/ee_scheduler.h"
+#include "ps2x/iop/iop_subsystem.h"
+#ifdef OROCHI_PCSX2_GS
+#include "pcsx2_host.h"
+#endif
 
 // Native EE prototype. Game data stays on the user's original local disc image.
 // Formas de chamar:
@@ -135,6 +141,17 @@ int main(int argc, char **argv)
         }
         showOrochiWindow();
         if (fromSettings) applyOrochiSettings(settings);
+        // Video timing: PAL (50 Hz) only for the European game with the 60 Hz patches off
+        // (Setup: Frequencia 50 Hz, or OROCHI_50HZ=1); everything else runs at NTSC 59.94 Hz.
+        {
+            const bool palVideo = OrochiAddr::palVideo && !OrochiGamePatches::pal60;
+            EeScheduler::setPalVideo(palVideo);
+            ps2x::iop::setPalVideoTiming(palVideo);
+#ifdef OROCHI_PCSX2_GS
+            OrochiPcsx2Host::SetPalVideo(palVideo);
+#endif
+            std::cout << "[Orochi] video timing: " << (palVideo ? "PAL 50 Hz" : "NTSC 59.94 Hz") << '\n';
+        }
         auto paths = PS2Runtime::getIoPaths();
         paths.cdImage = iso;
         PS2Runtime::setIoPaths(paths);

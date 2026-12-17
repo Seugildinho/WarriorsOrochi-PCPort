@@ -154,9 +154,11 @@ void MTGS::WaitGS(bool, bool, bool) {}
 void MTGS::ApplySettings() {}
 void MTGS::ToggleSoftwareRendering() {}
 
-const char *ReportVideoMode() { return "NTSC"; }
+namespace { bool g_orochiPalVideo = false; }
+void OrochiPcsx2Host::SetPalVideo(bool pal) { g_orochiPalVideo = pal; }
+const char *ReportVideoMode() { return g_orochiPalVideo ? "PAL" : "NTSC"; }
 const char *ReportInterlaceMode() { return "Interlaced"; }
-double GetVerticalFrequency() { return 59.94; }
+double GetVerticalFrequency() { return g_orochiPalVideo ? 50.0 : 59.94; }
 
 PerformanceMetrics::InternalFPSMethod PerformanceMetrics::GetInternalFPSMethod() { return InternalFPSMethod::None; }
 void PerformanceMetrics::Update(bool, bool, bool) {}

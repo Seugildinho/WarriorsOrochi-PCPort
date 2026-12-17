@@ -55,7 +55,8 @@ namespace
     //   3. Grava na pasta atual (que e "data"), com data e hora no nome.
     // Exemplo: F12 em 18/11/2026 17:00:00 -> data\screenshot-20261118-170000.png
     // Retorna false se a janela estiver minimizada (tamanho 0) ou se falhar.
-    bool saveScreenshot(HWND window)
+    // name: PNG file to write; nullptr = screenshot-<date>-<time>.png in the working folder.
+    bool saveScreenshot(HWND window, const wchar_t *fileName = nullptr)
     {
         RECT client{};
         GetClientRect(window, &client);
@@ -96,7 +97,7 @@ namespace
                          now.wMinute, now.wSecond);
                 {
                     Gdiplus::Bitmap image(bitmap, nullptr);
-                    ok = found && image.Save(name, &png, nullptr) == Gdiplus::Ok;
+                    ok = found && image.Save(fileName ? fileName : name, &png, nullptr) == Gdiplus::Ok;
                 }
                 Gdiplus::GdiplusShutdown(token);
             }
@@ -177,6 +178,19 @@ void *OrochiPcsx2Window::Create(void *parentWindow, unsigned &width, unsigned &h
         s_parentProcedure = reinterpret_cast<WNDPROC>(
             SetWindowLongPtrW(parent, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(parentProcedure)));
     return s_child;
+}
+
+// SaveFrame: a imagem que o PCSX2 mostra, gravada em `path` (usada pelas capturas
+// do run_probe, para os testes verem o mesmo que o jogador).
+bool OrochiPcsx2Window::SaveFrame(const std::string &path)
+{
+    if (!s_child)
+        return false;
+    HWND parent = GetParent(s_child);
+    const int length = MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, nullptr, 0);
+    std::wstring wide(static_cast<size_t>(std::max(length, 1)), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, wide.data(), length);
+    return parent && saveScreenshot(parent, wide.c_str());
 }
 
 // ExecutableDirectory: pasta onde esta o WarriorsOrochi.exe.

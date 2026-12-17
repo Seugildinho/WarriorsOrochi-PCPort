@@ -25,7 +25,7 @@ def main():
     parser.add_argument('--input',action='append',type=scripted_input,default=[],help='FRAME:BUTTON in prototype UI frames; use NONE to release')
     parser.add_argument('--capture-frames',action='store_true')
     parser.add_argument('--no-diag-dumps',action='store_true',help='Measure execution without periodic PNG/VRAM exports')
-    parser.add_argument('--renderer',choices=['auto','cpu','d3d11'],help='Select a renderer explicitly for an A/B comparison')
+    parser.add_argument('--renderer',choices=['auto','cpu','d3d11','pcsx2'],help='Select a renderer explicitly; pcsx2 is the player default and its captures show what PCSX2 presents')
     parser.add_argument('--gpu-verify',type=int,default=0,help='Compare the first N GPU textured sprites against full CPU VRAM')
     parser.add_argument('--lightweight',action='store_true',help='Keep timing and menu state without full GS/kernel diagnostics')
     parser.add_argument('--dump-ram',action='store_true',help='Save private EE RAM only if runtime stops itself')

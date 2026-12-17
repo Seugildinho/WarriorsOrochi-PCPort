@@ -59,8 +59,13 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   thread do EE/IOP, timer do IOP, MPG que dá a volta na micro memória, FLG=3). De fora: #359 (reformulação do IOP que
   colide com os patches de IOP/SPU2/áudio do port), #313 (já coberta por 0001/0049), #452, #446. Lista em
   `config/toolchain.json`. Europa: código regerado, build, regressões ok, boot ok. USA: não recompilada com eles.
-- **Próximos passos:** (1) opção 50 Hz com VBlank PAL e escolha no Setup; (3) decidir o
-  serial informado ao PCSX2; (4) repetir batalha, áudio e saves na Europa.
+- **Opção 50 Hz (17/12/2026):** Setup > Jogo > Frequência (`refresh=60/50` no ini; `OROCHI_50HZ=1` manda). Com 50 Hz
+  na Europa: patch 0073 põe o VBlank do EE em 20 ms e as esperas de VBlank do IOP em 50 Hz; o PCSX2 recebe PAL/50 Hz
+  e SMODE1 padrão com CMOD=3. Medido: 50 VSyncs/s; com o renderizador PCSX2 a imagem PAL ocupa a tela toda
+  (`relatorios/europa50-selecao-historia.png`). O renderizador próprio ainda mostra a tela PAL estreita.
+  `run_probe.py --renderer pcsx2` agora captura a imagem do PCSX2 (o que o jogador vê).
+- **Próximos passos:** (1) VU1 em thread própria (desempenho); (2) decidir o serial informado ao PCSX2;
+  (3) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz; (4) tela PAL no renderizador próprio.
 - Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
   `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`
   até pedido de envio.

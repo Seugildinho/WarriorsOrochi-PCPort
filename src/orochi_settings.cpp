@@ -172,6 +172,8 @@ OrochiSettings orochiLoadSettings()
             settings.fxaa = value == "1";
         else if (key == "audio")
             settings.audio = value != "off";
+        else if (key == "refresh")
+            settings.refresh50 = value == "50";
         else if (key == "crowd")
             settings.crowd = std::clamp(std::atoi(value.c_str()), 51, 147);
         else if (key == "volume")
@@ -233,6 +235,7 @@ void orochiSaveSettings(const OrochiSettings &settings)
          << "volume=" << settings.volume << '\n'
          << "crowd=" << settings.crowd << '\n'
          << "autosave=" << (settings.autoSave ? "on" : "off") << '\n'
+         << "refresh=" << (settings.refresh50 ? "50" : "60") << '\n'
          << "cheat_invincible=" << (settings.cheatInvincible ? "on" : "off") << '\n'
          << "cheat_life=" << (settings.cheatLife ? "on" : "off") << '\n'
          << "cheat_musou=" << (settings.cheatMusou ? "on" : "off") << '\n'

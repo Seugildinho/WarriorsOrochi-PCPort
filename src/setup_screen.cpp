@@ -55,6 +55,7 @@ namespace
         Disc,
         Browse,
         AutoSave,
+        Refresh,
         Renderer,
         Scale,
         Aspect,
@@ -96,6 +97,7 @@ namespace
         case Row::Disc:
         case Row::Browse:
         case Row::AutoSave:
+        case Row::Refresh:
             return Tab::Game;
         case Row::Renderer:
         case Row::Scale:
@@ -955,6 +957,12 @@ namespace
                 return !m_settings.disc.empty();
             case Row::Renderer:
                 return kHasPcsx2;
+            case Row::Refresh:
+#ifdef OROCHI_REGION_EUROPE
+                return true;
+#else
+                return false; // a versao USA e NTSC: so 60 Hz
+#endif
             case Row::Scale:
             case Row::Aspect:
             case Row::Deinterlace:
@@ -977,6 +985,7 @@ namespace
             case Row::Disc: return "Jogo (ISO)";
             case Row::Browse: return "Selecionar outra ISO";
             case Row::AutoSave: return "Save automático";
+            case Row::Refresh: return "Frequência";
             case Row::Renderer: return "Renderizador";
             case Row::Scale: return "Resolução interna";
             case Row::Aspect: return "Proporção da tela";
@@ -1057,6 +1066,12 @@ namespace
                 return "Procurar no computador…";
             case Row::AutoSave:
                 return s.autoSave ? "Ligado" : "Desligado";
+            case Row::Refresh:
+#ifdef OROCHI_REGION_EUROPE
+                return s.refresh50 ? "50 Hz (PAL original)" : "60 Hz (recomendado)";
+#else
+                return "60 Hz (versão NTSC)";
+#endif
             case Row::Renderer:
                 // Linha travada (build sem PCSX2): o motivo aparece no proprio valor,
                 // porque o foco (e o texto de ajuda) nao para em linha travada.
@@ -1144,6 +1159,9 @@ namespace
             case Row::Browse:
                 return "Escolha a ISO do Warriors Orochi (" OROCHI_DISC_LABEL ") em qualquer pasta ou disco. "
                        "O nome do arquivo não importa: o Setup confere se o jogo é compatível.";
+            case Row::Refresh:
+                return "60 Hz: o jogo europeu roda no ritmo e na imagem da versão americana (NTSC), mais fluido. "
+                       "50 Hz: o jogo PAL como saiu na Europa, mais lento e com 512 linhas.";
             case Row::AutoSave:
                 return "Ao fim de cada batalha o jogo salva sozinho, sem perguntar. O save anterior fica "
                        "guardado na pasta mc0-backup. Durante a batalha, salve pelo menu de pausa.";
@@ -1240,6 +1258,9 @@ namespace
                 break;
             case Row::AutoSave:
                 s.autoSave = !s.autoSave;
+                break;
+            case Row::Refresh:
+                s.refresh50 = !s.refresh50;
                 break;
             case Row::Renderer:
                 s.pcsx2 = !s.pcsx2;

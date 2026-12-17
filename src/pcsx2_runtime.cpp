@@ -20,6 +20,7 @@
 #include "pcsx2_host.h"
 #include "ps2_runtime.h"
 #include "runtime/ps2_memory.h"
+#include "runtime/ee_scheduler.h"
 #include "raylib.h"
 #include "game_settings.h"
 
@@ -138,8 +139,9 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
         // at zero: PCSX2 reads CMOD 0 as VESA, and an even SYNCV.VFP as not
         // interlaced, so field-mode frames (SMODE2.FFMD, the pause menu) were
         // shown without their field offset and the gaps between fields showed
-        // as dashed lines. These are the BIOS's NTSC interlaced values.
-        const uint64_t smode1 = r.smode1 ? r.smode1 : 0x740834504ull;
+        // as dashed lines. These are the BIOS's NTSC interlaced values; PAL (the
+        // European game at 50 Hz) differs in SMODE1.CMOD (3 instead of 2).
+        const uint64_t smode1 = r.smode1 ? r.smode1 : (EeScheduler::palVideo() ? 0x740836504ull : 0x740834504ull);
         const uint64_t syncv = r.syncv ? r.syncv : 0xC7800601A01801ull;
         // Copia os registradores de video atuais para o formato da ponte e envia
         // o quadro. Pode BLOQUEAR aqui se o GS estiver 2 quadros atrasado (veja

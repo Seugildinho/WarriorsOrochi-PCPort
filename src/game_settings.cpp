@@ -99,6 +99,10 @@ void applyOrochiSettings(const OrochiSettings &settings)
                                          (settings.seamFix ? ",edge=1,hpo=5" : ",edge=0"));
     if (!std::getenv("OROCHI_WIDESCREEN"))
         OrochiGamePatches::widescreen = settings.wide();
+    // Frequencia (versao europeia): 60 Hz desfaz as adaptacoes PAL (pal60);
+    // 50 Hz mantem o jogo PAL original. OROCHI_50HZ definida a mao continua mandando.
+    if (!std::getenv("OROCHI_50HZ"))
+        OrochiGamePatches::pal60 = !settings.refresh50;
     // Correcao de meio pixel dos campos (game_patches.json, fixedFieldOffset):
     // com o PCSX2 ela fica DESLIGADA, porque o Bob TFF (acima) ja compensa o
     // meio pixel em todas as telas (menus inclusive, que a correcao nao

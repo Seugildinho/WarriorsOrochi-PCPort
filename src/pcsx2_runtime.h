@@ -23,4 +23,7 @@ namespace OrochiPcsx2Window
     bool CaptureKey();
     // Pasta do WarriorsOrochi.exe, sem barra no final.
     std::string ExecutableDirectory();
+    // The picture PCSX2 shows, saved as a PNG at `path` (UTF-8): what the player sees, for
+    // probe captures (raylib's own capture never contains PCSX2's frame).
+    bool SaveFrame(const std::string &path);
 }

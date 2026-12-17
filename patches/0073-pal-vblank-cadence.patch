@@ -1,0 +1,157 @@
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index 956b09b..ad93c75 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -268,6 +268,11 @@ public:
+     static constexpr uint32_t kGuestDispatchCycles = 8u;
+     static constexpr uint64_t kDefaultTimeSliceCycles = 65536ull;
+ 
++    // VBlank cadence: NTSC (~59.94 Hz, the default) or PAL (50 Hz). Set before the first
++    // reset(); a game built for PAL timing runs at the wrong speed under NTSC VBlanks.
++    static void setPalVideo(bool pal) noexcept;
++    [[nodiscard]] static bool palVideo() noexcept;
++
+     explicit EeScheduler(PS2Runtime &runtime);
+     ~EeScheduler();
+ 
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 0cc1ac0..c518f9e 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -31,7 +31,12 @@ namespace
+     constexpr uint32_t WEF_OR = 0x01u;
+     constexpr uint32_t WEF_CLEAR = 0x10u;
+     constexpr uint32_t WEF_CLEAR_ALL = 0x20u;
+-    constexpr auto kVBlankPeriod = std::chrono::microseconds(16667);
++    // NTSC 16667 us, PAL 20000 us (EeScheduler::setPalVideo).
++    std::atomic<bool> g_palVideo{false};
++    std::chrono::microseconds vblankPeriod() noexcept
++    {
++        return std::chrono::microseconds(g_palVideo.load(std::memory_order_relaxed) ? 20000 : 16667);
++    }
+     constexpr auto kVBlankDuration = std::chrono::microseconds(500);
+     constexpr uint64_t kAlarmTickMicroseconds = 64u;
+     constexpr uint32_t kDebugPublishDispatchInterval = 4096u;
+@@ -50,7 +55,10 @@ namespace
+         return std::chrono::seconds(wholeSeconds) + std::chrono::nanoseconds(remainingNanoseconds);
+     }
+ 
+-    constexpr uint64_t kVBlankPeriodCycles = microsecondsToEeCycles(16667u);
++    uint64_t vblankPeriodCycles() noexcept
++    {
++        return microsecondsToEeCycles(g_palVideo.load(std::memory_order_relaxed) ? 20000u : 16667u);
++    }
+     constexpr uint64_t kVBlankDurationCycles = microsecondsToEeCycles(500u);
+     constexpr uint64_t kAlarmTickCycles = microsecondsToEeCycles(kAlarmTickMicroseconds);
+ 
+@@ -146,8 +154,8 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+     main.status = EeThreadStatus::Ready;
+     m_threads.emplace(main.id, std::move(main));
+     m_readyQueues[0].push_back(kMainThreadId);
+-    scheduleEvent(m_eeCycle + kVBlankPeriodCycles,
+-                  std::chrono::steady_clock::now() + kVBlankPeriod,
++    scheduleEvent(m_eeCycle + vblankPeriodCycles(),
++                  std::chrono::steady_clock::now() + vblankPeriod(),
+                   EeEvent{EeEventType::VBlankStart, 0, 0});
+     publishSnapshot();
+ }
+@@ -1938,14 +1946,14 @@ void EeScheduler::processDueDeadlines()
+                 // After a slow stretch the host deadlines lie in the past; the
+                 // game would then run above 60 VBlanks per second until it
+                 // caught up. Keep at most one period of lateness instead.
+-                auto nextHostDeadline = scheduled.hostDeadline + kVBlankPeriod;
++                auto nextHostDeadline = scheduled.hostDeadline + vblankPeriod();
+                 const auto hostNow = std::chrono::steady_clock::now();
+-                if (nextHostDeadline + kVBlankPeriod < hostNow)
++                if (nextHostDeadline + vblankPeriod() < hostNow)
+                     nextHostDeadline = hostNow;
+                 scheduleEvent(scheduled.deadlineCycle + kVBlankDurationCycles,
+                               scheduled.hostDeadline + kVBlankDuration,
+                               EeEvent{EeEventType::VBlankEnd, 0, m_vsyncTick + 1u});
+-                scheduleEvent(scheduled.deadlineCycle + kVBlankPeriodCycles,
++                scheduleEvent(scheduled.deadlineCycle + vblankPeriodCycles(),
+                               nextHostDeadline,
+                               EeEvent{EeEventType::VBlankStart, 0, 0});
+             }
+@@ -2246,3 +2254,13 @@ void EeScheduler::publishIdleDebugContext()
+         publishDebugContext(selected->activeContext());
+     }
+ }
++
++void EeScheduler::setPalVideo(bool pal) noexcept
++{
++    g_palVideo.store(pal, std::memory_order_relaxed);
++}
++
++bool EeScheduler::palVideo() noexcept
++{
++    return g_palVideo.load(std::memory_order_relaxed);
++}
+diff --git a/ps2xIOP/src/emulator/iop_emulator_const.h b/ps2xIOP/src/emulator/iop_emulator_const.h
+index d75b59b..f126ba0 100644
+--- a/ps2xIOP/src/emulator/iop_emulator_const.h
++++ b/ps2xIOP/src/emulator/iop_emulator_const.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <atomic>
+ #include <cstdint>
+ 
+ constexpr uint32_t kThreadReturnSentinel = 0x1FFFFF00u;
+@@ -11,6 +12,10 @@ constexpr uint64_t kIopClockHz = 36'864'000ull;
+ // high-priority IRX threads busy-loop and starve RPC server threads.
+ constexpr uint64_t kVblankPeriodCycles = (kIopClockHz * 1001ull + 30'000ull) / 60'000ull;
+ constexpr uint64_t kVblankEndPhaseCycles = kVblankPeriodCycles / 16ull;
++// PAL field cadence (50 Hz), selected by ps2x::iop::setPalVideoTiming.
++constexpr uint64_t kPalVblankPeriodCycles = kIopClockHz / 50ull;
++constexpr uint64_t kPalVblankEndPhaseCycles = kPalVblankPeriodCycles / 16ull;
++inline std::atomic<bool> g_iopPalVideo{false};
+ constexpr uint32_t kDefaultSlice = 256u;
+ constexpr uint32_t kMaxCallInstructions = 2'000'000u;
+ constexpr uint32_t kModuleLoadBase = 0x00010000u;
+diff --git a/ps2xIOP/src/emulator/imports/iop_vblank.cpp b/ps2xIOP/src/emulator/imports/iop_vblank.cpp
+index c3bcf33..1bbd1e0 100644
+--- a/ps2xIOP/src/emulator/imports/iop_vblank.cpp
++++ b/ps2xIOP/src/emulator/imports/iop_vblank.cpp
+@@ -21,11 +21,13 @@ namespace ps2x::iop::detail
+         case 7: // WaitNonVblank
+         {
+             const bool waitForEnd = ordinal == 5u || ordinal == 7u;
+-            const uint64_t phase = waitForEnd ? kVblankEndPhaseCycles : 0u;
+-            const uint64_t fieldStart = currentCycle - (currentCycle % kVblankPeriodCycles);
++            const bool pal = g_iopPalVideo.load(std::memory_order_relaxed);
++            const uint64_t period = pal ? kPalVblankPeriodCycles : kVblankPeriodCycles;
++            const uint64_t phase = waitForEnd ? (pal ? kPalVblankEndPhaseCycles : kVblankEndPhaseCycles) : 0u;
++            const uint64_t fieldStart = currentCycle - (currentCycle % period);
+             uint64_t wakeCycle = fieldStart + phase;
+             if (wakeCycle <= currentCycle)
+-                wakeCycle += kVblankPeriodCycles;
++                wakeCycle += period;
+             m_kernel.delayCurrentUntil(wakeCycle, cpu);
+             cpu.gpr[2] = 0u;
+             return true;
+@@ -40,3 +42,11 @@ namespace ps2x::iop::detail
+         }
+     }
+ }
++
++namespace ps2x::iop
++{
++    void setPalVideoTiming(bool pal) noexcept
++    {
++        g_iopPalVideo.store(pal, std::memory_order_relaxed);
++    }
++}
+diff --git a/ps2xIOP/include/ps2x/iop/iop_subsystem.h b/ps2xIOP/include/ps2x/iop/iop_subsystem.h
+index 68fec81..7ffda19 100644
+--- a/ps2xIOP/include/ps2x/iop/iop_subsystem.h
++++ b/ps2xIOP/include/ps2x/iop/iop_subsystem.h
+@@ -10,6 +10,9 @@
+ 
+ namespace ps2x::iop
+ {
++    // IOP VBlank waits at the PAL cadence (50 Hz) instead of NTSC (~59.94 Hz).
++    void setPalVideoTiming(bool pal) noexcept;
++
+     class IopSubsystem
+     {
+     public:

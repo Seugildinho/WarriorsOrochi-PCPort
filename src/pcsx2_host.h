@@ -10,6 +10,8 @@ namespace OrochiPcsx2Host
 {
     // The window the GS presents to (a Win32 HWND) and its client size.
     void SetRenderWindow(void *hwnd, unsigned width, unsigned height);
+    // PAL video (the European game at 50 Hz): reported to the GS as PAL at 50 Hz.
+    void SetPalVideo(bool pal);
 }
 
 namespace OrochiPcsx2Gs
