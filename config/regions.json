@@ -1,6 +1,6 @@
 {
   "comment": "Game versions this port can be built for. 'active' is the default; OROCHI_REGION overrides it. Each build targets one executable: switching regions regenerates generated/.",
-  "active": "usa",
+  "active": "europe",
   "regions": {
     "usa": {
       "serial": "SLUS-21662",

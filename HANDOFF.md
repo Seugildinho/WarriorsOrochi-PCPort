@@ -5,8 +5,8 @@
 Decisão do responsável: o port passa a mirar a ISO europeia (`Warriors Orochi (Europe)/Warriors Orochi (Europe).iso`),
 rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA continua como referência para traduzir endereços.
 
-- **Feito:** `config/regions.json` + `tools/region.py` (região ativa; `OROCHI_REGION=europe` sobrepõe; ainda `usa` por padrão
-  até a Europa compilar). `tools/region_map.py build` prova o mapa de endereços USA→Europa (ELF, ovl_00, ovl_01) a partir
+- **Feito:** `config/regions.json` + `tools/region.py` (região ativa; `OROCHI_REGION` sobrepõe; padrão `europe` desde o
+  primeiro boot europeu). `tools/region_map.py build` prova o mapa de endereços USA→Europa (ELF, ovl_00, ovl_01) a partir
   dos discos originais e grava `local/eu-staging/address_map.json` (privado). `tools/region_map.py translate <end>` traduz.
   `tools/region_diff.py` lista as diferenças das funções alteradas (`local/eu-staging/changed_functions.txt`).
 - **Resultado do mapa:** principal 5.734/5.922 funções iguais (fora relocações), 180 com corpo alterado; ovl_00 163/166;
@@ -33,8 +33,16 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   impressões digitais do ELF/overlays também saem por região. Build USA + 15 regressões aprovadas depois disso.
 - **Pendente de decisão no boot europeu:** `VMManager::GetDiscSerial()` (src/pcsx2_host.cpp) ainda responde SLUS-21662
   (afeta GameDB do PCSX2 e o cache de shaders pronto).
-- **Próximos passos:** (1) variantes 60 Hz (inclui o fator PAL 1,2 em 0x1908c0 e os 33 blocos de conversão);
-  (2) `OROCHI_REGION=europe`: analyze + generate + build; (3) regressões e boot europeu.
+- **Primeiro boot europeu (16/12/2026):** região padrão agora é `europe` (`config/regions.json`; USA com
+  `OROCHI_REGION=usa`, e o `generated/` USA anterior ficou em `local/generated-20261216-213327`). analyze + generate
+  (6.314 funções, 12 linhas de patch) + build Release; regressões europeias `passed=true` (15 suítes, que executam o
+  código original nos endereços europeus). `run_probe` 260 s com START/CROSS: logos Omega Force, vídeo de abertura,
+  ovl_00 europeu conferido, acampamento de Shu e tutorial; nenhuma função ausente nem bloqueio. Capturas em
+  `relatorios/europa-*.png`. Ainda PAL a 59,94 Hz do runtime (jogo ~20% rápido) e imagem estreita com faixas
+  laterais (modo PAL de 512 linhas) — ambos devem ser resolvidos pela variante 60 Hz/NTSC.
+- **Próximos passos:** (1) variantes 60 Hz (modo 3→2, alturas 512→448/offsets, ~230 contagens, floats, fator PAL
+  1,2 em 0x1908c0 e os 33 blocos de conversão); (2) opção 50 Hz com VBlank PAL; (3) decidir o serial informado ao
+  PCSX2; (4) repetir batalha, áudio e saves na Europa.
 - Ambiente desta máquina: Git em `C:\Program Files\Git`; a pasta foi criada por outro usuário do Windows, então use
   `git -c safe.directory=E:/Ps2/Warriors/port_pc ...` (ou adicione a exceção global). Commits só locais na branch `claude`
   até pedido de envio.
