@@ -110,6 +110,17 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   só em pastas com o serial (`BASLUS-21662` / `BESLES-54875`). Ao abrir pelo Setup, se o cartão tem o save da
   outra versão e não o seu, `orochiImportOtherRegionSave()` (auto_save.cpp) copia uma vez com o nome do build;
   o original fica. `OROCHI_IMPORT_SAVE=0` desliga. Não testado jogando.
+- **Vídeos lentos corrigidos (18/12, patch 0075):** relato do responsável: abertura e cenas em vídeo lentas. Os
+  vídeos europeus são 640x512/640x408 a 25 qps (os americanos 640x448/640x360 a 29,97). O ritmo em VSyncs estava
+  certo (25 quadros a cada 60), mas durante o vídeo o VBlank caía para ~30/s (sem SPU2) ou ~40/s (com SPU2):
+  com a fila de quadros decodificados cheia, `sceMpegDemuxPssRing` devolvia 0 na hora e a thread do vídeo
+  (0x114070) girava no laço de demux, gastando tempo do PC sem avançar o tempo do EE. Agora, com a fila cheia,
+  a thread dorme até o próximo VBlank (`OROCHI_MPEG_BACKPRESSURE_WAIT=0` volta ao antigo). Medido: 25 quadros a
+  cada 1000 ms e 60 VSyncs/s. Diagnóstico com amostras de pilha do cdb (WinDbg) durante a abertura.
+  Observação: `run_probe` roda sem SPU2; o jogo do Setup liga `OROCHI_SPU2=1`, e sem ele as RPCs de som
+  (SID 0x4b534e48, função 181) rodam em linha e gastam o limite de 2M instruções esperando `PollSema(4)`.
+  Ainda abertos do mesmo teste: tremedeira nos diálogos do combate, texturas esticadas em ataques,
+  estalos no áudio, queda de velocidade com muitos inimigos.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

@@ -1,0 +1,36 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+index c0124c9..5898554 100644
+--- a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+@@ -2420,6 +2420,31 @@ namespace ps2_stubs
+                               << " avail=" << availableBytes << std::endl;
+                 });
+             }
++            // The decoded queue is full. On the console the IPU's own decode
++            // time paces this producer; here a 0 return sends the movie thread
++            // straight back into its demux loop, which burned host time without
++            // advancing EE time and held VBlank near 30-40 Hz (slow movies).
++            // Sleep until the next VBlank instead, then try again.
++            // OROCHI_MPEG_BACKPRESSURE_WAIT=0 keeps the immediate return.
++            static const bool waitOnBackpressure = []
++            {
++                const char *value = std::getenv("OROCHI_MPEG_BACKPRESSURE_WAIT");
++                return !value || std::string(value) != "0";
++            }();
++            if (waitOnBackpressure && runtime->eeScheduler().isExecutingGuest())
++            {
++                runtime->eeScheduler().waitVSync(
++                    runtime->eeScheduler().currentVSyncTick(),
++                    -1,
++                    [rdram, runtime](R5900Context &resumeContext)
++                    {
++                        if (static_cast<int32_t>(getRegU32(&resumeContext, 2)) < 0)
++                        {
++                            return;
++                        }
++                        sceMpegDemuxPssRing(rdram, &resumeContext, runtime);
++                    });
++            }
+             setReturnS32(ctx, 0);
+             return;
+         }
