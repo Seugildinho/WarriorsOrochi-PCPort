@@ -54,7 +54,9 @@ acampamento). Com os pontos infinitos ligados, o save guarda 99999 pontos.
 
 ONDE FICAM OS SAVES
 Na pasta data\mc0. Antes de cada save automatico, o save anterior e copiado para
-data\mc0-backup. Mantenha esta pasta em um local com permissao de escrita
+data\mc0-backup. Se o cartao so tiver o save da versao americana, na primeira
+vez o jogo europeu faz uma copia dele com o nome europeu e continua dali (o
+save americano fica intacto). Mantenha esta pasta em um local com permissao de escrita
 (nao use "Arquivos de Programas").
 
 PROBLEMAS

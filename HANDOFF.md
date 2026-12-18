@@ -105,6 +105,11 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   (RAM do EE). `python tools/crash_symbols.py <crash.txt>` resolve a pilha com o `WarriorsOrochi.pdb` do build
   (função, arquivo:linha e endereço PS2 de `FUN_xxxxxxxx`). `OROCHI_CRASH_TEST=1` força uma falha para testar:
   resolveu em `main.cpp:144`. As paradas "missing function" do runtime não são falhas do Windows: seguem no log.
+- **Save da outra versão (17/12):** USA e Europa gravam o mesmo save (mesmos arquivos e formato, sem serial
+  dentro; as diferenças das funções do cartão 0x23c010… são só os blocos de conversão 50 Hz que o pal60 desvia),
+  só em pastas com o serial (`BASLUS-21662` / `BESLES-54875`). Ao abrir pelo Setup, se o cartão tem o save da
+  outra versão e não o seu, `orochiImportOtherRegionSave()` (auto_save.cpp) copia uma vez com o nome do build;
+  o original fica. `OROCHI_IMPORT_SAVE=0` desliga. Não testado jogando.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

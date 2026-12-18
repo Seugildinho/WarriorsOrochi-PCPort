@@ -171,6 +171,9 @@ int main(int argc, char **argv)
             std::cerr << "[Orochi] ELF loading failed.\n";
             return 4;
         }
+        // The player's card (not the tools' test folders) may hold the other version's save.
+        if (fromSettings)
+            orochiImportOtherRegionSave();
         // ESCOLHA DO RENDERIZADOR (quem desenha a imagem):
         //   pcsx2 -> GS do PCSX2 em Direct3D 11 (upscale, 16:9). E o padrao.
         //   d3d11 -> renderizador proprio do port na GPU (src/native_gpu.cpp).
