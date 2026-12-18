@@ -121,6 +121,16 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   (SID 0x4b534e48, função 181) rodam em linha e gastam o limite de 2M instruções esperando `PollSema(4)`.
   Ainda abertos do mesmo teste: tremedeira nos diálogos do combate, texturas esticadas em ataques,
   estalos no áudio, queda de velocidade com muitos inimigos.
+- **Lentidão em batalha (18/12, em andamento):** sem como reproduzir aqui (jogar fica com o responsável), o port
+  agora registra no `port.log` cada segundo abaixo de 57 VBlanks (`[Orochi:speed] vsyncs=.. vsync=.. at=..`,
+  relógio igual ao `perf_counter`) e `tools/profile_play.py` (atalho `Medir desempenho (perfil).cmd`) abre o
+  jogo e lê o RIP de cada thread ~200x/s (SuspendThread/GetThreadContext, sem pausas perceptíveis); ao fechar,
+  grava `relatorios/perfil-<data>.txt` com CPU por thread e funções mais frequentes, geral e só nos segundos
+  lentos (nomes pelo PDB do build). Achados no teste de carga (vídeo com a espera do 0075 desligada):
+  `PS2Memory::advanceEeTimers` gastava 10,8% da thread do EE (divisões de 64 bits a cada desvio): patch 0076
+  acumula os ciclos e só atualiza os temporizadores antes do próximo evento, a cada 2048 ciclos ou num acesso
+  aos registradores (32,9 → 35,2 VBlanks/s no teste). Patch 0077 guarda o ponteiro da thread atual
+  (`EeScheduler::currentThread`, 3,3%). Próximo maior custo: interpretador do IOP (~14% sem SPU2).
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

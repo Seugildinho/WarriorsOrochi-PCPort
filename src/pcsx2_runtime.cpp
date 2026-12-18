@@ -145,6 +145,31 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
                           << std::chrono::duration<double, std::milli>(now.time_since_epoch()).count() << std::endl;
             }
             last = now;
+            // Slow seconds: every wall-clock second with fewer than 57 VBlanks
+            // (the game runs below full speed) leaves one line, with the time on
+            // the same clock as "at" above and as tools/profile_play.py, e.g.
+            // "[Orochi:speed] vsyncs=41 vsync=18342 at=81234567.8".
+            static Clock::time_point secondStart{};
+            static uint64_t secondTick = 0;
+            static int slowReported = 0;
+            if (secondStart == Clock::time_point{})
+            {
+                secondStart = now;
+                secondTick = tick;
+            }
+            else if (now - secondStart >= std::chrono::seconds(1))
+            {
+                const double seconds = std::chrono::duration<double>(now - secondStart).count();
+                const int perSecond = static_cast<int>((tick - secondTick) / seconds + 0.5);
+                if (perSecond < 57 && slowReported < 3600)
+                {
+                    ++slowReported;
+                    std::cout << "[Orochi:speed] vsyncs=" << perSecond << " vsync=" << tick << " at="
+                              << std::chrono::duration<double, std::milli>(now.time_since_epoch()).count() << std::endl;
+                }
+                secondStart = now;
+                secondTick = tick;
+            }
         }
         // The BIOS's SetGsCrt writes SMODE1 and SYNCV, which the runtime leaves
         // at zero: PCSX2 reads CMOD 0 as VESA, and an even SYNCV.VFP as not

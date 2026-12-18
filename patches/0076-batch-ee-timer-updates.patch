@@ -1,0 +1,99 @@
+diff --git a/ps2xRuntime/src/lib/ps2_memory.cpp b/ps2xRuntime/src/lib/ps2_memory.cpp
+index 4669895..a6784c0 100644
+--- a/ps2xRuntime/src/lib/ps2_memory.cpp
++++ b/ps2xRuntime/src/lib/ps2_memory.cpp
+@@ -417,6 +417,9 @@ bool PS2Memory::initialize(size_t ramSize)
+ void PS2Memory::resetEeTimers() noexcept
+ {
+     m_eeTimers = {};
++    m_eeTimerPendingCycles = 0u;
++    m_eeTimerBatchLimit = 0u;
++    m_eeTimerPendingInterrupts = 0u;
+ }
+ 
+ uint32_t PS2Memory::advanceEeTimers(uint64_t eeCycles) noexcept
+@@ -439,6 +442,39 @@ uint32_t PS2Memory::advanceEeTimers(uint64_t eeCycles) noexcept
+     if (s_gifStatRegister != nullptr)
+         *s_gifStatRegister &= ~kGifFqcMask;
+ 
++    // Batch: the timers' arithmetic (several 64-bit divisions per running
++    // timer) took ~10% of the EE thread when done for every branch. Cycles
++    // wait here until the nearest timer event is due or kMaxBatch is reached;
++    // events then fire on the same call they did before.
++    constexpr uint64_t kMaxBatch = 2048u;
++    m_eeTimerPendingCycles += eeCycles;
++    if (m_eeTimerPendingCycles < m_eeTimerBatchLimit)
++    {
++        const uint32_t early = m_eeTimerPendingInterrupts;
++        m_eeTimerPendingInterrupts = 0u;
++        return early;
++    }
++    const uint64_t batch = m_eeTimerPendingCycles;
++    m_eeTimerPendingCycles = 0u;
++    const uint32_t interrupts = applyEeTimerCycles(batch) | m_eeTimerPendingInterrupts;
++    m_eeTimerPendingInterrupts = 0u;
++    m_eeTimerBatchLimit = std::min<uint64_t>(kMaxBatch, cyclesUntilNextEeTimerInterrupt());
++    return interrupts;
++}
++
++void PS2Memory::flushEeTimers() noexcept
++{
++    if (m_eeTimerPendingCycles != 0u)
++    {
++        m_eeTimerPendingInterrupts |= applyEeTimerCycles(m_eeTimerPendingCycles);
++        m_eeTimerPendingCycles = 0u;
++    }
++    // A register access may change mode, count or compare: recompute next time.
++    m_eeTimerBatchLimit = 0u;
++}
++
++uint32_t PS2Memory::applyEeTimerCycles(uint64_t eeCycles) noexcept
++{
+     uint32_t interruptMask = 0u;
+     for (size_t index = 0; index < m_eeTimers.size(); ++index)
+     {
+@@ -541,6 +577,9 @@ uint64_t PS2Memory::cyclesUntilNextEeTimerInterrupt() const noexcept
+         const uint64_t cycles = (numerator + clockHz - 1u) / clockHz;
+         nearest = std::min(nearest, std::max<uint64_t>(1u, cycles));
+     }
++    // Cycles still waiting in advanceEeTimers' batch count as already run.
++    if (nearest != std::numeric_limits<uint64_t>::max())
++        nearest = nearest > m_eeTimerPendingCycles ? nearest - m_eeTimerPendingCycles : 1u;
+     return nearest;
+ }
+ 
+@@ -1174,6 +1213,7 @@ bool PS2Memory::writeIORegister(uint32_t address, uint32_t value)
+     uint32_t timerOffset = 0u;
+     if (decodeEeTimerRegister(address, timerIndex, timerOffset))
+     {
++        flushEeTimers();
+         EeTimer &timer = m_eeTimers[timerIndex];
+         switch (timerOffset)
+         {
+@@ -2830,6 +2870,7 @@ uint32_t PS2Memory::readIORegister(uint32_t address)
+     uint32_t timerOffset = 0u;
+     if (decodeEeTimerRegister(address, timerIndex, timerOffset))
+     {
++        flushEeTimers();
+         const EeTimer &timer = m_eeTimers[timerIndex];
+         switch (timerOffset)
+         {
+diff --git a/ps2xRuntime/include/runtime/ps2_memory.h b/ps2xRuntime/include/runtime/ps2_memory.h
+index bdef418..646a4f9 100644
+--- a/ps2xRuntime/include/runtime/ps2_memory.h
++++ b/ps2xRuntime/include/runtime/ps2_memory.h
+@@ -540,6 +540,14 @@ public:
+     };
+ 
+     std::array<EeTimer, 4> m_eeTimers{};
++    // advanceEeTimers runs every guest branch with a few dozen cycles; the
++    // timers take them in batches instead, before the nearest timer event and
++    // before any timer register access (see advanceEeTimers).
++    uint32_t applyEeTimerCycles(uint64_t eeCycles) noexcept;
++    void flushEeTimers() noexcept;
++    uint64_t m_eeTimerPendingCycles = 0u;
++    uint64_t m_eeTimerBatchLimit = 0u;
++    uint32_t m_eeTimerPendingInterrupts = 0u;
+     bool tryProcessScratchpadDma(uint32_t channelBase, uint32_t chcr);
+     void completeDmacChannel(uint32_t channelBase, uint32_t cause);
+     void queueCompletedDmacCause(uint32_t cause);
