@@ -26,6 +26,7 @@
 #include "native_pad.h"
 #include "native_overlay.h"
 #include "native_sif.h"
+#include "crash_dump.h"
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -109,6 +110,7 @@ int main(int argc, char **argv)
             std::filesystem::create_directories(data);
             std::filesystem::current_path(data);
             orochiLogToFile(data / "port.log");
+            orochiInstallCrashDump(data);
             iso = orochiPathFromUtf8(settings.disc);
             gameElf = data / OrochiAddr::elfName;
             if (iso.empty() || !orochiExtractDiscElf(iso, gameElf, discError)) {
@@ -123,6 +125,7 @@ int main(int argc, char **argv)
                 return 2;
             }
             gameElf = elf.parent_path() / "disc-selected.elf";
+            orochiInstallCrashDump(elf.parent_path());
             if (!orochiExtractDiscElf(iso, gameElf, discError)) {
                 std::cerr << "[Orochi] " << discError << '\n';
                 return 4;
@@ -132,7 +135,14 @@ int main(int argc, char **argv)
         // GS/VIF/DMA + IOP. Funcoes do jogo que nao existirem no codigo gerado
         // param o jogo (policy Stop) e aparecem como "missing" no log.
         PS2Runtime runtime;
+        orochiCrashDumpAttachRuntime(&runtime);
+        struct DetachCrashDump { ~DetachCrashDump() { orochiCrashDumpAttachRuntime(nullptr); } } detachCrashDump;
         installOrochiDiagnostics(runtime);
+        // Teste do despejo de falha (tools e quem for conferir): cai aqui de proposito.
+        if (const char *crashTest = std::getenv("OROCHI_CRASH_TEST"); crashTest && *crashTest == '1') {
+            std::cerr << "[Orochi] OROCHI_CRASH_TEST: forcing an access violation.\n";
+            *static_cast<volatile int *>(nullptr) = 0;
+        }
         runtime.setMissingFunctionPolicy(PS2Runtime::MissingFunctionPolicy::Stop);
         std::cout << "[Orochi] Experimental native EE build; gameplay is unverified.\n";
         if (!runtime.initialize("Warriors Orochi | Native PS2 prototype")) {

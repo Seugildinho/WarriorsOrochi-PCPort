@@ -99,6 +99,12 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Documentação para a Europa (17/12):** README, LEIA-ME do jogador, COMPILAR e LEIA-ME-PRIMEIRO pedem a ISO
   europeia (SLES-54875), explicam 60/50 Hz e como compilar a USA (`OROCHI_REGION=usa` + `make generate`).
   `region.iso()` aceita a ISO no caminho de `regions.json` ou com o mesmo nome ao lado de `port_pc`.
+- **Despejo de falha (17/12):** `src/crash_dump.cpp` instala um filtro de exceção (e SIGABRT): numa falha grava
+  em `data\` `crash-<data>.txt` (exceção, endereço, pilha x64 em módulo+deslocamento, pc/registradores do EE),
+  `.dmp` (minidump; abre no Visual Studio com o PDB, `OROCHI_CRASH_DUMP=full` grava a memória toda) e `-ee.bin`
+  (RAM do EE). `python tools/crash_symbols.py <crash.txt>` resolve a pilha com o `WarriorsOrochi.pdb` do build
+  (função, arquivo:linha e endereço PS2 de `FUN_xxxxxxxx`). `OROCHI_CRASH_TEST=1` força uma falha para testar:
+  resolveu em `main.cpp:144`. As paradas "missing function" do runtime não são falhas do Windows: seguem no log.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

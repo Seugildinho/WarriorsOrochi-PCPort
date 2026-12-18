@@ -58,4 +58,6 @@ data\mc0-backup. Mantenha esta pasta em um local com permissao de escrita
 (nao use "Arquivos de Programas").
 
 PROBLEMAS
-O registro da ultima execucao fica em data\port.log.
+O registro da ultima execucao fica em data\port.log. Se o jogo fechar sozinho
+por um erro, ele grava em data\ os arquivos crash-data-hora (.txt, .dmp e
+-ee.bin): mande-os junto com o port.log.
