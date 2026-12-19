@@ -25,6 +25,7 @@
 #include "game_settings.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
@@ -141,8 +142,10 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
                 // o mesmo de time.perf_counter() no Python), para cruzar com um
                 // perfilador. Ex.: "[Orochi:hitch] vsync=549 ms=330 at=81234567.8".
                 // std::cout << "[Orochi:hitch] vsync=" << tick << " ms=" << gap << std::endl;
-                std::cout << "[Orochi:hitch] vsync=" << tick << " ms=" << gap << " at="
-                          << std::chrono::duration<double, std::milli>(now.time_since_epoch()).count() << std::endl;
+                // Fixed notation: "at=3.32137e+06" lost the milliseconds (and the profiler read 3.3).
+                char at[32];
+                std::snprintf(at, sizeof(at), "%.1f", std::chrono::duration<double, std::milli>(now.time_since_epoch()).count());
+                std::cout << "[Orochi:hitch] vsync=" << tick << " ms=" << gap << " at=" << at << std::endl;
             }
             last = now;
             // Slow seconds: every wall-clock second with fewer than 57 VBlanks
@@ -164,8 +167,9 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
                 if (perSecond < 57 && slowReported < 3600)
                 {
                     ++slowReported;
-                    std::cout << "[Orochi:speed] vsyncs=" << perSecond << " vsync=" << tick << " at="
-                              << std::chrono::duration<double, std::milli>(now.time_since_epoch()).count() << std::endl;
+                    char at[32];
+                    std::snprintf(at, sizeof(at), "%.1f", std::chrono::duration<double, std::milli>(now.time_since_epoch()).count());
+                    std::cout << "[Orochi:speed] vsyncs=" << perSecond << " vsync=" << tick << " at=" << at << std::endl;
                 }
                 secondStart = now;
                 secondTick = tick;

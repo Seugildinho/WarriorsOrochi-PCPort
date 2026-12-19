@@ -174,7 +174,7 @@ def slow_windows(log):
     windows = []
     if log.exists():
         for line in log.read_text(encoding='utf8', errors='replace').splitlines():
-            match = re.search(r'\[Orochi:speed\] vsyncs=(\d+) vsync=\d+ at=([\d.]+)', line)
+            match = re.search(r'\[Orochi:speed\] vsyncs=(\d+) vsync=\d+ at=([\d.]+(?:[eE][+-]?\d+)?)', line)
             if match:
                 end = float(match.group(2))
                 windows.append((end - 1000.0, end, int(match.group(1))))
@@ -333,6 +333,31 @@ def main():
         total = sum(guest.values()) or 1
         for name, count in guest.most_common(25):
             lines.append(f'   {100 * count / total:5.1f}%  {name}')
+
+    # Each slow second: how busy each main thread was (share of that second's
+    # samples outside a wait). A thread near 100% there is the bottleneck.
+    if slow:
+        main = order[:6]
+        busy_by_window = []
+        index = 0
+        window_busy = [collections.Counter() for _ in slow]
+        window_total = [collections.Counter() for _ in slow]
+        for t_ms, tid, rip in timeline:
+            while index < len(slow) and slow[index][1] < t_ms:
+                index += 1
+            if index < len(slow) and slow[index][0] <= t_ms <= slow[index][1]:
+                window_total[index][tid] += 1
+                if rip not in waiting:
+                    window_busy[index][tid] += 1
+        lines.append('')
+        lines.append('== Cada segundo lento: % de amostras ocupadas por thread ==')
+        lines.append('VBl/s  ' + '  '.join(f'{tid:>7}' for tid in main))
+        lines.append('       ' + '  '.join(f'{thread_label(tid)[-7:]:>7}' for tid in main))
+        for (start, end, vsyncs), busy, total in zip(slow, window_busy, window_total):
+            if not total:
+                continue
+            cells = [f'{100 * busy[tid] / total[tid]:6.0f}%' if total[tid] else '      -' for tid in main]
+            lines.append(f'{vsyncs:5d}  ' + '  '.join(cells))
 
     report = PORT / 'relatorios' / f'perfil-{datetime.datetime.now():%Y%m%d-%H%M%S}.txt'
     report.parent.mkdir(exist_ok=True)
