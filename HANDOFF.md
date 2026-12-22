@@ -177,6 +177,12 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Dados do executável europeu conferidos (22/12):** alinhados com a USA de 0x2e8000 ao fim, não há tabela nem
   constante em proporção 5/6 fora do pal60; diferem só serial, números de arquivo e endereços. As texturas
   esticadas não vêm daí; dependem da captura com F9.
+- **SPU2 mais fiel (22/12, patch 0083):** cada core aplica o MVOL e o core 0 entra no core 1 pelo AVOL (o driver põe
+  tudo no máximo no início e não mexe até o menu; o comentário antigo, de MVOL sempre 0, era de antes das RPCs em
+  thread); interpolação gaussiana do hardware (tabela do PCSX2) no lugar da cúbica: -6 dB acima de 16 kHz, -3 dB em
+  10-16 kHz, resto igual. `OROCHI_SPU2_TRACE` mostra toda mudança de MVOL.
+- **Vídeos a 50 Hz (22/12, patch 0084):** o intervalo entre quadros e os PTS supunham 59,94 Hz; com `OROCHI_50HZ` os
+  vídeos de 25 qps sairiam a ~21. Medido na abertura: 25 quadros/s com 50 VBlanks.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.
