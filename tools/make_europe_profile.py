@@ -147,8 +147,6 @@ MANUAL_NEW_RANGES = {
 # Game patches whose European instruction carries a PAL constant: same instruction at the
 # same place in the aligned body, patch keeps the USA intent (the same immediate offset).
 MANUAL_PATCHES = {
-    ('fixedFieldOffset', 0x101C6C): (0x101C6C, 0x24027808, 0x24027800,
-                                     'PAL odd-field XYOFFSET Y 0x7808 (USA 0x7908); patch removes the same +8 half line'),
 }
 
 

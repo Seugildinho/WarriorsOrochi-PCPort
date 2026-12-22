@@ -133,7 +133,11 @@ namespace
         }
         // F9 saves the current frame for diagnostics, and the title says so.
         if (message == WM_KEYDOWN && w == VK_F9 && (l & (1 << 30)) == 0 && OrochiPcsx2Window::CaptureKey())
-            SetWindowTextW(window, L"Warriors Orochi | captura salva em logs");
+        {
+            // The picture goes along, to know what to look for in the capture.
+            saveScreenshot(window);
+            showInTitle(window, L"Warriors Orochi | captura salva em logs");
+        }
         if ((message == WM_KEYDOWN || message == WM_KEYUP) && w == VK_F12)
         {
             if (message == WM_KEYDOWN && (l & (1 << 30)) == 0)

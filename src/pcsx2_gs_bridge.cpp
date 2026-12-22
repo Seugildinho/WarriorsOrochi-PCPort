@@ -33,6 +33,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <deque>
 #include <filesystem>
 #include <mutex>
@@ -69,6 +70,7 @@ namespace
         OrochiPcsx2Gs::Registers registers{};
         bool odd = false;
         unsigned width = 0, height = 0;
+        std::string path; // DumpMemory: the capture it belongs to
     };
 
     // Estado compartilhado entre a thread do jogo e a thread do GS.
@@ -104,6 +106,70 @@ namespace
     std::atomic<bool> s_captureRequested{false};
     std::vector<u8> s_capture, s_captureFile;
 
+    // OROCHI_GIF_HISTORY=<VBlanks>: a defect lasts an instant and is gone by the
+    // time F9 is pressed, so the last VBlanks are always kept in memory and F9
+    // writes them, oldest first, to <file>-<HHMMSS>.ogif (same format; the .vram
+    // of the end goes next to it). At most kHistoryBytes, in memory and on disk.
+    // Historico: com ele ligado, o F9 grava o que ACABOU de aparecer na tela.
+    const unsigned kHistoryVSyncs = std::getenv("OROCHI_GIF_HISTORY")
+                                        ? static_cast<unsigned>(std::max(0, std::atoi(std::getenv("OROCHI_GIF_HISTORY"))))
+                                        : 0u;
+    constexpr size_t kHistoryBytes = 256u << 20;
+    struct HistoryFrame
+    {
+        OrochiPcsx2Gs::Registers registers;
+        std::vector<u8> data;
+    };
+    std::deque<HistoryFrame> s_history;
+    std::vector<u8> s_historyCurrent;
+    size_t s_historySize = 0;
+
+    void writeHistory(std::deque<HistoryFrame> frames, std::string path)
+    {
+        std::FILE *file = std::fopen(path.c_str(), "wb");
+        if (!file)
+            return;
+        std::fwrite("OGIF", 1, 4, file);
+        for (const HistoryFrame &frame : frames)
+        {
+            const u32 size = static_cast<u32>(frame.data.size());
+            std::fwrite(&frame.registers, 1, sizeof(frame.registers), file);
+            std::fwrite(&size, 1, sizeof(size), file);
+            std::fwrite(frame.data.data(), 1, frame.data.size(), file);
+        }
+        std::fclose(file);
+        std::fprintf(stderr, "[gif-capture] last %zu VBlanks to %s\n", frames.size(), path.c_str());
+    }
+
+    // The history's side of captureVSync (s_mutex held).
+    void historyVSync(const OrochiPcsx2Gs::Registers &registers)
+    {
+        s_historySize += s_historyCurrent.size();
+        s_history.push_back({registers, std::move(s_historyCurrent)});
+        s_historyCurrent = {};
+        while (s_history.size() > kHistoryVSyncs || (s_historySize > kHistoryBytes && s_history.size() > 1u))
+        {
+            s_historySize -= s_history.front().data.size();
+            s_history.pop_front();
+        }
+        const std::string trigger = std::string(s_capturePath) + ".trigger"; // for tools without a keyboard
+        if (!s_captureRequested.exchange(false) && std::remove(trigger.c_str()) != 0)
+            return;
+        const std::time_t now = std::time(nullptr);
+        std::tm local{};
+        localtime_s(&local, &now);
+        char stamp[16];
+        std::strftime(stamp, sizeof(stamp), "-%H%M%S", &local);
+        Command dump;
+        dump.kind = Command::Kind::DumpMemory;
+        dump.path = std::string(s_capturePath) + stamp + ".ogif";
+        // Off this thread: hundreds of megabytes would freeze the game.
+        std::thread(writeHistory, std::move(s_history), dump.path).detach();
+        s_history.clear();
+        s_historySize = 0;
+        s_queue.push_back(std::move(dump));
+    }
+
     // captureVSync: parte da captura de quadros para diagnostico (so funciona se
     // OROCHI_GIF_CAPTURE estiver definida; no jogo normal retorna na 1a linha).
     // Chamada a cada VBlank:
@@ -119,6 +185,11 @@ namespace
     {
         if (!s_capturePath)
             return;
+        if (kHistoryVSyncs > 0)
+        {
+            historyVSync(registers);
+            return;
+        }
         if (s_captureLeft > 0)
         {
             const u32 size = static_cast<u32>(s_capture.size());
@@ -153,9 +224,9 @@ namespace
 
     // dumpMemory: grava os 4 MB da memoria do GS (VRAM) em "<captura>.vram".
     // Roda na thread do GS (comando DumpMemory) porque so ela acessa o renderer.
-    void dumpMemory()
+    void dumpMemory(const std::string &capture)
     {
-        const std::string path = std::string(s_capturePath) + ".vram";
+        const std::string path = (capture.empty() ? std::string(s_capturePath) : capture) + ".vram";
         if (std::FILE *file = std::fopen(path.c_str(), "wb"))
         {
             std::fwrite(g_gs_renderer->m_mem.vm8(), 1, 4u * 1024u * 1024u, file);
@@ -324,7 +395,7 @@ namespace
         options.Renderer = GSRendererType::DX11;
         options.UpscaleMultiplier = static_cast<float>(upscale);
         options.AspectRatio = widescreen ? AspectRatioType::R16_9 : AspectRatioType::R4_3;
-        // The port's picture: the field offset is patched out of the game
+        // The port's picture: the game draws every frame for the same field
         // (fixedFieldOffset), so nothing needs PCSX2's field blending, and the
         // defaults below sharpen textures at a distance and the final scaling.
         // Padroes de imagem do port (podem ser trocados por OROCHI_PCSX2_FIXES):
@@ -379,7 +450,7 @@ namespace
                     GSResizeDisplayWindow(command.width, command.height, 1.0f);
                     break;
                 case Command::Kind::DumpMemory:
-                    dumpMemory();
+                    dumpMemory(command.path);
                     break;
                 case Command::Kind::Stop:
                     GSclose();
@@ -437,7 +508,9 @@ void OrochiPcsx2Gs::Packet(const uint8_t *data, uint32_t size)
         std::lock_guard lock(s_mutex);
         if (!s_open)
             return;
-        if (s_captureLeft > 0)
+        if (s_capturePath && kHistoryVSyncs > 0)
+            s_historyCurrent.insert(s_historyCurrent.end(), data, data + size);
+        else if (s_captureLeft > 0)
             s_capture.insert(s_capture.end(), data, data + size);
         s_partial.insert(s_partial.end(), data, data + size);
         const size_t whole = s_partial.size() & ~size_t(15);

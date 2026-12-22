@@ -1096,9 +1096,6 @@ namespace
                 return std::to_string(size.width) + " x " + std::to_string(size.height);
             }
             case Row::Deinterlace:
-                // Linha original desativada: "Desligado" agora e o Bob do PCSX2
-                // (cada campo na altura certa: nitido e sem tremor nos menus).
-                // return s.deinterlace ? "Automático" : "Desligado (recomendado)";
                 return s.deinterlace ? "Automático (mistura os campos)" : "Nítido, sem tremor (recomendado)";
             case Row::Fxaa:
                 return s.fxaa ? "Ligada" : "Desligada";
@@ -1190,8 +1187,8 @@ namespace
                 // Linhas originais desativadas (texto da opcao antiga "Desligado"):
                 // return "Desligado deixa a imagem e o texto bem mais nítidos. Automático mistura os campos "
                 //        "como o PCSX2 faz, com leve borrão.";
-                return "Nítido mostra cada campo na altura certa: imagem e texto nítidos e menus parados, sem "
-                       "tremer. Automático mistura os campos como o PCSX2 faz, com leve borrão.";
+                return "Nítido desenha todo quadro na mesma altura: imagem e texto nítidos e sem tremer, mesmo "
+                       "quando o jogo fica lento. Automático mistura os campos como o PCSX2 faz, com leve borrão.";
             case Row::Fxaa:
                 return "Suaviza o serrilhado das bordas com um filtro leve de pós-processamento.";
             case Row::SeamFix:

@@ -6,6 +6,13 @@ rem Jogue ate a parte lenta (batalha cheia), fique nela um pouco e feche o jogo:
 rem o relatorio sai em relatorios\perfil-<data>.txt (mande-o junto com
 rem Warriors Orochi\data\port.log).
 if not exist "%~dp0Warriors Orochi\WarriorsOrochi.exe" goto missing
+rem Defeito na tela (textura esticada, tremor): aperte F9 logo depois de ver. Os
+rem ultimos 3 segundos de desenho vao para logs\defeito-<hora>.ogif (ate 256 MB)
+rem e a imagem para Warriors Orochi\data.
+if not exist "%~dp0logs" mkdir "%~dp0logs"
+set "OROCHI_GIF_CAPTURE=%~dp0logs\defeito"
+set "OROCHI_GIF_HISTORY=180"
+echo Viu um defeito na tela? Aperte F9 logo em seguida.
 python "%~dp0tools\profile_play.py"
 if errorlevel 1 goto failed
 pause

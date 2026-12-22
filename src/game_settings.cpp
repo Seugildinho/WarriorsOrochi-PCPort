@@ -87,14 +87,12 @@ void applyOrochiSettings(const OrochiSettings &settings)
     // OROCHI_MOUSE_BUTTONS=0 desliga os botoes do mouse no jogo.
     setDefault("OROCHI_KEYBOARD_MAP", orochiKeyboardMapToText(settings.keyboardMap));
     setDefault("OROCHI_MOUSE_BUTTONS", settings.mouseButtons ? "1" : "0");
-    // Linha original desativada: "Desligado" era deinterlace=1 (Off). O jogo
-    // desenha os campos impares meia linha abaixo (truque de TV entrelacada);
-    // com Off isso fazia o fundo dos menus pular 2 px a cada quadro. Agora
-    // "Desligado" usa deinterlace=4 (Bob TFF do PCSX2), que mostra cada campo
-    // na altura certa: medido 0 px de tremor no acampamento e na batalha, com
-    // a mesma nitidez. Bob BFF (5) piora (5 px). "Automatico" continua 0.
-    // setDefault("OROCHI_PCSX2_FIXES", std::string("deinterlace=") + (settings.deinterlace ? "0" : "1") +
-    setDefault("OROCHI_PCSX2_FIXES", std::string("deinterlace=") + (settings.deinterlace ? "0" : "4") +
+    // "Nitido" usa deinterlace=1 (Off): o patch fixedFieldOffset (abaixo) faz o
+    // jogo desenhar todo quadro na mesma altura, entao nao ha campo a compensar.
+    // Antes era o Bob TFF (4), que desfazia a meia linha do jogo contando VBlanks:
+    // so acertava com um quadro novo por VBlank. Um quadro repetido ou atrasado
+    // (dialogos, batalha pesada) saia na altura errada e a tela tremia.
+    setDefault("OROCHI_PCSX2_FIXES", std::string("deinterlace=") + (settings.deinterlace ? "0" : "1") +
                                          ",fxaa=" + (settings.fxaa ? "1" : "0") +
                                          (settings.seamFix ? ",edge=1,hpo=5" : ",edge=0"));
     if (!std::getenv("OROCHI_WIDESCREEN"))
@@ -103,14 +101,11 @@ void applyOrochiSettings(const OrochiSettings &settings)
     // 50 Hz mantem o jogo PAL original. OROCHI_50HZ definida a mao continua mandando.
     if (!std::getenv("OROCHI_50HZ"))
         OrochiGamePatches::pal60 = !settings.refresh50;
-    // Correcao de meio pixel dos campos (game_patches.json, fixedFieldOffset):
-    // com o PCSX2 ela fica DESLIGADA, porque o Bob TFF (acima) ja compensa o
-    // meio pixel em todas as telas (menus inclusive, que a correcao nao
-    // alcancava); ligada junto com o Bob, a batalha voltaria a tremer.
-    // Os renderizadores proprios nao fazem Bob: para eles ela continua ligada.
+    // Campo fixo (game_patches.json, fixedFieldOffset): ligado, menos quando o
+    // jogador escolhe a mistura de campos do PCSX2, que precisa deles alternando.
     // OROCHI_FIELD_OFFSET definida a mao continua mandando (1 = original).
     if (!std::getenv("OROCHI_FIELD_OFFSET"))
-        OrochiGamePatches::fixedFieldOffset = !settings.pcsx2;
+        OrochiGamePatches::fixedFieldOffset = !(settings.pcsx2 && settings.deinterlace);
     // The whole window has to fit, title bar and taskbar included: Windows
     // would cut a taller one short and it would stop being 16:9.
     // Tamanho da janela: o tamanho escolhido no Setup e reduzido (mantendo a

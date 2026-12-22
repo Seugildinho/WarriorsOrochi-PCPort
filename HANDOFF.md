@@ -157,6 +157,17 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   0081: endereço de laço escrito pelo driver depois do key-on prevalece sobre as marcas do ADPCM (como o PCSX2) e
   o port.log avisa uma vez (`[Orochi:spu2] not emulated`) se o jogo usar ruído, modulação ou sweep de volume.
   Não conferido em batalha. Se restar ruído em sons específicos: reverb, interpolação gaussiana e o aviso acima.
+- **Tremedeira nos diálogos (22/12):** o jogo desenha campos alternados meia linha fora de lugar; o Bob TFF do PCSX2
+  desfazia isso contando VBlanks, o que só vale com um quadro novo por VBlank: quadro repetido ou atrasado saía no
+  sentido errado, e os trechos de altura fixa (0x7900 em 0x1fe720, 0x228f54, 0x234498, 0x234804...) tremiam sempre.
+  O campo vem de um só lugar: o tratador de VBlank 0x101550 lê CSR.FIELD para `-0x7C00($gp)` e a troca de buffer
+  0x1016b0 usa o oposto. `fixedFieldOffset` agora são dois patches (0x101568 ANDI e 0x101764 XORI → 0) no lugar dos
+  cinco XYOFFSET, ligado também com o PCSX2, que passa a `deinterlace=1` (sem compensação); fica desligado só com
+  "Automático (mistura os campos)". Medido no menu: diferença entre quadros 0 (era ±0,5 linha). Batalha: não
+  conferida. USA: mesmos endereços e palavras, build não refeito.
+- **Texturas esticadas em ataques: aberto.** Log de batalha sem aviso gráfico. O atalho de medição liga
+  `OROCHI_GIF_HISTORY=180`: F9 grava os últimos 3 s de pacotes GIF em `logs/defeito-<hora>.ogif` (+ `.vram` e
+  screenshot) para `tools/gif_capture.py` e `pcsx2_gs_replay` acharem o primitivo e de onde ele vem.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

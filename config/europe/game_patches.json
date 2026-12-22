@@ -51,37 +51,19 @@
     },
     "fixedFieldOffset": {
       "variable": "OROCHI_FIELD_OFFSET",
-      "source": "XYOFFSET of the odd field in captures (Y 1936.5 against 1936.0): the half line an interlaced TV needs makes the picture shake on a progressive display",
+      "source": "The game draws odd fields half a line lower for an interlaced TV. Undoing it at the display only works while every picture lasts one VBlank: a repeated or late frame shook the screen. With one constant field (what a steady 30 fps game sees on the console) all pictures line up. Replaces the five per-site XYOFFSET patches.",
       "patches": [
         {
-          "address": "0x00101c6c",
-          "original": "0x24027808",
-          "value": "0x24027800",
-          "note": "odd field XYOFFSET Y, drawing environment (Europe: PAL odd-field XYOFFSET Y 0x7808 (USA 0x7908); patch removes the same +8 half line)"
+          "address": "0x00101568",
+          "original": "0x30422000",
+          "value": "0x30420000",
+          "note": "VBlank handler: CSR.FIELD the game draws for (every half-line offset, 2D, 3D and the final copy, derives from it)"
         },
         {
-          "address": "0x00234e6c",
-          "original": "0x24037908",
-          "value": "0x24037900",
-          "note": "odd field XYOFFSET Y, frame setup"
-        },
-        {
-          "address": "0x00299f38",
-          "original": "0x24027908",
-          "value": "0x24027900",
-          "note": "odd field XYOFFSET Y, 3D pass"
-        },
-        {
-          "address": "0x00135c64",
-          "original": "0x64420008",
-          "value": "0x64420000",
-          "note": "sceGsSetHalfOffset, first drawing environment"
-        },
-        {
-          "address": "0x00135ecc",
-          "original": "0x64420008",
-          "value": "0x64420000",
-          "note": "sceGsSetHalfOffset2, second drawing environment"
+          "address": "0x00101764",
+          "original": "0x38700001",
+          "value": "0x38700000",
+          "note": "buffer swap: the next field, also kept at 0"
         }
       ]
     },
