@@ -1,0 +1,233 @@
+diff --git a/ps2xRuntime/src/lib/ps2_iop_host.cpp b/ps2xRuntime/src/lib/ps2_iop_host.cpp
+index 83927c1..983952c 100644
+--- a/ps2xRuntime/src/lib/ps2_iop_host.cpp
++++ b/ps2xRuntime/src/lib/ps2_iop_host.cpp
+@@ -1,4 +1,5 @@
+ #include "ps2_iop_host.h"
++#include "ps2_spu2_queue.h"
+ 
+ #include "ps2_runtime.h"
+ #include "ps2_stubs.h"
+@@ -253,16 +254,12 @@ void PS2IopHostAdapter::freeGuest(uint32_t address)
+ 
+ namespace
+ {
+-    // SPU2 samples from the IOP (game thread) to raylib's audio thread. At
+-    // most 200 ms wait: when the game produces faster than real time the
+-    // oldest frames go, so latency stays bounded; an empty buffer plays
+-    // silence.
++    // SPU2 samples from the IOP (game thread) to raylib's audio thread; the
++    // queue absorbs the difference in pace (ps2_spu2_queue.h).
+     struct Spu2Stream
+     {
+-        static constexpr size_t kCapacity = 9600u;
+         std::mutex mutex;
+-        std::vector<int16_t> ring = std::vector<int16_t>(kCapacity * 2u);
+-        size_t read = 0u, count = 0u;
++        Spu2Queue queue;
+         AudioStream stream{};
+         bool started = false;
+     };
+@@ -276,20 +273,8 @@ namespace
+     void pullSpu2(void *buffer, unsigned int frames)
+     {
+         Spu2Stream &s = spu2Stream();
+-        auto *out = static_cast<int16_t *>(buffer);
+         std::lock_guard<std::mutex> lock(s.mutex);
+-        for (unsigned int i = 0; i < frames; ++i)
+-        {
+-            if (s.count == 0u)
+-            {
+-                out[i * 2u] = out[i * 2u + 1u] = 0;
+-                continue;
+-            }
+-            out[i * 2u] = s.ring[s.read * 2u];
+-            out[i * 2u + 1u] = s.ring[s.read * 2u + 1u];
+-            s.read = (s.read + 1u) % Spu2Stream::kCapacity;
+-            --s.count;
+-        }
++        s.queue.pull(static_cast<int16_t *>(buffer), frames);
+     }
+ }
+ 
+@@ -334,7 +319,9 @@ void PS2IopHostAdapter::spu2Output(const int16_t *stereo, size_t frames)
+         intervalFrames += frames;
+         if (intervalFrames >= 240000u)
+         {
+-            std::cout << "[Orochi:spu2] frames=" << intervalFrames << " peak=" << intervalPeak << std::endl;
++            std::cout << "[Orochi:spu2] frames=" << intervalFrames << " peak=" << intervalPeak
++                      << " queueDry=" << s.queue.dry << " repeated=" << s.queue.repeated
++                      << " skipped=" << s.queue.skipped << std::endl;
+             intervalFrames = 0u;
+             intervalPeak = 0;
+         }
+@@ -356,18 +343,7 @@ void PS2IopHostAdapter::spu2Output(const int16_t *stereo, size_t frames)
+         }
+     }
+     std::lock_guard<std::mutex> lock(s.mutex);
+-    for (size_t i = 0; i < frames; ++i)
+-    {
+-        if (s.count == Spu2Stream::kCapacity)
+-        {
+-            s.read = (s.read + 1u) % Spu2Stream::kCapacity;
+-            --s.count;
+-        }
+-        const size_t slot = (s.read + s.count) % Spu2Stream::kCapacity;
+-        s.ring[slot * 2u] = stereo[i * 2u];
+-        s.ring[slot * 2u + 1u] = stereo[i * 2u + 1u];
+-        ++s.count;
+-    }
++    s.queue.push(stereo, frames);
+ }
+ 
+ void PS2IopHostAdapter::audioCommand(uint32_t sid,
+diff --git b/ps2xRuntime/src/lib/ps2_spu2_queue.h b/ps2xRuntime/src/lib/ps2_spu2_queue.h
+new file mode 100644
+index 0000000..7b10534
+--- /dev/null
++++ b/ps2xRuntime/src/lib/ps2_spu2_queue.h
+@@ -0,0 +1,144 @@
++#pragma once
++
++#include <algorithm>
++#include <cmath>
++#include <cstddef>
++#include <cstdint>
++#include <vector>
++
++// Stereo frames from the emulated SPU2 (game thread, in bursts, slower when the
++// game is slow) to the sound card (steady 48 kHz). Playing the frames as they
++// came left holes whenever the queue ran dry - hundreds per minute, heard as
++// crackling - and dropped frames when it filled up. Instead:
++//  - a reserve is kept (playback starts at kTarget frames);
++//  - below kLow a short stretch is repeated and above kHigh one is skipped,
++//    cross-faded at the offset where the wave matches best (WSOLA), so a slow
++//    game stretches its sound without changing the pitch or clicking;
++//  - when the queue does run dry (loading), the sound fades out and, once the
++//    reserve is back, in.
++// Not thread-safe: the owner locks.
++class Spu2Queue
++{
++public:
++    static constexpr uint64_t kCapacity = 1u << 15; // frames, power of two; holds past frames too
++    static constexpr uint64_t kTarget = 2400u, kLow = 1440u, kHigh = 4800u;
++    static constexpr uint64_t kMaxQueued = kCapacity / 2u;
++    static constexpr int kFade = 240;                          // cross-fade, 5 ms
++    static constexpr int kMinJump = 240, kMaxJump = 960;       // 5..20 ms: down to 50 Hz
++    static constexpr float kAttack = 1.0f / 240.0f;
++    static constexpr float kTail = 1.0f / 96.0f;
++
++    void push(const int16_t *stereo, size_t frames)
++    {
++        for (size_t i = 0; i < frames; ++i, ++m_write)
++        {
++            m_ring[(m_write & kMask) * 2u] = stereo[i * 2u];
++            m_ring[(m_write & kMask) * 2u + 1u] = stereo[i * 2u + 1u];
++        }
++        // Far ahead (the consumer stopped, e.g. no sound device): restart.
++        if (queued() > kMaxQueued)
++        {
++            m_read = m_write - kTarget;
++            m_fadeLeft = 0;
++            m_gain = 0.0f;
++        }
++    }
++
++    void pull(int16_t *out, size_t frames)
++    {
++        for (size_t i = 0; i < frames; ++i)
++        {
++            if (!m_playing)
++            {
++                if (queued() < kTarget)
++                {
++                    out[i * 2u] = out[i * 2u + 1u] = 0;
++                    continue;
++                }
++                m_playing = true;
++                m_gain = 0.0f;
++            }
++            if (m_fadeLeft == 0)
++            {
++                if (m_cooldown > 0)
++                    --m_cooldown;
++                else if (queued() < kLow && queued() > static_cast<uint64_t>(kFade) && m_read >= static_cast<uint64_t>(kMaxJump))
++                    startJump(-1);
++                else if (queued() > kHigh)
++                    startJump(1);
++            }
++            float left = sample(m_read, 0), right = sample(m_read, 1);
++            if (m_fadeLeft > 0)
++            {
++                const float t = 1.0f - static_cast<float>(m_fadeLeft) / static_cast<float>(kFade);
++                const uint64_t other = m_read + static_cast<uint64_t>(m_jump);
++                left += (sample(other, 0) - left) * t;
++                right += (sample(other, 1) - right) * t;
++            }
++            ++m_read;
++            if (m_fadeLeft > 0 && --m_fadeLeft == 0)
++                m_read += static_cast<uint64_t>(m_jump);
++            const uint64_t left_ = queued();
++            m_gain = std::min({m_gain + kAttack, static_cast<float>(left_) * kTail, 1.0f});
++            out[i * 2u] = static_cast<int16_t>(left * m_gain);
++            out[i * 2u + 1u] = static_cast<int16_t>(right * m_gain);
++            if (left_ == 0u)
++            {
++                ++dry;
++                m_playing = false;
++                m_fadeLeft = 0;
++            }
++        }
++    }
++
++    [[nodiscard]] uint64_t queued() const { return m_write - m_read; }
++
++    // Since the start: times the queue ran dry, stretches repeated / skipped.
++    uint32_t dry = 0u, repeated = 0u, skipped = 0u;
++
++private:
++    static constexpr uint64_t kMask = kCapacity - 1u;
++
++    [[nodiscard]] float sample(uint64_t frame, uint32_t channel) const
++    {
++        return static_cast<float>(m_ring[(frame & kMask) * 2u + channel]);
++    }
++
++    [[nodiscard]] float mono(uint64_t frame) const { return sample(frame, 0) + sample(frame, 1); }
++
++    // direction -1 repeats, +1 skips the distance whose wave matches best over
++    // the cross-fade.
++    void startJump(int direction)
++    {
++        float best = -2.0f;
++        int jump = kMinJump;
++        for (int distance = kMinJump; distance <= kMaxJump; distance += 2)
++        {
++            const uint64_t other = m_read + static_cast<uint64_t>(static_cast<int64_t>(direction) * distance);
++            float cross = 0.0f, energy = 1.0f;
++            for (int i = 0; i < kFade; i += 4)
++            {
++                const float b = mono(other + static_cast<uint64_t>(i));
++                cross += mono(m_read + static_cast<uint64_t>(i)) * b;
++                energy += b * b;
++            }
++            const float score = cross / std::sqrt(energy);
++            if (distance == kMinJump || score > best)
++            {
++                best = score;
++                jump = distance;
++            }
++        }
++        m_jump = static_cast<int64_t>(direction) * jump;
++        m_fadeLeft = kFade;
++        m_cooldown = jump;
++        ++(direction < 0 ? repeated : skipped);
++    }
++
++    std::vector<int16_t> m_ring = std::vector<int16_t>(kCapacity * 2u);
++    uint64_t m_read = 0u, m_write = 0u;
++    bool m_playing = false;
++    float m_gain = 0.0f;
++    int64_t m_jump = 0;
++    int m_fadeLeft = 0, m_cooldown = 0;
++};

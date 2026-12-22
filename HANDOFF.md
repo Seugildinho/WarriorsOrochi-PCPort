@@ -149,6 +149,14 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   A gravação de amostras agora para em 200 por programa (a anterior, de 2000, deu 1,7 GB e travou o jogo; uma pausa
   de 46 s com o EE preso em `NtWriteFile` do port.log veio provavelmente daí) e saiu do atalho de medição.
   Se faltar: `resetScheduler`/`commitReadyPipelines` por programa e dispensar a normalização de operandos já normais.
+- **Estalos no áudio (22/12, patches 0080 e 0081):** o som do SPU2 saía limpo (WAV da abertura), mas a fila até a
+  placa não tinha reserva: ~230 esvaziamentos em 45 s de abertura/menus, mais com o jogo lento. `ps2_spu2_queue.h`
+  guarda 30-100 ms, repete ou pula 5-20 ms no ponto em que a onda mais combina (WSOLA, sem mudar o tom) e
+  abaixa/volta o volume se secar. Simulação com o som do jogo a 45 quadros/s: 1299 → 1 estalo; na abertura real:
+  4 esvaziamentos, todos em carregamentos. `OROCHI_SPU2_WAV` agora registra também `queueDry/repeated/skipped`.
+  0081: endereço de laço escrito pelo driver depois do key-on prevalece sobre as marcas do ADPCM (como o PCSX2) e
+  o port.log avisa uma vez (`[Orochi:spu2] not emulated`) se o jogo usar ruído, modulação ou sweep de volume.
+  Não conferido em batalha. Se restar ruído em sons específicos: reverb, interpolação gaussiana e o aviso acima.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

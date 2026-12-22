@@ -1,0 +1,81 @@
+diff --git a/ps2xIOP/src/emulator/core/iop_spu2.cpp b/ps2xIOP/src/emulator/core/iop_spu2.cpp
+index cd5e1f1..39c5f4f 100644
+--- a/ps2xIOP/src/emulator/core/iop_spu2.cpp
++++ b/ps2xIOP/src/emulator/core/iop_spu2.cpp
+@@ -26,6 +26,28 @@ namespace ps2x::iop::detail
+         {
+             return static_cast<int16_t>(std::clamp(value, -32768, 32767));
+         }
++
++        // One log line the first time the game uses something this SPU2 plays
++        // differently from the console: a hint when a sound is reported wrong.
++        void noticeUnemulated(uint32_t offset, uint16_t value)
++        {
++            static bool noise = false, modulation = false, sweep = false;
++            const uint32_t local = offset & 0x3FFu;
++            auto once = [&](bool &seen, const char *what) {
++                if (seen)
++                    return;
++                seen = true;
++                std::fprintf(stderr, "[Orochi:spu2] not emulated: %s (register 0x%03x = 0x%04x)\n", what, offset, value);
++            };
++            if (value == 0u || offset >= 0x760u)
++                return;
++            if (local == 0x184u || local == 0x186u)
++                once(noise, "noise voices");
++            else if (local == 0x180u || local == 0x182u)
++                once(modulation, "pitch modulation");
++            else if (local < 0x180u && (local & 0xFu) < 4u && (value & 0x8000u) != 0u)
++                once(sweep, "volume sweep");
++        }
+     }
+ 
+     IopSpu2::IopSpu2()
+@@ -123,6 +145,7 @@ namespace ps2x::iop::detail
+             std::fprintf(stderr, "[spu2-trace] write offset=0x%03x value=0x%04x\n", offset, value);
+         }
+         reg(offset) = value;
++        noticeUnemulated(offset, value);
+         if (offset == kIrqInfo)
+         {
+             m_irqInfo = 0;
+@@ -161,6 +184,8 @@ namespace ps2x::iop::detail
+                 setHigh(address, value);
+             if (field >= 8u)
+                 voice.blockReady = false;
++            else if (field >= 4u)
++                voice.loopFixed = true;
+             return;
+         }
+         auto setBits = [](uint32_t &bits, uint32_t localOffset, uint32_t base, uint16_t half) {
+@@ -260,6 +285,7 @@ namespace ps2x::iop::detail
+             voice.nax = voice.ssa;
+             voice.counter = 0;
+             voice.blockReady = false;
++            voice.loopFixed = false;
+             voice.prev1 = voice.prev2 = 0;
+             voice.samples.fill(0);
+             core.endx &= ~(1u << i);
+@@ -316,7 +342,9 @@ namespace ps2x::iop::detail
+         const uint32_t shift = (header & 0xFu) > 12u ? 9u : (header & 0xFu);
+         const uint32_t filter = std::min<uint32_t>((header >> 4u) & 7u, 4u);
+         voice.blockFlags = static_cast<uint8_t>(header >> 8u);
+-        if (voice.blockFlags & 4u)
++        // An address the driver set after key-on wins over the stream's own
++        // loop-start marks (as in PCSX2's LoopMode).
++        if ((voice.blockFlags & 4u) && !voice.loopFixed)
+             voice.lsa = voice.nax;
+         for (uint32_t i = 0; i < 28u; ++i)
+         {
+diff --git a/ps2xIOP/src/emulator/core/iop_spu2.h b/ps2xIOP/src/emulator/core/iop_spu2.h
+index 7dda38c..6f84321 100644
+--- a/ps2xIOP/src/emulator/core/iop_spu2.h
++++ b/ps2xIOP/src/emulator/core/iop_spu2.h
+@@ -66,6 +66,7 @@ namespace ps2x::iop::detail
+             uint32_t counter = 0;      // position in the block, 4.12 fixed point
+             bool blockReady = false;
+             uint8_t blockFlags = 0;
++            bool loopFixed = false;    // LSAX written since key-on: loop-start flags no longer move it
+             int32_t prev1 = 0, prev2 = 0; // ADPCM filter history
+             std::array<int16_t, 31> samples{}; // 3 previous + 28 of this block
+             int16_t outL = 0, outR = 0;
