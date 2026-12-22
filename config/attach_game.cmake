@@ -104,7 +104,7 @@ function(warriors_attach_generated_code)
         # (~24k generated lines) ran as debug-level code.
         set_property(SOURCE "${WARRIORS_VU1_OUT}/vu1_translated.cpp" TARGET_DIRECTORY ps2EntryRunner
             APPEND PROPERTY COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:/Ob3>" "$<$<NOT:$<CONFIG:Debug>>:/GL>" /Z7
-            /d2OptimizeHugeFunctions)
+            /d2OptimizeHugeFunctions /arch:AVX2)
         target_link_options(ps2EntryRunner PRIVATE "$<$<NOT:$<CONFIG:Debug>>:/d2:-OptimizeHugeFunctions>")
     endif()
     target_include_directories(ps2EntryRunner PRIVATE "${WARRIORS_VU1_OUT}" "${WARRIORS_ROOT}/src")
@@ -119,7 +119,7 @@ function(warriors_attach_generated_code)
         set_target_properties(orochi_vu1_bench PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/vu1")
         if(MSVC)
             target_compile_options(orochi_vu1_bench PRIVATE "$<$<NOT:$<CONFIG:Debug>>:/Ob3>"
-                "$<$<NOT:$<CONFIG:Debug>>:/GL>" /Z7 /d2OptimizeHugeFunctions)
+                "$<$<NOT:$<CONFIG:Debug>>:/GL>" /Z7 /d2OptimizeHugeFunctions /arch:AVX2)
             target_link_options(orochi_vu1_bench PRIVATE "$<$<NOT:$<CONFIG:Debug>>:/LTCG>" /DEBUG
                 "$<$<NOT:$<CONFIG:Debug>>:/d2:-OptimizeHugeFunctions>")
         endif()

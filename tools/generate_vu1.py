@@ -655,17 +655,17 @@ class Generator:
             if target == 0:
                 self.zero_reset = True
             if dest == 0xF:
-                return ([f'{{ uint32_t addr = {addr_expr}; addr &= (dataSize - 1);',
+                return ([f'{{ uint32_t addr = {addr_expr}; addr &= (dataSize - 16u);',
                          f'  if (addr + 16 <= dataSize) std::memcpy({vf_out(target)}, vuData + addr, 16);']
                         + list(post) + ['}'])
-            return ([f'{{ uint32_t addr = {addr_expr}; addr &= (dataSize - 1);',
+            return ([f'{{ uint32_t addr = {addr_expr}; addr &= (dataSize - 16u);',
                      '  if (addr + 16 <= dataSize) { float tmp[4]; std::memcpy(tmp, vuData + addr, 16);']
                     + ['    ' + l for l in self.dest_lanes(dest, vf_out(target))] + ['  }'] + list(post) + ['}'])
 
         def store(addr_expr, words, pre=(), post=()):
             slot = self.queue_store(state, cycle, dest)
             return (['{'] + list(pre) +
-                    [f'  uint32_t addr = {addr_expr}; addr &= (dataSize - 1);',
+                    [f'  uint32_t addr = {addr_expr}; addr &= (dataSize - 16u);',
                      f'  if (addr + 16 <= dataSize) {{ tsv[{slot}] = true; tsa[{slot}] = addr; {words(slot)} }}',
                      f'  else tsv[{slot}] = false;'] + list(post) + ['}'])
 
@@ -690,7 +690,7 @@ class Generator:
         if hi == 0x04:      # ILW
             if vit == 0:
                 return []
-            return [f'{{ uint32_t addr = (static_cast<uint32_t>(static_cast<int32_t>({vi(vis)} + ({imm11})))) * 16u; addr &= (dataSize - 1);',
+            return [f'{{ uint32_t addr = (static_cast<uint32_t>(static_cast<int32_t>({vi(vis)} + ({imm11})))) * 16u; addr &= (dataSize - 16u);',
                     f'  if (addr + 16 <= dataSize) {{ uint32_t v; std::memcpy(&v, vuData + addr + {first * 4}, 4); '
                     f'{vi(vit)} = static_cast<int32_t>(static_cast<int16_t>(v & 0xFFFF)); }} }}']
         if hi == 0x05:      # ISW
@@ -783,7 +783,7 @@ class Generator:
         if special == 0x3E:         # ILWR
             if vit == 0:
                 return []
-            return [f'{{ uint32_t addr = (static_cast<uint32_t>(static_cast<uint16_t>({vi(vis)}))) * 16u; addr &= (dataSize - 1);',
+            return [f'{{ uint32_t addr = (static_cast<uint32_t>(static_cast<uint16_t>({vi(vis)}))) * 16u; addr &= (dataSize - 16u);',
                     f'  if (addr + 16 <= dataSize) {{ uint32_t v; std::memcpy(&v, vuData + addr + {first * 4}, 4); '
                     f'{vi(vit)} = static_cast<int32_t>(static_cast<int16_t>(v & 0xFFFF)); }} }}']
         if special == 0x3F:         # ISWR
@@ -1125,9 +1125,12 @@ def main():
             name = f'program<{index}>'
             fn = [f'// {program["code_hash"]} entry 0x{entry:04x}: {len(gen.versions)} block versions',
                   'template <>',
-                  f'void VU1TranslationAccess::program<{index}>(Vu &vu, uint8_t *vuData, uint32_t dataSize, GS &gs, PS2Memory *memory, uint32_t maxCycles)',
+                  f'void VU1TranslationAccess::program<{index}>(Vu &vu, uint8_t *vuData, uint32_t, GS &gs, PS2Memory *memory, uint32_t maxCycles)',
                   '{',
                   '    (void)maxCycles;',
+                  # Callers always pass the unit's whole data memory: as a constant (and with
+                  # quadword-aligned addresses) every bounds test folds away.
+                  f'    constexpr uint32_t dataSize = {4096 if vu0 else 16384}u;',
                   '    const int rounding = begin(vu, vuData, dataSize, gs, memory);',
                   '    alignas(16) float VF[32][4]; int32_t VI[16]; alignas(16) float ACC[4];',
                   '    loadRegs(vu, VF, VI, ACC);',

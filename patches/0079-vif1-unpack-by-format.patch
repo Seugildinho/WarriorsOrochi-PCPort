@@ -1,0 +1,139 @@
+diff --git a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+index 652866f..738597c 100644
+--- a/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
++++ b/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+@@ -44,6 +44,58 @@ enum VIFCmd : uint8_t
+ 
+ namespace
+ {
++    // One format of unpackContiguous(). As template arguments the component
++    // count, width and extension leave a loop of fixed-size copies; decided per
++    // component inside the loop they took ~7% of the VU1 thread in battle.
++    template <uint32_t Components, uint32_t Width, bool ZeroExtend>
++    void unpackVectors(uint8_t *vuData, const uint8_t *source, uint32_t vuAddr, uint32_t count)
++    {
++        constexpr uint32_t bytes = Components * Width;
++        for (uint32_t index = 0; index < count; ++index)
++        {
++            uint8_t *dest = vuData + ((vuAddr + index) & 0x3FFu) * 16u;
++            const uint8_t *src = source + index * bytes;
++            uint32_t values[Components];
++            if constexpr (Width == 4u)
++                std::memcpy(values, src, bytes);
++            else if constexpr (Width == 2u)
++            {
++                uint16_t raw[Components];
++                std::memcpy(raw, src, bytes);
++                for (uint32_t c = 0; c < Components; ++c)
++                    values[c] = ZeroExtend ? static_cast<uint32_t>(raw[c])
++                                           : static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(raw[c])));
++            }
++            else
++            {
++                for (uint32_t c = 0; c < Components; ++c)
++                    values[c] = ZeroExtend ? static_cast<uint32_t>(src[c])
++                                           : static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(src[c])));
++            }
++            if constexpr (Components == 1u)
++            {
++                const uint32_t lanes[4] = {values[0], values[0], values[0], values[0]};
++                std::memcpy(dest, lanes, 16);
++            }
++            else
++                std::memcpy(dest, values, Components * 4u);
++        }
++    }
++
++    template <uint32_t Components>
++    void unpackComponents(uint8_t *vuData, const uint8_t *source, uint32_t vuAddr, uint32_t count,
++                          uint32_t vl, bool zeroExtend)
++    {
++        if (vl == 0u)
++            unpackVectors<Components, 4u, false>(vuData, source, vuAddr, count);
++        else if (vl == 1u)
++            zeroExtend ? unpackVectors<Components, 2u, true>(vuData, source, vuAddr, count)
++                       : unpackVectors<Components, 2u, false>(vuData, source, vuAddr, count);
++        else
++            zeroExtend ? unpackVectors<Components, 1u, true>(vuData, source, vuAddr, count)
++                       : unpackVectors<Components, 1u, false>(vuData, source, vuAddr, count);
++    }
++
+     // UNPACK without mask, without row addition (MODE 0/3) and with CL == WL:
+     // every write consumes the next source vector and the destination is
+     // contiguous. Same per-vector result as the generic loop below: lanes the
+@@ -55,62 +107,24 @@ namespace
+     {
+         if (vl == 3u && vn != 3u)
+             return false;
+-        const uint32_t components = vn + 1u;
+-        for (uint32_t index = 0; index < count; ++index)
++        if (vl == 3u)
+         {
+-            uint8_t *dest = vuData + ((vuAddr + index) & 0x3FFu) * 16u;
+-            uint32_t lanes[4];
+-            std::memcpy(lanes, dest, 16);
+-            if (vl == 0u)
+-            {
+-                const uint8_t *src = source + index * components * 4u;
+-                if (components == 1u)
+-                {
+-                    uint32_t scalar;
+-                    std::memcpy(&scalar, src, 4);
+-                    lanes[0] = lanes[1] = lanes[2] = lanes[3] = scalar;
+-                }
+-                else
+-                    std::memcpy(lanes, src, components * 4u);
+-            }
+-            else if (vl == 1u)
+-            {
+-                const uint8_t *src = source + index * components * 2u;
+-                for (uint32_t c = 0; c < components; ++c)
+-                {
+-                    uint16_t raw;
+-                    std::memcpy(&raw, src + c * 2u, 2);
+-                    const uint32_t value = zeroExtend ? static_cast<uint32_t>(raw)
+-                                                      : static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(raw)));
+-                    if (components == 1u)
+-                        lanes[0] = lanes[1] = lanes[2] = lanes[3] = value;
+-                    else
+-                        lanes[c] = value;
+-                }
+-            }
+-            else if (vl == 2u)
+-            {
+-                const uint8_t *src = source + index * components;
+-                for (uint32_t c = 0; c < components; ++c)
+-                {
+-                    const uint32_t value = zeroExtend ? static_cast<uint32_t>(src[c])
+-                                                      : static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(src[c])));
+-                    if (components == 1u)
+-                        lanes[0] = lanes[1] = lanes[2] = lanes[3] = value;
+-                    else
+-                        lanes[c] = value;
+-                }
+-            }
+-            else
++            for (uint32_t index = 0; index < count; ++index)
+             {
+                 uint16_t packed;
+                 std::memcpy(&packed, source + index * 2u, 2);
+-                lanes[0] = packed & 0x1Fu;
+-                lanes[1] = (packed >> 5) & 0x1Fu;
+-                lanes[2] = (packed >> 10) & 0x1Fu;
+-                lanes[3] = (packed >> 15) & 0x01u;
++                const uint32_t lanes[4] = {packed & 0x1Fu, (packed >> 5) & 0x1Fu, (packed >> 10) & 0x1Fu,
++                                           (packed >> 15) & 0x01u};
++                std::memcpy(vuData + ((vuAddr + index) & 0x3FFu) * 16u, lanes, 16);
+             }
+-            std::memcpy(dest, lanes, 16);
++            return true;
++        }
++        switch (vn)
++        {
++        case 0u: unpackComponents<1u>(vuData, source, vuAddr, count, vl, zeroExtend); break;
++        case 1u: unpackComponents<2u>(vuData, source, vuAddr, count, vl, zeroExtend); break;
++        case 2u: unpackComponents<3u>(vuData, source, vuAddr, count, vl, zeroExtend); break;
++        default: unpackComponents<4u>(vuData, source, vuAddr, count, vl, zeroExtend); break;
+         }
+         return true;
+     }

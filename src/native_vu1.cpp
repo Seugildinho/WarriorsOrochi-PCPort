@@ -197,14 +197,14 @@ void benchProgram(VU1Interpreter &vu, uint8_t *vuData, uint32_t dataSize, GS &gs
 }
 
 // sampleProgram (OROCHI_VU1_SAMPLE=10,28): salva as entradas de 1 a cada
-// 61 chamadas dos programas indicados (no maximo 2000) para medir fora do
+// 61 chamadas dos programas indicados (no maximo 200, ~43 MB cada) para medir fora do
 // jogo com tools/vu1_bench_main.cpp.
 void sampleProgram(VU1Interpreter &vu, uint8_t *vuData, uint32_t dataSize, GS &gs, PS2Memory *memory,
                    uint32_t maxCycles) {
     std::unique_lock lock(diagnosticsMutex);
     const unsigned index = sampleIndex;
     const auto target = vu1TranslatedPrograms[index].program;
-    if (++sampleCalls[index] % 61u == 0u && sampleSaved[index] < 2000u) {
+    if (++sampleCalls[index] % 61u == 0u && sampleSaved[index] < 200u) {
         ++sampleSaved[index];
         const auto directory = PS2Runtime::getIoPaths().elfDirectory / "vu1_samples";
         std::error_code ignored;

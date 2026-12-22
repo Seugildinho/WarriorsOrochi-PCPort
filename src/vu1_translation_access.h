@@ -165,15 +165,11 @@ struct VU1TranslationAccess
         return _mm_or_si128(_mm_and_si128(mask, yes), _mm_andnot_si128(mask, no));
     }
 
+    // normalizeOperand() for four lanes (see normalizedBits below).
     static VU1_TRANSLATION_INLINE __m128 normalize4(__m128 value)
     {
-        const __m128i bits = _mm_castps_si128(value);
-        const __m128i exponent = _mm_and_si128(_mm_srli_epi32(bits, 23), _mm_set1_epi32(0xFF));
-        const __m128i sign = _mm_and_si128(bits, _mm_set1_epi32(static_cast<int>(0x80000000u)));
-        __m128i result = select(_mm_cmpeq_epi32(exponent, _mm_setzero_si128()), sign, bits);
-        result = select(_mm_cmpeq_epi32(exponent, _mm_set1_epi32(0xFF)),
-                        _mm_or_si128(sign, _mm_set1_epi32(0x7F7FFFFF)), result);
-        return _mm_castsi128_ps(result);
+        __m128i abs;
+        return _mm_castsi128_ps(normalizedBits(value, abs));
     }
 
     // Lanes 0..3 of two double pairs as one 32-bit mask per lane.
@@ -220,24 +216,6 @@ struct VU1TranslationAccess
         return reverse[_mm_movemask_ps(_mm_castsi128_ps(mask))];
     }
 
-    static VU1_TRANSLATION_INLINE __m128i exponentOf(__m128 value)
-    {
-        return _mm_and_si128(_mm_srli_epi32(_mm_castps_si128(value), 23), _mm_set1_epi32(0xFF));
-    }
-
-    static VU1_TRANSLATION_INLINE __m128i isZero(__m128 value)
-    {
-        return _mm_cmpeq_epi32(_mm_and_si128(_mm_castps_si128(value), _mm_set1_epi32(0x7FFFFFFF)),
-                               _mm_setzero_si128());
-    }
-
-    // exponent in [low, high] (biased).
-    static VU1_TRANSLATION_INLINE __m128i exponentIn(__m128i exponent, int low, int high)
-    {
-        return _mm_and_si128(_mm_cmpgt_epi32(exponent, _mm_set1_epi32(low - 1)),
-                             _mm_cmplt_epi32(exponent, _mm_set1_epi32(high + 1)));
-    }
-
     // Writes the VU lanes `Lanes` (x = 8 .. w = 1) of value to out as one
     // 16-byte read-modify-write. Lane-by-lane 4-byte stores made the next
     // 16-byte load of the register (the following FMAC in an ACC or VF chain)
@@ -249,10 +227,9 @@ struct VU1TranslationAccess
             _mm_storeu_ps(out, value);
         else
         {
-            const __m128i mask = _mm_set_epi32((Lanes & 1u) ? -1 : 0, (Lanes & 2u) ? -1 : 0, (Lanes & 4u) ? -1 : 0,
-                                               (Lanes & 8u) ? -1 : 0);
-            _mm_storeu_ps(out, _mm_castsi128_ps(select(mask, _mm_castps_si128(value),
-                                                       _mm_castps_si128(_mm_loadu_ps(out)))));
+            constexpr int lanes = ((Lanes & 8u) ? 1 : 0) | ((Lanes & 4u) ? 2 : 0) | ((Lanes & 2u) ? 4 : 0) |
+                                  ((Lanes & 1u) ? 8 : 0);
+            _mm_storeu_ps(out, _mm_blend_ps(_mm_loadu_ps(out), value, lanes));
         }
     }
 
@@ -274,38 +251,48 @@ struct VU1TranslationAccess
     // exact result within r * [3/4, 5/4]. Returns false (nothing written) when a
     // written lane needs the exact path.
     template <int Kind, uint32_t Dest>
-    static VU1_TRANSLATION_INLINE bool fmacFast(__m128 s, __m128 t, const float *accumulator, float *out,
-                                                uint32_t &mac, uint32_t &status, uint32_t &sticky)
+    static VU1_TRANSLATION_INLINE bool fmacFast(__m128 s, __m128i absS, __m128 t, __m128i absT, const float *accumulator,
+                                                float *out, uint32_t &mac, uint32_t &status, uint32_t &sticky)
     {
+        const __m128i absMask = _mm_set1_epi32(0x7FFFFFFF);
+        const __m128i zero = _mm_setzero_si128();
         __m128 r;
-        __m128i ok;
+        __m128i ok, rZero;
         __m128 product = _mm_setzero_ps();
+        __m128i productZero = zero;
         if constexpr (Kind == FmacAdd || Kind == FmacSub)
         {
             r = Kind == FmacAdd ? _mm_add_ps(s, t) : _mm_sub_ps(s, t);
-            ok = _mm_or_si128(exponentIn(exponentOf(r), 1, 253), isZero(r));
+            const __m128i absR = _mm_and_si128(_mm_castps_si128(r), absMask);
+            rZero = _mm_cmpeq_epi32(absR, zero);
+            ok = _mm_or_si128(magnitudeInRange<1>(absR), rZero);
         }
         else
         {
             product = _mm_mul_ps(s, t);
-            const __m128i zeroOperand = _mm_or_si128(isZero(s), isZero(t));
-            const __m128i productExactZero = _mm_and_si128(isZero(product), zeroOperand);
-            const __m128i productOk = _mm_or_si128(exponentIn(exponentOf(product), 1, 253), productExactZero);
+            const __m128i absP = _mm_and_si128(_mm_castps_si128(product), absMask);
+            productZero = _mm_cmpeq_epi32(absP, zero);
+            const __m128i productExactZero = _mm_and_si128(productZero,
+                _mm_or_si128(_mm_cmpeq_epi32(absS, zero), _mm_cmpeq_epi32(absT, zero)));
+            const __m128i productOk = _mm_or_si128(magnitudeInRange<1>(absP), productExactZero);
             if constexpr (Kind == FmacMul)
             {
                 r = product;
                 ok = productOk;
+                rZero = productZero;
             }
             else
             {
                 const __m128 a = normalize4(_mm_loadu_ps(accumulator));
                 r = Kind == FmacMadd ? _mm_add_ps(a, product) : _mm_sub_ps(a, product);
-                const __m128i er = exponentOf(r);
+                const __m128i absR = _mm_and_si128(_mm_castps_si128(r), absMask);
+                rZero = _mm_cmpeq_epi32(absR, zero);
                 // Exact zero product: r is a +- 0 exactly, classified by r itself.
                 const __m128i okExactProduct = _mm_and_si128(productExactZero,
-                    _mm_or_si128(exponentIn(er, 1, 253), isZero(r)));
-                const __m128i okRounded = _mm_and_si128(exponentIn(er, 2, 253),
-                    _mm_cmpgt_epi32(er, _mm_sub_epi32(exponentOf(product), _mm_set1_epi32(20))));
+                    _mm_or_si128(magnitudeInRange<1>(absR), rZero));
+                const __m128i okRounded = _mm_and_si128(magnitudeInRange<2>(absR),
+                    _mm_cmpgt_epi32(_mm_srli_epi32(absR, 23),
+                                    _mm_sub_epi32(_mm_srli_epi32(absP, 23), _mm_set1_epi32(20))));
                 ok = _mm_and_si128(productOk, _mm_or_si128(okExactProduct, okRounded));
             }
         }
@@ -313,14 +300,14 @@ struct VU1TranslationAccess
             return false;
         if constexpr (Kind == FmacMadd || Kind == FmacMsub)
         {
-            const uint32_t productZero = vuLanes(isZero(product)) & Dest;
-            const uint32_t productSign = vuLanes(_mm_srai_epi32(_mm_castps_si128(product), 31)) & Dest;
-            sticky = (productZero ? 1u : 0u) | (productSign ? 2u : 0u);
+            const uint32_t zeroProducts = vuLanes(productZero) & Dest;
+            const uint32_t negativeProducts = vuLanes(_mm_castps_si128(product)) & Dest;
+            sticky = (zeroProducts ? 1u : 0u) | (negativeProducts ? 2u : 0u);
         }
         else
             sticky = 0u;
-        const uint32_t zeroLanes = vuLanes(isZero(r)) & Dest;
-        const uint32_t signLanes = vuLanes(_mm_srai_epi32(_mm_castps_si128(r), 31)) & Dest;
+        const uint32_t zeroLanes = vuLanes(rZero) & Dest;
+        const uint32_t signLanes = vuLanes(_mm_castps_si128(r)) & Dest;
         mac = zeroLanes | (signLanes << 4);
         status = (zeroLanes ? 1u : 0u) | (signLanes ? 2u : 0u);
         storeLanes<Dest>(r, out);
@@ -339,9 +326,10 @@ struct VU1TranslationAccess
     static VU1_TRANSLATION_NOINLINE void fmac(const float *sourceS, __m128 right, const float *accumulator,
                                            float *out, uint32_t &mac, uint32_t &status, uint32_t &sticky)
     {
-        const __m128 s = normalize4(_mm_loadu_ps(sourceS));
-        const __m128 t = normalize4(right);
-        if (fmacFast<Kind, Dest>(s, t, accumulator, out, mac, status, sticky))
+        __m128i absS, absT;
+        const __m128 s = _mm_castsi128_ps(normalizedBits(_mm_loadu_ps(sourceS), absS));
+        const __m128 t = _mm_castsi128_ps(normalizedBits(right, absT));
+        if (fmacFast<Kind, Dest>(s, absS, t, absT, accumulator, out, mac, status, sticky))
             return;
         __m128 r;
         __m128d exactLow, exactHigh;

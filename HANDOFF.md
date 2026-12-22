@@ -140,6 +140,15 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   de medição grava entradas dos programas 0, 1, 5 e 12 do VU1 em `Warriors Orochi/data/vu1_samples` para o
   `orochi_vu1_bench` (gravação ainda não exercitada: a abertura não usa esses programas). Próximo: com as
   amostras, otimizar o programa 0 (30% da thread do VU1), `fmac<3,14>` e `commitReadyPipelines`.
+- **VU1 mais rápido (22/12):** segunda medição (902 s): nas partes cheias o jogo cai para 44-56 quadros/s, sempre com
+  a thread do VU1 a 93-100% e folga no resto. Com amostras reais da batalha em `local/vu1_samples` (100 por programa)
+  e o `orochi_vu1_bench` (0 diferenças para o interpretador): traduções compiladas com `/arch:AVX2`, FMAC com flags
+  na forma curta, `_mm_blend_ps` na escrita parcial e memória do VU como constante. Programa 0: ~4240 → ~3000 ns;
+  soma dos programas 0/1/5/12: ~11100 → ~9450 ns. Patch 0079: `unpackContiguous` do VIF1 (~7% da thread) escolhe o
+  formato uma vez (até 7x nos de 32 bits; igual ao antigo em 40 mil casos aleatórios). Falta medir em batalha.
+  A gravação de amostras agora para em 200 por programa (a anterior, de 2000, deu 1,7 GB e travou o jogo; uma pausa
+  de 46 s com o EE preso em `NtWriteFile` do port.log veio provavelmente daí) e saiu do atalho de medição.
+  Se faltar: `resetScheduler`/`commitReadyPipelines` por programa e dispensar a normalização de operandos já normais.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.
