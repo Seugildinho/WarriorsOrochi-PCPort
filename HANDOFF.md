@@ -191,6 +191,11 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   insistir dentro do stub (o laço dele acorda quem mostra os quadros). Ritmo dos vídeos igual: 25 quadros/s.
 - **ISO europeia PT-BR (22/12):** aceita pelo port: só muda texto dentro da janela permitida do executável; os
   LINKDATA deslocados são achados pelo diretório do disco. Vistos em português: base, equipe e tutorial. `run_probe.py --iso <imagem>` testa outra imagem.
+- **Texturas esticadas, o que já foi descartado (22/12):** tabelas em 50 Hz; instruções sem tradução (nenhuma em
+  `generated/`); COP2 do jogo: `vopmula/vopmsub`, `vmr32`, `vsqrt/vdiv` + leitura de Q por `cfc2 $vi22` (125 usos),
+  `vftoi/vitof`; consulta de MAC/clip por `cfc2` não existe no jogo (o defeito de Kessen II e DW3 no PCSX2 não se
+  aplica); o GameDB não tem ajuste para Orochi nem de clamp para a série. Falta a captura do quadro: com o atalho de
+  medição, L3+R3 no controle faz o mesmo que o F9 (bipe confirma). O F9 foi testado; o L3+R3, não.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

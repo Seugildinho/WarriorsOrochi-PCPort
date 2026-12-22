@@ -43,6 +43,7 @@ namespace
     WNDPROC s_parentProcedure = nullptr;
     HWND s_child = nullptr;
     constexpr UINT_PTR kTitleTimer = 0xF12;
+    constexpr UINT_PTR kChordTimer = 0xF09; // looks for L3+R3 while captures are on
     wchar_t s_title[256]{};
 
     // raylib's own F12 screenshot reads its OpenGL frame, which PCSX2's
@@ -119,6 +120,20 @@ namespace
         SetTimer(window, kTitleTimer, 2500, nullptr);
     }
 
+    // capture: F9 ou L3+R3. Grava os comandos graficos e a imagem, e avisa no
+    // titulo e com um bipe (em tela cheia o titulo nao aparece).
+    void capture(HWND window)
+    {
+        if (!OrochiPcsx2Window::CaptureKey())
+            return;
+        // The picture goes along, to know what to look for in the capture.
+        // (It has failed once in testing: try again before giving up.)
+        const bool image = saveScreenshot(window) || saveScreenshot(window);
+        showInTitle(window, image ? L"Warriors Orochi | captura salva em logs"
+                                  : L"Warriors Orochi | captura salva em logs (sem a imagem)");
+        MessageBeep(MB_ICONASTERISK);
+    }
+
     // Follows the game window's size.
     LRESULT CALLBACK parentProcedure(HWND window, UINT message, WPARAM w, LPARAM l)
     {
@@ -132,11 +147,16 @@ namespace
             }
         }
         // F9 saves the current frame for diagnostics, and the title says so.
-        if (message == WM_KEYDOWN && w == VK_F9 && (l & (1 << 30)) == 0 && OrochiPcsx2Window::CaptureKey())
+        if (message == WM_KEYDOWN && w == VK_F9 && (l & (1 << 30)) == 0)
+            capture(window);
+        if (message == WM_TIMER && w == kChordTimer)
         {
-            // The picture goes along, to know what to look for in the capture.
-            saveScreenshot(window);
-            showInTitle(window, L"Warriors Orochi | captura salva em logs");
+            static bool held = false;
+            const bool now = OrochiPcsx2Window::CaptureChordHeld();
+            if (now && !held)
+                capture(window);
+            held = now;
+            return 0;
         }
         if ((message == WM_KEYDOWN || message == WM_KEYUP) && w == VK_F12)
         {
@@ -181,6 +201,8 @@ void *OrochiPcsx2Window::Create(void *parentWindow, unsigned &width, unsigned &h
     if (s_child)
         s_parentProcedure = reinterpret_cast<WNDPROC>(
             SetWindowLongPtrW(parent, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(parentProcedure)));
+    if (s_child && std::getenv("OROCHI_GIF_CAPTURE"))
+        SetTimer(parent, kChordTimer, 50, nullptr);
     return s_child;
 }
 

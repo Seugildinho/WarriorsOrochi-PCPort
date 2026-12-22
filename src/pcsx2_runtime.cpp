@@ -84,6 +84,17 @@ bool OrochiPcsx2Window::CaptureKey()
     return OrochiPcsx2Gs::RequestCapture();
 }
 
+// CaptureChordHeld: L3+R3 (apertar os dois analogicos) fazem o mesmo que o F9,
+// para quem joga com controle. So e consultada com a captura ligada.
+bool OrochiPcsx2Window::CaptureChordHeld()
+{
+    for (int pad = 0; pad < 4; ++pad)
+        if (IsGamepadAvailable(pad) && IsGamepadButtonDown(pad, GAMEPAD_BUTTON_LEFT_THUMB) &&
+            IsGamepadButtonDown(pad, GAMEPAD_BUTTON_RIGHT_THUMB))
+            return true;
+    return false;
+}
+
 // installOrochiPcsx2Gs: escolhe e liga o PCSX2 como renderizador.
 // Chamada uma vez em main.cpp, antes do jogo comecar. Passos:
 //   1. Se o patch widescreen esta ativo e o Setup nao posicionou a janela,
