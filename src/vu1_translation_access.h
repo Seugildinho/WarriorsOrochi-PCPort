@@ -49,8 +49,11 @@ struct VU1TranslationAccess
         vu.m_activeVuDataSize = dataSize;
         vu.m_activeGs = s_suppressPath1 ? nullptr : &gs;
         vu.m_activeMemory = s_suppressPath1 ? nullptr : memory;
-        const int previous = std::fegetround();
-        return std::fesetround(FE_TOWARDZERO) == 0 ? previous : -1;
+        // MXCSR directly: on x64 it is all fegetround/fesetround touch, and the
+        // CRT calls (four per program) were ~3% of the VU1 thread in battle.
+        const unsigned csr = _mm_getcsr();
+        _mm_setcsr(csr | _MM_ROUND_TOWARD_ZERO);
+        return static_cast<int>(csr & _MM_ROUND_MASK);
     }
 
     // Copy of VU1Interpreter::readBranchVi for inlined branches. (Forcing
@@ -609,7 +612,7 @@ struct VU1TranslationAccess
         vu.m_state.pc = pc;
         vu.m_state.cycles = vu.m_cycle;
         if (previousRounding != -1)
-            std::fesetround(previousRounding);
+            _mm_setcsr((_mm_getcsr() & ~static_cast<unsigned>(_MM_ROUND_MASK)) | static_cast<unsigned>(previousRounding));
     }
 
     // pipelinesPending() without the PATH1 transfer.
@@ -694,7 +697,7 @@ struct VU1TranslationAccess
         vu.m_pendingHaltT = false;
         vu.m_state.cycles = vu.m_cycle;
         if (previousRounding != -1)
-            std::fesetround(previousRounding);
+            _mm_setcsr((_mm_getcsr() & ~static_cast<unsigned>(_MM_ROUND_MASK)) | static_cast<unsigned>(previousRounding));
     }
 
     // interpret: roda o programa no interpretador (usado pela verificacao e

@@ -5,6 +5,7 @@
 #include "../vendor/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.h"
 #include "raylib.h"
 #include "rlgl.h"
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <iostream>
@@ -18,6 +19,8 @@
 #ifdef OROCHI_PCSX2_GS
 #include "pcsx2_runtime.h"
 #endif
+
+extern std::atomic<bool> g_eePublishSnapshots; // EeScheduler.cpp
 
 namespace {
 unsigned frames = 0;
@@ -237,6 +240,7 @@ void installOrochiDiagnostics(PS2Runtime &runtime) {
     const bool requested=std::getenv("OROCHI_DIAG_DUMPS") || std::getenv("OROCHI_CAPTURE_DIR") ||
         std::getenv("OROCHI_TEST_CONTROL_FILE") || std::getenv("OROCHI_TEST_INPUTS") ||
         std::getenv("OROCHI_TEST_START") || std::getenv("OROCHI_CAPTURE_RAM") || std::getenv("OROCHI_DIAGNOSTICS");
+    g_eePublishSnapshots.store(requested,std::memory_order_relaxed);
     if(!requested) {
         runtime.setDebugUiCallbacks([](PS2Runtime &rt,void *) {rt.gs().setDebugHistoryPaused(true);},nullptr,nullptr,nullptr);
         return;

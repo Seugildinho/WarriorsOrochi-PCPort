@@ -174,10 +174,10 @@ def slow_windows(log):
     windows = []
     if log.exists():
         for line in log.read_text(encoding='utf8', errors='replace').splitlines():
-            match = re.search(r'\[Orochi:speed\] vsyncs=(\d+) vsync=\d+ at=([\d.]+(?:[eE][+-]?\d+)?)', line)
+            match = re.search(r'\[Orochi:speed\] vsyncs=(\d+) vsync=\d+ at=([\d.]+(?:[eE][+-]?\d+)?)(?: frames=(\d+))?', line)
             if match:
                 end = float(match.group(2))
-                windows.append((end - 1000.0, end, int(match.group(1))))
+                windows.append((end - 1000.0, end, int(match.group(1)), int(match.group(3) or -1)))
     return windows
 
 
@@ -297,8 +297,9 @@ def main():
              f'{total_ticks} rodadas de amostras ({total_ticks / max(elapsed, 1):.0f}/s)']
     if warning:
         lines.append(warning)
-    lines.append(f'Segundos lentos no port.log (<57 VBlanks): {len(slow)}'
-                 + (f', media {sum(v for *_, v in slow) / len(slow):.1f} VBlanks/s' if slow else ''))
+    lines.append(f'Segundos lentos no port.log (<57 VBlanks ou quadros do jogo): {len(slow)}'
+                 + (f', media {sum(w[2] for w in slow) / len(slow):.1f} VBlanks/s e '
+                    f'{sum(w[3] for w in slow) / len(slow):.1f} quadros/s' if slow else ''))
     lines.append('')
     lines.append('== Threads por tempo de CPU (todas as amostras) ==')
     order = sorted(handles, key=lambda t: -cpu.get(t, 0.0))
@@ -351,13 +352,13 @@ def main():
                     window_busy[index][tid] += 1
         lines.append('')
         lines.append('== Cada segundo lento: % de amostras ocupadas por thread ==')
-        lines.append('VBl/s  ' + '  '.join(f'{tid:>7}' for tid in main))
-        lines.append('       ' + '  '.join(f'{thread_label(tid)[-7:]:>7}' for tid in main))
-        for (start, end, vsyncs), busy, total in zip(slow, window_busy, window_total):
+        lines.append('VBl/s  quadros  ' + '  '.join(f'{tid:>7}' for tid in main))
+        lines.append('                ' + '  '.join(f'{thread_label(tid)[-7:]:>7}' for tid in main))
+        for (start, end, vsyncs, frames), busy, total in zip(slow, window_busy, window_total):
             if not total:
                 continue
             cells = [f'{100 * busy[tid] / total[tid]:6.0f}%' if total[tid] else '      -' for tid in main]
-            lines.append(f'{vsyncs:5d}  ' + '  '.join(cells))
+            lines.append(f'{vsyncs:5d}  {frames:7d}  ' + '  '.join(cells))
 
     report = PORT / 'relatorios' / f'perfil-{datetime.datetime.now():%Y%m%d-%H%M%S}.txt'
     report.parent.mkdir(exist_ok=True)

@@ -23,6 +23,7 @@
 #include "runtime/ee_scheduler.h"
 #include "raylib.h"
 #include "game_settings.h"
+#include "graphics_trace.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -148,31 +149,37 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
                 std::cout << "[Orochi:hitch] vsync=" << tick << " ms=" << gap << " at=" << at << std::endl;
             }
             last = now;
-            // Slow seconds: every wall-clock second with fewer than 57 VBlanks
-            // (the game runs below full speed) leaves one line, with the time on
-            // the same clock as "at" above and as tools/profile_play.py, e.g.
-            // "[Orochi:speed] vsyncs=41 vsync=18342 at=81234567.8".
+            // Slow seconds: every wall-clock second with fewer than 57 VBlanks or
+            // fewer than 57 frames shown by the game (it can miss frames while the
+            // VBlanks stay at 60) leaves one line, with the time on the same clock
+            // as "at" above and as tools/profile_play.py, e.g.
+            // "[Orochi:speed] vsyncs=60 vsync=18342 at=81234567.8 frames=41".
             static Clock::time_point secondStart{};
             static uint64_t secondTick = 0;
+            static unsigned secondFrames = 0;
             static int slowReported = 0;
             if (secondStart == Clock::time_point{})
             {
                 secondStart = now;
                 secondTick = tick;
+                secondFrames = orochiGameFrames();
             }
             else if (now - secondStart >= std::chrono::seconds(1))
             {
                 const double seconds = std::chrono::duration<double>(now - secondStart).count();
                 const int perSecond = static_cast<int>((tick - secondTick) / seconds + 0.5);
-                if (perSecond < 57 && slowReported < 3600)
+                const unsigned gameFrames = orochiGameFrames();
+                const int framesPerSecond = static_cast<int>((gameFrames - secondFrames) / seconds + 0.5);
+                if ((perSecond < 57 || framesPerSecond < 57) && slowReported < 3600)
                 {
                     ++slowReported;
                     char at[32];
                     std::snprintf(at, sizeof(at), "%.1f", std::chrono::duration<double, std::milli>(now.time_since_epoch()).count());
-                    std::cout << "[Orochi:speed] vsyncs=" << perSecond << " vsync=" << tick << " at=" << at << std::endl;
+                    std::cout << "[Orochi:speed] vsyncs=" << perSecond << " vsync=" << tick << " at=" << at << " frames=" << framesPerSecond << std::endl;
                 }
                 secondStart = now;
                 secondTick = tick;
+                secondFrames = gameFrames;
             }
         }
         // The BIOS's SetGsCrt writes SMODE1 and SYNCV, which the runtime leaves

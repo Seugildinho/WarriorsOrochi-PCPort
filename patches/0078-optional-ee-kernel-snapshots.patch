@@ -1,0 +1,20 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 1ec05aa..210b179 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -1571,8 +1571,15 @@ EeKernelSnapshot EeScheduler::snapshot() const
+     return m_snapshot;
+ }
+ 
++// The snapshot (every thread, semaphore and event flag, allocated and sorted)
++// is rebuilt on each kernel call, and only the debug panel and the port's
++// diagnostics read it. A player's run turns it off (src/diagnostics.cpp).
++std::atomic<bool> g_eePublishSnapshots{true};
++
+ void EeScheduler::publishSnapshot()
+ {
++    if (!g_eePublishSnapshots.load(std::memory_order_relaxed))
++        return;
+     EeKernelSnapshot next{};
+     next.sequence = ++m_snapshotSequence;
+     next.eeCycle = m_eeCycle;

@@ -1,4 +1,5 @@
 #include "graphics_trace.h"
+#include <atomic>
 #include "ps2_runtime.h"
 #include "runtime/ps2_memory.h"
 #include <cstring>
@@ -97,7 +98,9 @@ void traceSetDisplay(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime) {
     originalSetDisplay(ram,ctx,runtime);
     if (trace) { std::cout << "[Orochi:display-set-result]"; printEnvironment(ram,address); std::cout << '\n'; }
 }
+std::atomic<unsigned> gameFrames{0};
 void tracePutDisplay(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime) {
+    gameFrames.fetch_add(1,std::memory_order_relaxed);
     if (putCount++<24) {
         std::cout << "[Orochi:display-put] env=0x" << std::hex << getRegU32(ctx,4)
                   << " ra=0x" << getRegU32(ctx,31) << std::dec;
@@ -106,6 +109,7 @@ void tracePutDisplay(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime) {
     originalPutDisplay(ram,ctx,runtime);
 }
 }
+unsigned orochiGameFrames() { return gameFrames.load(std::memory_order_relaxed); }
 bool installOrochiGraphicsTrace(PS2Runtime &runtime) {
     originalSetDisplay=runtime.lookupFunction(OrochiAddr::traceSetDisplay);
     originalPutDisplay=runtime.lookupFunction(OrochiAddr::tracePutDisplay);

@@ -131,6 +131,15 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   acumula os ciclos e só atualiza os temporizadores antes do próximo evento, a cada 2048 ciclos ou num acesso
   aos registradores (32,9 → 35,2 VBlanks/s no teste). Patch 0077 guarda o ponteiro da thread atual
   (`EeScheduler::currentThread`, 3,3%). Próximo maior custo: interpretador do IOP (~14% sem SPU2).
+- **Perfil de batalha do responsável (22/12, 833 s):** só 6 segundos abaixo de 57 VBlanks: 4 nos vídeos/boot e 2 na
+  batalha, estes com a thread do VU1 a 98-99% (média geral: VU1 63%, EE 50%; os 63% da thread GIF são quase
+  todos a espera ativa de 50 us). VBlank não mostra quadro perdido pelo jogo (VIF1/VU1 assíncronos), então
+  `[Orochi:speed]` agora traz `frames=` (chamadas de `sceGsPutDispEnv` por segundo) e também registra os segundos
+  com menos de 57 quadros; vídeos aparecem com 25-26, o normal deles. Trocado `fegetround/fesetround` por MXCSR
+  nas traduções do VU1 (~2,5% da thread); patch 0078: `publishSnapshot` do EE só com diagnóstico ligado. O atalho
+  de medição grava entradas dos programas 0, 1, 5 e 12 do VU1 em `Warriors Orochi/data/vu1_samples` para o
+  `orochi_vu1_bench` (gravação ainda não exercitada: a abertura não usa esses programas). Próximo: com as
+  amostras, otimizar o programa 0 (30% da thread do VU1), `fmac<3,14>` e `commitReadyPipelines`.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.
