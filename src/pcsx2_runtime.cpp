@@ -24,8 +24,10 @@
 #include "raylib.h"
 #include "game_settings.h"
 #include "graphics_trace.h"
+#include "spike_detector.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <chrono>
 #include <cstdlib>
@@ -39,12 +41,57 @@ namespace
     // ConsumeLocalToHostBytes/ReadVram) devolvem zero; ainda nao estao ligadas
     // a memoria do PCSX2. Se um efeito depender disso, ele aparecera errado e o
     // log mostrara "[Orochi:pcsx2-gs] local-to-host transfer not supported".
+    // Textura esticada: ver spike_detector.h. Roda na thread que recebe os
+    // pacotes, so com o historico de captura ligado (atalho de medicao).
+    std::atomic<bool> s_autoCaptured{false};
+
+    void watchForSpikes(const GSPrimitiveBatch &batch)
+    {
+        static const bool enabled = std::getenv("OROCHI_GIF_CAPTURE") && std::getenv("OROCHI_GIF_HISTORY");
+        const GSContext &context = batch.state.context;
+        if (!enabled || batch.vertexCount != 3u || !batch.state.prim.tme)
+            return;
+        static SpikeDetector detector;
+        std::array<SpikeDetector::Point, 3> points;
+        for (size_t i = 0; i < 3u; ++i)
+            points[i] = {batch.vertices[i].x - context.xyoffset.ofx / 16.0f, batch.vertices[i].y - context.xyoffset.ofy / 16.0f};
+        SpikeDetector::Spike spike;
+        if (!detector.add(context.tex0.tbp0, context.frame.fbp, static_cast<uint32_t>(batch.state.prim.type), points, spike))
+            return;
+        using Clock = std::chrono::steady_clock;
+        static Clock::time_point lastCapture{};
+        static unsigned logged = 0u, captured = 0u;
+        const Clock::time_point now = Clock::now();
+        // At most 6 captures of half a second, 8 s apart: the disc and the
+        // folder must not suffer if the rule turns out to match something normal.
+        const bool capture = captured < 6u && (captured == 0u || now - lastCapture > std::chrono::seconds(8)) &&
+                             OrochiPcsx2Gs::RequestAutoCapture(30u);
+        if (capture)
+        {
+            ++captured;
+            lastCapture = now;
+            s_autoCaptured = true;
+        }
+        if (capture || logged < 400u)
+        {
+            ++logged;
+            char line[320];
+            std::snprintf(line, sizeof(line),
+                          "[Orochi:spike] frame=%u tex=0x%x fbp=0x%x prim=%u triangles=%u spikes=%u median=%.1f edge=%.0f "
+                          "(%.1f,%.1f) (%.1f,%.1f) (%.1f,%.1f)%s",
+                          orochiGameFrames(), spike.texture, spike.target, spike.primitive, spike.triangles, spike.spikes,
+                          spike.median, spike.edge, spike.points[0].x, spike.points[0].y, spike.points[1].x, spike.points[1].y,
+                          spike.points[2].x, spike.points[2].y, capture ? " captured" : "");
+            std::cout << line << std::endl;
+        }
+    }
+
     class NullRasterBackend final : public GSRasterBackend
     {
     public:
         void Initialize(uint8_t *, uint32_t) override {}
         void Reset() override {}
-        void Submit(const GSPrimitiveBatch &) override {}
+        void Submit(const GSPrimitiveBatch &batch) override { watchForSpikes(batch); }
         void LoadClut(const GSTex0Reg &, const GSTexClutReg &) override {}
         void BeginTransfer(const GSTransferCommand &) override {}
         void UploadImage(const uint8_t *, uint32_t) override {}
@@ -82,6 +129,11 @@ void OrochiPcsx2Window::Resized(unsigned width, unsigned height)
 bool OrochiPcsx2Window::CaptureKey()
 {
     return OrochiPcsx2Gs::RequestCapture();
+}
+
+bool OrochiPcsx2Window::TakeAutoCapture()
+{
+    return s_autoCaptured.exchange(false);
 }
 
 // CaptureChordHeld: L3+R3 (apertar os dois analogicos) fazem o mesmo que o F9,
@@ -138,6 +190,10 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
     // "tick" conta os VBlanks desde o inicio; par = campo par, impar = campo
     // impar (ultimo argumento de VSync()).
     runtime.gs().setVsyncTap([](const GSRegisters &r, uint64_t tick) {
+        // OROCHI_SPIKE_TEST=<VBlank>: one automatic capture then, without a defect.
+        static const uint64_t spikeTest = std::getenv("OROCHI_SPIKE_TEST") ? std::strtoull(std::getenv("OROCHI_SPIKE_TEST"), nullptr, 10) : 0u;
+        if (spikeTest != 0u && tick == spikeTest && OrochiPcsx2Gs::RequestAutoCapture(30u))
+            s_autoCaptured = true;
         // Pauses the player would feel ("travadas"): a frame later than 100 ms.
         // Loading screens show here too; the log line carries the tick to tell.
         {

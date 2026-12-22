@@ -10,6 +10,8 @@ rem Defeito na tela (textura esticada, tremor): aperte L3+R3 (os dois
 rem analogicos) no controle, ou F9, logo depois de ver; um bipe confirma. Os
 rem ultimos 3 segundos de desenho vao para logs\defeito-<hora>.ogif (ate 256 MB)
 rem e a imagem para Warriors Orochi\data.
+rem O port tambem tenta reconhecer texturas esticadas e gravar sozinho
+rem (logs\defeito-auto-<hora>.ogif, ate 6 gravacoes curtas).
 if not exist "%~dp0logs" mkdir "%~dp0logs"
 set "OROCHI_GIF_CAPTURE=%~dp0logs\defeito"
 set "OROCHI_GIF_HISTORY=180"

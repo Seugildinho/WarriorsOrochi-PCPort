@@ -104,6 +104,7 @@ namespace
     const char *const s_capturePath = std::getenv("OROCHI_GIF_CAPTURE");
     unsigned s_captureLeft = 0;
     std::atomic<bool> s_captureRequested{false};
+    std::atomic<unsigned> s_autoCapture{0}; // VBlanks wanted by RequestAutoCapture()
     std::vector<u8> s_capture, s_captureFile;
 
     // OROCHI_GIF_HISTORY=<VBlanks>: a defect lasts an instant and is gone by the
@@ -153,8 +154,13 @@ namespace
             s_history.pop_front();
         }
         const std::string trigger = std::string(s_capturePath) + ".trigger"; // for tools without a keyboard
-        if (!s_captureRequested.exchange(false) && std::remove(trigger.c_str()) != 0)
+        const unsigned automatic = s_autoCapture.exchange(0);
+        const bool asked = s_captureRequested.exchange(false) || std::remove(trigger.c_str()) == 0;
+        if (!asked && automatic == 0)
             return;
+        if (!asked) // the player's own request takes everything
+            while (s_history.size() > automatic)
+                s_history.pop_front();
         const std::time_t now = std::time(nullptr);
         std::tm local{};
         localtime_s(&local, &now);
@@ -162,7 +168,7 @@ namespace
         std::strftime(stamp, sizeof(stamp), "-%H%M%S", &local);
         Command dump;
         dump.kind = Command::Kind::DumpMemory;
-        dump.path = std::string(s_capturePath) + stamp + ".ogif";
+        dump.path = std::string(s_capturePath) + (asked ? "" : "-auto") + stamp + ".ogif";
         // Off this thread: hundreds of megabytes would freeze the game.
         std::thread(writeHistory, std::move(s_history), dump.path).detach();
         s_history.clear();
@@ -564,6 +570,14 @@ bool OrochiPcsx2Gs::RequestCapture()
     if (!s_capturePath)
         return false;
     s_captureRequested = true;
+    return true;
+}
+
+bool OrochiPcsx2Gs::RequestAutoCapture(unsigned vsyncs)
+{
+    if (!s_capturePath || kHistoryVSyncs == 0)
+        return false;
+    s_autoCapture = vsyncs;
     return true;
 }
 

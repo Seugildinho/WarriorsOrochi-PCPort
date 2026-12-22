@@ -196,6 +196,13 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   `vftoi/vitof`; consulta de MAC/clip por `cfc2` não existe no jogo (o defeito de Kessen II e DW3 no PCSX2 não se
   aplica); o GameDB não tem ajuste para Orochi nem de clamp para a série. Falta a captura do quadro: com o atalho de
   medição, L3+R3 no controle faz o mesmo que o F9 (bipe confirma). O F9 foi testado; o L3+R3, não.
+- **Detector de textura esticada (22/12):** com o atalho de medição, `src/spike_detector.h` olha cada grupo de
+  triângulos texturizados seguidos: borda acima de 700 px e 25x a mediana dos vizinhos (até 1/4 do grupo) vira
+  `[Orochi:spike]` no port.log e uma captura automática de 30 VBlanks (`logs/defeito-auto-<hora>.ogif`, no máximo 6
+  por jogo, 8 s entre elas) com a imagem. `tools/find_spikes.py <captura>` aplica a mesma regra e mostra textura,
+  pacote GIF (laços e registradores, que separam programa do VU1 de código do EE) e vértices vizinhos.
+  `OROCHI_SPIKE_TEST=<vblank>` força uma captura. Testado com faixas fabricadas e na abertura (0 alarmes); menus e
+  batalha não. Limites escolhidos sem ter visto o defeito: se não acusar, usar a captura manual (F9 ou L3+R3).
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

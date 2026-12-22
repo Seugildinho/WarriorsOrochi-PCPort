@@ -23,6 +23,9 @@ namespace OrochiPcsx2Window
     bool CaptureKey();
     // Both stick buttons (L3+R3) of any controller held right now.
     bool CaptureChordHeld();
+    // True once after the port captured a defect by itself (spike_detector.h):
+    // the window then saves the picture.
+    bool TakeAutoCapture();
     // Pasta do WarriorsOrochi.exe, sem barra no final.
     std::string ExecutableDirectory();
     // The picture PCSX2 shows, saved as a PNG at `path` (UTF-8): what the player sees, for

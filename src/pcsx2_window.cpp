@@ -156,6 +156,8 @@ namespace
             if (now && !held)
                 capture(window);
             held = now;
+            if (OrochiPcsx2Window::TakeAutoCapture())
+                saveScreenshot(window);
             return 0;
         }
         if ((message == WM_KEYDOWN || message == WM_KEYUP) && w == VK_F12)

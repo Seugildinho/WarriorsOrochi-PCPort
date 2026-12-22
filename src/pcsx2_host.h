@@ -47,4 +47,7 @@ namespace OrochiPcsx2Gs
 
     // Starts a frame capture (OROCHI_GIF_CAPTURE); false when none is configured.
     bool RequestCapture();
+    // The same, written by the port itself: only the last `vsyncs` VBlanks, to
+    // <file>-auto-<HHMMSS>.ogif.
+    bool RequestAutoCapture(unsigned vsyncs);
 }
