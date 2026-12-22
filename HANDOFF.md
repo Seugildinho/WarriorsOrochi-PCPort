@@ -183,6 +183,14 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   10-16 kHz, resto igual. `OROCHI_SPU2_TRACE` mostra toda mudança de MVOL.
 - **Vídeos a 50 Hz (22/12, patch 0084):** o intervalo entre quadros e os PTS supunham 59,94 Hz; com `OROCHI_50HZ` os
   vídeos de 25 qps sairiam a ~21. Medido na abertura: 25 quadros/s com 50 VBlanks.
+- **Vídeo travava com o disco lento (22/12, patch 0085):** pacote de áudio do vídeo recusado pelo jogo por mais de
+  1,5 s era descartado, com o prazo no relógio do PC; uma leitura lenta (disco frio, ISO recém-gravada) para o jogo
+  junto, o prazo vencia em poucos quadros e um pacote perdido deixa o jogo esperando para sempre no fim do vídeo
+  (tela preta, VBlank a 60, 0 quadros). O prazo agora é de 90 VBlanks. Reproduzido com pausas de 1,7 s no segundo
+  vídeo: trava antes, segue depois. O mesmo patch faz a espera do 0075 devolver 0 ao jogo após um VBlank em vez de
+  insistir dentro do stub (o laço dele acorda quem mostra os quadros). Ritmo dos vídeos igual: 25 quadros/s.
+- **ISO europeia PT-BR (22/12):** aceita pelo port: só muda texto dentro da janela permitida do executável; os
+  LINKDATA deslocados são achados pelo diretório do disco. Vistos em português: base, equipe e tutorial. `run_probe.py --iso <imagem>` testa outra imagem.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

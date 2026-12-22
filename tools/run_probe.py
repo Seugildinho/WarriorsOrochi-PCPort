@@ -20,6 +20,7 @@ def scripted_input(value):
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--seconds',type=int,default=15)
+    parser.add_argument('--iso',type=Path,help='Another disc image of the active region, such as a translation')
     parser.add_argument('--stack',action='store_true')
     parser.add_argument('--press-start',action='store_true')
     parser.add_argument('--input',action='append',type=scripted_input,default=[],help='FRAME:BUTTON in prototype UI frames; use NONE to release')
@@ -38,7 +39,7 @@ def main():
     if args.press_start and any(frame in (600,630) for frame,_ in args.input):parser.error('Input overlaps START preset')
     runner=PORT/'build-tools/ps2xRuntime/Release/WarriorsOrochi.exe'
     elf=region.elf()
-    iso=region.iso()
+    iso=args.iso.resolve() if args.iso else region.iso()
     assert runner.exists() and elf.exists() and iso.exists()
     logs=PORT/'logs';logs.mkdir(exist_ok=True)
     start=time.monotonic();started_wall=time.time();timed_out=False

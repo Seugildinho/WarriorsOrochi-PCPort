@@ -1,0 +1,77 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+index 648ef55..b04a0d4 100644
+--- a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+@@ -544,7 +544,7 @@ namespace ps2_stubs
+             std::deque<MpegAudioPacket> packets;
+             bool callbackRunning = false;
+             bool refused = false;
+-            std::chrono::steady_clock::time_point firstRefusal{};
++            uint64_t firstRefusalTick = 0u; // VBlank count, see pumpAudioPackets
+         };
+ 
+         struct MpegStubState
+@@ -1756,10 +1756,13 @@ namespace ps2_stubs
+                     return;
+                 }
+                 // A movie must not freeze for its audio: give up on a packet
+-                // the game has been refusing for too long.
+-                constexpr auto kMaxRefusal = std::chrono::milliseconds(1500);
++                // the game has been refusing for too long. Counted in VBlanks,
++                // the game's time: by the wall clock, a slow disc read (which
++                // stops the game too) used the limit up in a few frames, and one
++                // lost packet left the game waiting forever at the movie's end.
++                constexpr uint64_t kMaxRefusedVBlanks = 90u;
+                 if (!queue.packets.empty() && queue.refused &&
+-                    std::chrono::steady_clock::now() - queue.firstRefusal > kMaxRefusal)
++                    runtime->eeScheduler().currentVSyncTick() - queue.firstRefusalTick > kMaxRefusedVBlanks)
+                 {
+                     queue.packets.pop_front();
+                     queue.refused = false;
+@@ -1827,7 +1830,7 @@ namespace ps2_stubs
+                     else if (!queue.refused)
+                     {
+                         queue.refused = true;
+-                        queue.firstRefusal = std::chrono::steady_clock::now();
++                        queue.firstRefusalTick = runtime->eeScheduler().currentVSyncTick();
+                     }
+                 }
+                 if (accepted)
+@@ -2425,11 +2428,15 @@ namespace ps2_stubs
+                               << " avail=" << availableBytes << std::endl;
+                 });
+             }
+-            // The decoded queue is full. On the console the IPU's own decode
+-            // time paces this producer; here a 0 return sends the movie thread
++            // The decoded queue is full. On the console the IPU's own decode time
++            // paces this producer; here an immediate 0 sends the movie thread
+             // straight back into its demux loop, which burned host time without
+             // advancing EE time and held VBlank near 30-40 Hz (slow movies).
+-            // Sleep until the next VBlank instead, then try again.
++            // Return that same 0 after the next VBlank. It must go back to the
++            // game, not retry here: its loop is what wakes the thread that takes
++            // the pictures (see mpegDemuxBackpressured), and retrying until there
++            // was room hung the movie for good when a slow disc read shifted the
++            // two threads.
+             // OROCHI_MPEG_BACKPRESSURE_WAIT=0 keeps the immediate return.
+             static const bool waitOnBackpressure = []
+             {
+@@ -2438,17 +2445,7 @@ namespace ps2_stubs
+             }();
+             if (waitOnBackpressure && runtime->eeScheduler().isExecutingGuest())
+             {
+-                runtime->eeScheduler().waitVSync(
+-                    runtime->eeScheduler().currentVSyncTick(),
+-                    -1,
+-                    [rdram, runtime](R5900Context &resumeContext)
+-                    {
+-                        if (static_cast<int32_t>(getRegU32(&resumeContext, 2)) < 0)
+-                        {
+-                            return;
+-                        }
+-                        sceMpegDemuxPssRing(rdram, &resumeContext, runtime);
+-                    });
++                runtime->eeScheduler().waitVSync(runtime->eeScheduler().currentVSyncTick(), 0);
+             }
+             setReturnS32(ctx, 0);
+             return;

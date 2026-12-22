@@ -32,6 +32,7 @@ Não é emulação do jogo inteiro: o código do PS2 vira código C++ e é compi
 > **O jogo não vem junto.** Este projeto não contém a ISO, arquivos do disco nem código gerado a partir dele.
 > Para jogar, você precisa da **sua própria cópia** do *Warriors Orochi* europeu (**SLES-54875**).
 > O port roda essa versão a **60 Hz** (no ritmo e na imagem da americana) ou, se preferir, a 50 Hz como o PAL original.
+> Traduções feitas sobre a versão europeia que mudam só textos também funcionam: escolha a ISO traduzida no Setup.
 > Quem tem a versão americana (SLUS-21662) pode compilar o port para ela: veja [Compilar](#-compilar-a-partir-do-código).
 
 ## 🎮 Baixar e jogar
