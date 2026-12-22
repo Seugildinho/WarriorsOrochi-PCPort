@@ -111,7 +111,7 @@ int main(int argc, char **argv)
             std::fprintf(stderr, "program %u: code image %s missing\n", index, name);
             continue;
         }
-        unsigned mismatches = 0;
+        unsigned mismatches = 0, chainedMismatches = 0;
         uint64_t vuCycles = 0;
         double nanoseconds = 0.0;
         for (const Sample &s : samples)
@@ -136,6 +136,20 @@ int main(int argc, char **argv)
                                 actual->state().mac, expected->state().status, actual->state().status,
                                 expected->state().clip, actual->state().clip, expectedData == actualData);
             }
+            // Chained: the same program started right after another one, on the
+            // scheduler that one left (resetScheduler's drained path). Same
+            // result as from the recorded state; only the cycle count moves on.
+            {
+                std::vector<uint8_t> chainedData = s.data;
+                VU1State start = reinterpret_cast<const VU1Interpreter *>(s.object.data())->state();
+                VU1TranslationAccess::restart(*actual, start);
+                entry.program(*actual, chainedData.data(), static_cast<uint32_t>(chainedData.size()), *gs, nullptr,
+                              s.maxCycles);
+                VU1State a = expected->state(), b = actual->state();
+                a.cycles = b.cycles = 0;
+                if (!sameState(a, b) || chainedData != expectedData)
+                    ++chainedMismatches;
+            }
             restore(*actual, s);
             const uint64_t firstCycle = VU1TranslationAccess::cycle(*actual);
             for (int r = 0; r < repeats; ++r)
@@ -151,11 +165,11 @@ int main(int argc, char **argv)
             VU1TranslationAccess::s_suppressPath1 = false;
         }
         const double calls = static_cast<double>(samples.size()) * repeats;
-        std::printf("program %u entry 0x%x samples=%zu mismatches=%u nsPerCall=%.0f vuCyclesPerCall=%.0f nsPerVuCycle=%.2f\n",
-                    index, entry.entry, samples.size(), mismatches, nanoseconds / calls, vuCycles / calls,
+        std::printf("program %u entry 0x%x samples=%zu mismatches=%u chained=%u nsPerCall=%.0f vuCyclesPerCall=%.0f nsPerVuCycle=%.2f\n",
+                    index, entry.entry, samples.size(), mismatches, chainedMismatches, nanoseconds / calls, vuCycles / calls,
                     nanoseconds / static_cast<double>(vuCycles));
         totalNs += nanoseconds / calls;
-        totalMismatches += mismatches;
+        totalMismatches += mismatches + chainedMismatches;
     }
     std::printf("total mismatches=%u sumNsPerCall=%.0f\n", totalMismatches, totalNs);
     return totalMismatches ? 1 : 0;

@@ -168,6 +168,15 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Texturas esticadas em ataques: aberto.** Log de batalha sem aviso gráfico. O atalho de medição liga
   `OROCHI_GIF_HISTORY=180`: F9 grava os últimos 3 s de pacotes GIF em `logs/defeito-<hora>.ogif` (+ `.vram` e
   screenshot) para `tools/gif_capture.py` e `pcsx2_gs_replay` acharem o primitivo e de onde ele vem.
+- **VU1, trabalho em volta dos programas (22/12, patch 0082):** com os pipelines vazios (todo `m_nextCommit` em
+  "nunca"), `resetScheduler` e as varreduras de início e fim são dispensadas; o pacote do XGKICK é copiado de uma
+  vez dentro do GIFtag; as últimas 8 imagens de microcódigo são reconhecidas por comparação em vez de refazer o
+  hash de 16 KB. Benchmark com amostras da batalha: soma ~9450 → ~9050 ns (era ~11100 em 22/12 de manhã), 0
+  diferenças, também no modo novo `chained` (programa iniciado logo após outro). Reset e hash ficam fora do
+  benchmark (~5% da thread no perfil). Falta medir em batalha.
+- **Dados do executável europeu conferidos (22/12):** alinhados com a USA de 0x2e8000 ao fim, não há tabela nem
+  constante em proporção 5/6 fora do pal60; diferem só serial, números de arquivo e endereços. As texturas
+  esticadas não vêm daí; dependem da captura com F9.
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.

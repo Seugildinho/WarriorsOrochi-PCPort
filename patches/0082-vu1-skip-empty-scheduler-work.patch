@@ -1,0 +1,140 @@
+diff --git a/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp b/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+index 6b0cbf9..6b4403d 100644
+--- a/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
++++ b/ps2xRuntime/src/lib/vu/ps2_vu1_core.cpp
+@@ -5,6 +5,7 @@
+ #include "ps2_vu1_detail.h"
+ 
+ #include <algorithm>
++#include <array>
+ #include <cfenv>
+ #include <cmath>
+ #include <cstdio>
+@@ -12,6 +13,7 @@
+ #include <cstring>
+ #include <filesystem>
+ #include <limits>
++#include <vector>
+ #include <ps2_log.h>
+ 
+ namespace
+@@ -66,6 +68,26 @@ VU1Interpreter::VU1Interpreter(Unit unit)
+ 
+ void VU1Interpreter::resetScheduler()
+ {
++    // Runs before every microprogram, thousands of times per frame. When the
++    // previous one drained its pipelines (every m_nextCommit at "never", no
++    // PATH1 transfer) there is nothing to clear: the ready cycles left behind
++    // are not after m_cycle, and write sequences only need to keep growing.
++    // reset(), which rewinds m_cycle, zeroes m_nextCommit first.
++    const bool drained = !m_xgkick.active &&
++                         std::all_of(m_nextCommit.begin(), m_nextCommit.end(), [](uint64_t next) { return next == UINT64_MAX; });
++    if (drained)
++    {
++        m_xgkick.resetControl();
++        m_efuResourceReady = 0;
++        m_workingClip = m_state.clip;
++        m_viBranchBackupValue = 0;
++        m_viBranchBackupReg = 0;
++        m_viBranchBackupValid = false;
++        m_stopRequested = false;
++        m_pendingHaltD = false;
++        m_pendingHaltT = false;
++        return;
++    }
+     m_flagPipeline = {};
+     m_fdiv = {};
+     m_efu = {};
+@@ -99,6 +121,7 @@ void VU1Interpreter::reset()
+     m_state.q = 1.0f;
+     m_state.r = 0x3F800000u;
+     m_cycle = 0;
++    m_nextCommit = {}; // cycles start over: full scheduler reset
+     resetScheduler();
+ }
+ 
+@@ -920,6 +943,24 @@ void VU1Interpreter::progressXgkick()
+     ++m_xgkick.cycleCredit;
+     while (m_xgkick.active && m_xgkick.cycleCredit >= 2u)
+     {
++        // Inside a tag, all the qwords the credit pays for that do not wrap
++        // around VU memory go in one copy (the end of a program pays for the
++        // whole packet). currentTagEnd was checked against the buffer.
++        if (m_xgkick.currentTagEnd != 0u && m_xgkick.cycleCredit >= 4u)
++        {
++            const uint32_t source = (m_xgkick.sourceAddress + m_xgkick.copiedBytes) % m_activeVuDataSize;
++            const uint32_t qwords = std::min({m_xgkick.cycleCredit / 2u,
++                                              (m_xgkick.currentTagEnd - m_xgkick.copiedBytes) / 16u,
++                                              (m_activeVuDataSize - source) / 16u});
++            if (qwords > 1u)
++            {
++                // All but the last: that one runs the end-of-tag checks below.
++                const uint32_t bytes = (qwords - 1u) * 16u;
++                std::memcpy(m_xgkick.packet.data() + m_xgkick.copiedBytes, m_activeVuData + source, bytes);
++                m_xgkick.copiedBytes += bytes;
++                m_xgkick.cycleCredit -= (qwords - 1u) * 2u;
++            }
++        }
+         m_xgkick.cycleCredit -= 2u;
+         if (m_xgkick.copiedBytes > XgkickPipeline::kBufferSize - 16u)
+         {
+@@ -1040,6 +1081,9 @@ bool VU1Interpreter::pipelinesPending() const
+ {
+     if (m_fdiv.valid || m_xgkick.active)
+         return true;
++    // Every queued entry lowers its pipeline's next commit (noteCommitAt).
++    if (std::all_of(m_nextCommit.begin(), m_nextCommit.end(), [](uint64_t next) { return next == UINT64_MAX; }))
++        return false;
+     for (const ScalarPipelineEntry &entry : m_efu)
+         if (entry.valid)
+             return true;
+@@ -1690,6 +1734,10 @@ void VU1Interpreter::execute(uint8_t *vuCode, uint32_t codeSize,
+     m_state.vf[0][3] = 1.0f;
+     if (runTranslated(vuCode, codeSize, vuData, dataSize, gs, memory, maxCycles))
+         return;
++    // Only the interpreter reads these; resetScheduler() may have kept them.
++    m_vfReady = {};
++    m_viReady = {};
++    m_accReady = {};
+     run(vuCode, codeSize, vuData, dataSize, gs, memory, maxCycles);
+ }
+ 
+@@ -1705,10 +1753,34 @@ bool VU1Interpreter::runTranslated(uint8_t *vuCode, uint32_t codeSize, uint8_t *
+     const uint64_t generation = vu1 ? memory->getVU1CodeGeneration() : memory->getVU0CodeGeneration();
+     if (generation != m_translationGeneration)
+     {
+-        uint64_t hash = 0xcbf29ce484222325ull;
+-        for (uint32_t i = 0; i < codeSize; ++i)
+-            hash = (hash ^ vuCode[i]) * 0x100000001b3ull;
+-        m_translationCodeHash = hash;
++        // A game alternates between a few images: keep the last ones and their
++        // hashes, since comparing 16 KiB is far cheaper than hashing them.
++        struct HashedImage
++        {
++            std::vector<uint8_t> code;
++            uint64_t hash = 0u;
++        };
++        static std::array<std::array<HashedImage, 8>, 2> images; // per unit; each unit runs on one thread at a time
++        static std::array<uint32_t, 2> nextImage{};
++        auto &known = images[vu1 ? 1u : 0u];
++        const HashedImage *match = nullptr;
++        for (const HashedImage &image : known)
++            if (image.code.size() == codeSize && std::memcmp(image.code.data(), vuCode, codeSize) == 0)
++            {
++                match = &image;
++                break;
++            }
++        if (!match)
++        {
++            HashedImage &image = known[nextImage[vu1 ? 1u : 0u]++ % known.size()];
++            uint64_t hash = 0xcbf29ce484222325ull;
++            for (uint32_t i = 0; i < codeSize; ++i)
++                hash = (hash ^ vuCode[i]) * 0x100000001b3ull;
++            image.code.assign(vuCode, vuCode + codeSize);
++            image.hash = hash;
++            match = &image;
++        }
++        m_translationCodeHash = match->hash;
+         m_translationGeneration = generation;
+     }
+     const TranslatedProgram program = s_translationLookup(m_translationCodeHash, m_state.pc, vuCode, codeSize);

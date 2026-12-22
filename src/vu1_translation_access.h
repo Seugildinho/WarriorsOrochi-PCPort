@@ -610,6 +610,13 @@ struct VU1TranslationAccess
     {
         if (!vu.m_xgkick.active || vu.m_fdiv.valid)
             return false;
+        // Every queued entry lowers its pipeline's next commit: all at "never"
+        // means all empty, without scanning them.
+        bool idle = true;
+        for (const uint64_t next : vu.m_nextCommit)
+            idle &= next == UINT64_MAX;
+        if (idle)
+            return true;
         for (const auto &entry : vu.m_efu)
             if (entry.valid)
                 return false;
@@ -713,6 +720,12 @@ struct VU1TranslationAccess
     }
 
     static uint64_t cycle(const Vu &vu) { return vu.m_cycle; }
+    // What execute() does before a program, for the benchmark's chained check.
+    static void restart(Vu &vu, const VU1State &state)
+    {
+        vu.m_state = state;
+        vu.resetScheduler();
+    }
     static uint32_t mac(const Vu &vu) { return vu.m_state.mac; }
 
     // Verification runs a translation on a copy; it must not emit PATH1 data twice.
