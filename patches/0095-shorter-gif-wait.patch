@@ -1,0 +1,49 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index deb0345..3955a54 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -6,6 +6,7 @@
+ #include <algorithm>
+ #include <atomic>
+ #include <cassert>
++#include <cstdlib>
+ #include <cstring>
+ #include <limits>
+ #include <stdexcept>
+@@ -43,6 +44,12 @@ namespace
+         return std::chrono::microseconds(g_palVideo.load(std::memory_order_relaxed) ? 20000 : 16667);
+     }
+     constexpr auto kVBlankDuration = std::chrono::microseconds(500);
++    // How far the EE runs before the IOP catches up: 1024 cycles are 3.5 us.
++    // OROCHI_IOP_BATCH changes it, for tests; 4096 gave no measurable gain.
++    const uint64_t kIopBatch = [] {
++        const char *value = std::getenv("OROCHI_IOP_BATCH");
++        return static_cast<uint64_t>(std::clamp(value ? std::atoi(value) : 1024, 1024, 65536));
++    }();
+     constexpr uint64_t kAlarmTickMicroseconds = 64u;
+     constexpr uint32_t kDebugPublishDispatchInterval = 4096u;
+ 
+@@ -455,9 +462,7 @@ void EeScheduler::accountCycles(uint32_t cycles) noexcept
+     const uint64_t elapsed = std::max<uint64_t>(1u, cycles);
+     m_eeCycle += elapsed;
+     m_pendingEeTimerInterrupts |= m_runtime.memory().advanceEeTimers(elapsed);
+-    // This runs every guest branch and the IOP only acts on 1024 cycles or more
+-    // (IopEmulator::runEeCycles): spare it the calls in between.
+-    constexpr uint64_t kIopBatch = 1024u;
++    // This runs every guest branch: the IOP is called once kIopBatch has gone by.
+     m_iopPendingCycles += elapsed;
+     if (m_iopPendingCycles >= kIopBatch)
+     {
+diff --git a/ps2xRuntime/src/lib/ps2_memory.cpp b/ps2xRuntime/src/lib/ps2_memory.cpp
+index a6305e3..e345f17 100644
+--- a/ps2xRuntime/src/lib/ps2_memory.cpp
++++ b/ps2xRuntime/src/lib/ps2_memory.cpp
+@@ -2192,7 +2192,7 @@ void PS2Memory::gifWorkerLoop()
+                 lock.unlock();
+                 // The clock is read every 64 pauses: reading it each time made
+                 // this wait mostly QueryPerformanceCounter calls.
+-                static const int spinMicroseconds = std::getenv("OROCHI_GIF_SPIN_US") ? std::atoi(std::getenv("OROCHI_GIF_SPIN_US")) : 50;
++                static const int spinMicroseconds = std::getenv("OROCHI_GIF_SPIN_US") ? std::atoi(std::getenv("OROCHI_GIF_SPIN_US")) : 5;
+                 const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(spinMicroseconds);
+                 for (uint32_t spin = 1u; m_gifBusy.load(std::memory_order_acquire) == 0u; ++spin)
+                 {

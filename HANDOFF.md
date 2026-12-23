@@ -287,8 +287,9 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   As atualizações vêm de `IDXGIOutput::WaitForVBlank` no monitor onde a janela está: as estatísticas da swap chain descrevem
   sempre o monitor principal. Medido no de 60,002 Hz: ponto 0,30 ± 0,03 estável; antes andava 0,018 a cada 5 s, cruzando a
   zona de tremor por ~16 s a cada 4,6 min. `--test-pacing` simula monitores de 50 a 144 Hz e o relógio com atrasos.
-  Batalha de Hasedō com a tropa, 60 Hz: todos os quadros com a mesma duração, nenhum segundo lento. A troca de 100 para 60 Hz
-  na tela cheia não foi vista funcionando: o driver aceita o modo (`CDS_TEST`), falta o usuário ligar a opção e conferir.
+  Batalha de Hasedō com a tropa, 60 Hz: todos os quadros com a mesma duração, nenhum segundo lento. Opção do monitor
+  conferida no Acer KG240Y E3 (100 Hz): 60 Hz ao entrar na tela cheia (0 de 300 quadros desiguais; antes 100 de 300), 100 Hz
+  de volta com F10, ao fechar e até quando o processo é derrubado; a taxa guardada pelo Windows não muda.
   O monitor principal do usuário está a **100 Hz**: 1 em cada 3 quadros dura 10 ms e os outros 20, sempre. Opção nova no
   Setup, aba Jogo, *Monitor na tela cheia* = *Acompanhar o jogo* (`screen_rate=match`, desligada por padrão): 60 Hz só
   enquanto a tela cheia estiver aberta (modo temporário do Windows, `CDS_FULLSCREEN`).
@@ -298,6 +299,10 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Capturas e gravações de teste** são apagadas depois de lidas (pedido do usuário em 23/12). As
   `logs/defeito-*` de 22 e 23/12 citadas acima também foram apagadas, com o OK dele: para repetir aquelas medições é preciso
   gravar de novo (F9 no atalho de medição).
+- **Espera da thread GIF (23/12, patch 0095):** de 50 para 5 µs (`OROCHI_GIF_SPIN_US`): 138 → 110 ms por segundo na mesma cena,
+  sem mudar as outras threads. Testado e descartado: IOP em lotes de 4096 ciclos do EE em vez de 1024 (`OROCHI_IOP_BATCH`),
+  sem ganho mensurável (interpretador do IOP 49 contra 41 ms). O que resta do IOP só cai com menos instruções interpretadas:
+  o custo está no desvio de cada instrução, não em volta dele.
 - **Detector de textura esticada:** agora só com `OROCHI_SPIKES=1` (ele precisa dos vértices, então pesa na medição) e
   ignora o que está fora da tela: 0 alarmes na gravação de 23/12 10h23, 10 acertos na de 22/12 23h58.
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma
