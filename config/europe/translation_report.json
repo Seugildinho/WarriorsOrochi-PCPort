@@ -185,12 +185,6 @@
     "0x1e9348"
    ],
    "reason": "new in Europe: called by the shrunk FUN_001e34a0 (JAL 0x1e38f8) and FUN_001e9260 (JAL 0x1e9800), replacing their removed USA tail blocks; prologue .. JR ra 0x1e9340 (+delay)"
-  },
-  {
-   "option": "fixedFieldOffset",
-   "usa": "0x00101c6c",
-   "europe": "0x101c6c",
-   "reason": "PAL odd-field XYOFFSET Y 0x7808 (USA 0x7908); patch removes the same +8 half line"
   }
  ],
  "problems": []

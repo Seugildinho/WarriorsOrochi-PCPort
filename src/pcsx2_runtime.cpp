@@ -53,10 +53,19 @@ namespace
             return;
         static SpikeDetector detector;
         std::array<SpikeDetector::Point, 3> points;
+        float light = 0.0f; // the most it can add to a colour, 0-255
         for (size_t i = 0; i < 3u; ++i)
-            points[i] = {batch.vertices[i].x - context.xyoffset.ofx / 16.0f, batch.vertices[i].y - context.xyoffset.ofy / 16.0f};
+        {
+            const GSVertex &v = batch.vertices[i];
+            points[i] = {v.x - context.xyoffset.ofx / 16.0f, v.y - context.xyoffset.ofy / 16.0f, batch.state.prim.fst ? 1.0f : v.q};
+            light = std::max(light, 2.0f * std::max({v.r, v.g, v.b}) * v.a / 128.0f);
+        }
+        // Additive blending (Cs*As + Cd) with a low alpha: dust and glows nobody sees.
+        const bool additive = batch.state.prim.abe && (context.alpha & 0xFFu) == 0x48u;
+        const bool visible = !additive || light >= 32.0f;
+        const bool flat = batch.vertices[0].z == batch.vertices[1].z && batch.vertices[1].z == batch.vertices[2].z;
         SpikeDetector::Spike spike;
-        if (!detector.add(context.tex0.tbp0, context.frame.fbp, static_cast<uint32_t>(batch.state.prim.type), points, spike))
+        if (!detector.add(context.tex0.tbp0, context.frame.fbp, static_cast<uint32_t>(batch.state.prim.type), points, flat, visible, spike))
             return;
         using Clock = std::chrono::steady_clock;
         static Clock::time_point lastCapture{};
@@ -152,8 +161,8 @@ bool OrochiPcsx2Window::CaptureChordHeld()
 //   1. Se o patch widescreen esta ativo e o Setup nao posicionou a janela,
 //      usa uma janela 960x540 (16:9).
 //   2. Cria a janela filha onde o Direct3D 11 desenha.
-//   3. Resolucao interna: automatica pela altura do monitor (1080p = 3x); OROCHI_PCSX2_SCALE fixa.
-//      Exemplo: OROCHI_PCSX2_SCALE=4 -> 2560x1792 internos (4 x 640x448).
+//   3. Resolucao interna: automatica pela altura do monitor (1080p = 5x); OROCHI_PCSX2_SCALE fixa.
+//      Exemplo: OROCHI_PCSX2_SCALE=4 -> 2048x896 (4 x 512x224, a imagem que o jogo exibe).
 //      O Setup grava esse valor a partir da aba Graficos.
 //   4. Inicia o GS; se falhar retorna false e main.cpp usa outro renderer.
 //   5. Troca o desenhista do runtime pelo NullRasterBackend e instala as
@@ -169,17 +178,18 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
     if (!window)
         return false;
     // Internal scale: OROCHI_PCSX2_SCALE (1..8), or "auto"/0/unset = the smallest multiplier
-    // whose 448 PS2 lines cover the monitor height (F10 can go full screen at any time):
-    // 1080p -> 3x (1920x1344), 1440p -> 4x, 2160p -> 5x.
+    // that covers the monitor height (F10 can go full screen at any time). The game shows a
+    // 512x224 picture (one field), so 3x is only 672 lines, not the 1344 it looks like:
+    // 1080p -> 5x (2560x1120), 1440p -> 6x (3072x1344, 7x is not offered), 2160p -> 8x.
     unsigned upscale = 0;
     if (const char *scale = std::getenv("OROCHI_PCSX2_SCALE"))
         upscale = static_cast<unsigned>(std::max(0, std::atoi(scale)));
     if (upscale == 0)
     {
         const int monitorHeight = std::max({GetMonitorHeight(GetCurrentMonitor()), GetScreenHeight(), 448});
-        upscale = std::min(8u, static_cast<unsigned>((monitorHeight + 447) / 448));
+        upscale = std::min(8u, static_cast<unsigned>((monitorHeight + 223) / 224));
         if (upscale == 7)
-            upscale = 8;
+            upscale = 6;
     }
     const std::string resources = OrochiPcsx2Window::ExecutableDirectory() + "/pcsx2-resources";
     if (!OrochiPcsx2Gs::Start(resources.c_str(), window, width, height, upscale, widescreen))

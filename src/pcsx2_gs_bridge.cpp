@@ -344,7 +344,7 @@ namespace
     // run: corpo da thread do GS. Faz tudo que envolve o PCSX2/Direct3D 11.
     // Parametros:
     //   resources  : pasta pcsx2-resources (shaders do PCSX2).
-    //   upscale    : multiplicador de resolucao (1 = nativo 640x448, 2 = 2x...).
+    //   upscale    : multiplicador de resolucao (1 = nativo 512x224, 2 = 2x...).
     //   widescreen : true mostra em 16:9, false em 4:3.
     // Passos:
     //   1. Liga o log do PCSX2 no stderr (vai para data\port.log).

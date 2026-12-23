@@ -21,7 +21,7 @@ def frames(data):
 class State:
     def __init__(self):
         self.r = {}
-        self.prim = 0; self.verts = []; self.rgbaq = 0; self.uv = (0, 0); self.st = (0.0, 0.0)
+        self.prim = 0; self.verts = []; self.rgbaq = 0; self.uv = (0, 0); self.st = (0.0, 0.0); self.q = 1.0
         self.kicks = []; self.uploads = []
 
     def ctx(self):
@@ -34,7 +34,7 @@ class State:
     def vertex(self, x, y, z, kick):
         offset = self.reg('XYOFFSET', 0x18)
         ox, oy = offset & 0xFFFF, (offset >> 32) & 0xFFFF
-        self.verts.append(((x - ox) / 16.0, (y - oy) / 16.0, z, self.uv, self.st, self.rgbaq))
+        self.verts.append(((x - ox) / 16.0, (y - oy) / 16.0, z, self.uv, self.st, self.rgbaq, self.q))
         kind = self.prim & 7
         need = VERTS.get(kind, 1)
         if len(self.verts) >= need:
@@ -90,7 +90,9 @@ def walk(stream, state):
 def packed(state, reg, a, b):
     if reg == 0x0: state.prim = a & 0x7FF; state.verts = []
     elif reg == 0x1: state.rgbaq = (a & 0xFF, (a >> 32) & 0xFF, b & 0xFF, (b >> 32) & 0xFF)
-    elif reg == 0x2: state.st = struct.unpack('<ff', struct.pack('<Q', a))
+    elif reg == 0x2:
+        state.st = struct.unpack('<ff', struct.pack('<Q', a))
+        state.q, = struct.unpack('<f', struct.pack('<I', b & 0xFFFFFFFF))
     elif reg == 0x3: state.uv = ((a & 0x3FFF) / 16.0, ((a >> 32) & 0x3FFF) / 16.0)
     elif reg in (0x4, 0xC):
         state.vertex(a & 0xFFFF, (a >> 32) & 0xFFFF, (b >> 4) & 0xFFFFFF, reg == 0x4 and not (b >> 47) & 1)
@@ -101,7 +103,7 @@ def packed(state, reg, a, b):
 
 def ad(state, address, value):
     if address == 0x00: state.prim = value & 0x7FF; state.verts = []
-    elif address == 0x01: state.rgbaq = (value & 0xFF, (value >> 8) & 0xFF, (value >> 16) & 0xFF, (value >> 24) & 0xFF)
+    elif address == 0x01: state.rgbaq = (value & 0xFF, (value >> 8) & 0xFF, (value >> 16) & 0xFF, (value >> 24) & 0xFF); state.q, = struct.unpack('<f', struct.pack('<I', value >> 32))
     elif address == 0x02: state.st = struct.unpack('<ff', struct.pack('<Q', value))
     elif address == 0x03: state.uv = ((value & 0x3FFF) / 16.0, ((value >> 16) & 0x3FFF) / 16.0)
     elif address in (0x04, 0x0C): state.vertex(value & 0xFFFF, (value >> 16) & 0xFFFF, (value >> 32) & 0xFFFFFF, address == 0x04)

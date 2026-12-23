@@ -41,7 +41,7 @@ Não é emulação do jogo inteiro: o código do PS2 vira código C++ e é compi
 2. Abra **`WarriorsOrochi-Setup.exe`**.
 3. Na aba **Jogo**, escolha a sua ISO em *Selecionar outra ISO*.
 4. Na mesma aba, *Frequência* escolhe 60 Hz (padrão) ou 50 Hz.
-5. Ajuste as abas **Gráficos**, **Áudio**, **Controles** e **Trapaças** como quiser e clique em **Salvar e jogar**. Em *Gráficos*, a resolução *Automática* acompanha a tela (1080p usa 3x).
+5. Ajuste as abas **Gráficos**, **Áudio**, **Controles** e **Trapaças** como quiser e clique em **Salvar e jogar**. Em *Gráficos*, a resolução *Automática* acompanha a tela (1080p usa 5x; se a placa de vídeo não aguentar, escolha menos).
 
 Depois disso, basta abrir **`WarriorsOrochi.exe`**. Para trocar a ISO ou as opções, abra o Setup de novo.
 

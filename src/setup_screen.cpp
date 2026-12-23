@@ -1082,9 +1082,9 @@ namespace
                 if (!s.pcsx2)
                     return "640x448 (só no PCSX2)";
                 if (s.scale == 0)
-                    return "Automática (pela tela; 1080p = 3x, 1920x1344)";
-                return std::to_string(s.scale) + "x — " + std::to_string(640 * s.scale) + "x" +
-                       std::to_string(448 * s.scale) + (s.scale == 1 ? " (nativa)" : "");
+                    return "Automática (pela tela; 1080p = 5x, 2560x1120)";
+                return std::to_string(s.scale) + "x — " + std::to_string(512 * s.scale) + "x" +
+                       std::to_string(224 * s.scale) + (s.scale == 1 ? " (nativa)" : "");
             case Row::Aspect:
                 if (!s.pcsx2)
                     return "4:3 (só no PCSX2)";
@@ -1174,7 +1174,7 @@ namespace
                        "Próprio: o renderizador original do port, em 640x448.";
             case Row::Scale:
                 return "Resolução em que o PCSX2 desenha o jogo. Mais alta deixa a imagem mais "
-                       "nítida e exige mais da placa de vídeo.";
+                       "nítida e exige mais da placa de vídeo. Para 1080p use 5x; se ficar lento, diminua.";
             case Row::Aspect:
                 return "16:9 usa o patch widescreen do jogo (visão mais larga). "
                        "Menus 2D e vídeos ficam esticados.";

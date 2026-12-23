@@ -20,7 +20,7 @@
 namespace
 {
     // Tamanhos de janela oferecidos no Setup, para 16:9 e para 4:3, e os
-    // multiplicadores de resolucao interna (scale). Ex.: scale 3 = 1920x1344.
+    // multiplicadores de resolucao interna (scale). Ex.: scale 5 = 2560x1120.
     const std::vector<OrochiWindowSize> kWideSizes{{960, 540}, {1280, 720}, {1600, 900}, {1920, 1080}};
     const std::vector<OrochiWindowSize> kStandardSizes{{640, 480}, {960, 720}, {1280, 960}, {1440, 1080}};
     const std::vector<int> kScales{0, 1, 2, 3, 4, 5, 6, 8}; // 0 = automatico

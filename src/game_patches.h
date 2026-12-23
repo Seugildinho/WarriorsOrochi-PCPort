@@ -10,6 +10,10 @@ namespace OrochiGamePatches
     // The game draws odd fields half a line lower for interlaced TVs; on a
     // progressive display that shakes the picture. On unless OROCHI_FIELD_OFFSET=1.
     extern bool fixedFieldOffset;
+    // The final copy of each frame to the display: once, without the half-line ghost the
+    // game adds in the menus against TV flicker, and without a step at the edges of its
+    // 64-pixel strips. On unless OROCHI_TV_FILTER=1 (original).
+    extern bool sharpFrameCopy;
     // European build only (config/europe/pal60_patches.json): undo the PAL adaptations
     // (video mode, 512 lines, frame counts x5/6, 50 Hz constants, 1.2 speed factor) so the
     // game runs at 60 Hz like the USA version. On unless OROCHI_50HZ=1 (original PAL timing).

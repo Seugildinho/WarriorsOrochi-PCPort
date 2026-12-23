@@ -12,7 +12,7 @@ index 98483f2..23852c3 100644
  float GSRendererHW::GetUpscaleMultiplier()
  {
  	return GSConfig.UpscaleMultiplier;
-@@ -5110,6 +5113,35 @@ void GSRendererHW::Draw()
+@@ -5110,6 +5113,39 @@ void GSRendererHW::Draw()
  			}
  		}
  
@@ -22,8 +22,12 @@ index 98483f2..23852c3 100644
 +		// shows as a thin line on HUD art (portraits, bars). Pull each sprite's
 +		// U/V range in so the first and last upscaled samples land on the
 +		// native first and last samples; the interior scales by under 1%.
-+		// Bilinear only: nearest sprites (frame copies) already land on texel centres.
-+		if (g_orochi_sprite_edge_inset && PRIM->FST && draw_sprite_tex && m_process_texture && m_vt.IsLinear())
++		// Bilinear only: nearest sprites already land on texel centres.
++		// Not for pictures the GS drew itself: the game copies each frame to the display
++		// in 64-pixel strips, and there the texel beside a strip is the next strip's
++		// picture. Insetting them moved every strip edge by a pixel.
++		if (g_orochi_sprite_edge_inset && PRIM->FST && draw_sprite_tex && m_process_texture && m_vt.IsLinear() &&
++			!(src && src->IsFromTarget()))
 +		{
 +			const float scale = rt->GetScale();
 +			auto inset = [scale](u16& t0, u16& t1, int length) {

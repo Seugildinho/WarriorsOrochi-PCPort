@@ -103,8 +103,8 @@ struct OrochiSettings
     //   pcsx2      : usa o renderizador do PCSX2 (necessario para 16:9 e upscale)
     //   scale      : multiplicador da resolucao interna (1, 2, 3, 4, 5, 6 ou 8), ou 0 =
     //                automatico (padrao): o menor que cobre a altura do monitor
-    //                (1080p -> 3x = 1920x1344, 1440p -> 4x, 4K -> 5x).
-    //                ex.: 2 -> 1280x896 internos (2 x 640x448 do PS2)
+    //                (1080p -> 5x = 2560x1120, 1440p -> 6x, 4K -> 8x).
+    //                ex.: 2 -> 1024x448 (2 x 512x224, a imagem que o jogo exibe)
     //   widescreen : 16:9 (true) ou 4:3 (false)
     //   fullscreen : abre em tela cheia sem borda (F10 alterna no jogo)
     bool pcsx2 = kOrochiHasPcsx2;

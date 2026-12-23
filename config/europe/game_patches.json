@@ -67,6 +67,36 @@
         }
       ]
     },
+    "sharpFrameCopy": {
+      "variable": "OROCHI_TV_FILTER",
+      "source": "The last step of every frame copies the drawn picture to the display in eight 64-pixel strips. In the menus (448-line picture) the game copies it twice, the second half a line lower at 50%, so a TV would not flicker: on a PC that doubles every letter and button. Each strip is also limited to its own 64 texels, which repeats its last column once the picture is upscaled and leaves a step at every strip edge.",
+      "patches": [
+        {
+          "address": "0x00101fd8",
+          "original": "0x3c024080",
+          "value": "0x3c020080",
+          "note": "second menu copy: alpha 0, which the copy's own alpha test (greater than 0) discards"
+        },
+        {
+          "address": "0x00101e14",
+          "original": "0x3445000a",
+          "value": "0x34450009",
+          "note": "first menu copy: CLAMP_1.WMS region clamp -> clamp to the texture, the strips read past their edge"
+        },
+        {
+          "address": "0x00101fac",
+          "original": "0x3445000a",
+          "value": "0x34450009",
+          "note": "second menu copy: the same"
+        },
+        {
+          "address": "0x00102220",
+          "original": "0x3445000a",
+          "value": "0x34450009",
+          "note": "battle copy: the same"
+        }
+      ]
+    },
     "pal60": {
       "variable": "OROCHI_50HZ",
       "source": "tools/make_pal60.py: aligned USA/Europe instructions whose immediate differs, the 1.2 PAL speed factor, the 50 Hz conversion blocks and frame divisions, each proven against SLES_548.75",

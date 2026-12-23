@@ -31,6 +31,10 @@ namespace OrochiGamePatches
     // OROCHI_FIELD_OFFSET=1 volta ao comportamento original do PS2.
     bool widescreen = environmentFlag("OROCHI_WIDESCREEN");
     bool fixedFieldOffset = !environmentFlag("OROCHI_FIELD_OFFSET");
+    // sharpFrameCopy: ligado por padrao. Nos menus o jogo copia a imagem duas vezes
+    // com meia linha de diferenca (filtro contra tremulacao de TV), o que no PC
+    // duplica letras e botoes. OROCHI_TV_FILTER=1 volta ao original.
+    bool sharpFrameCopy = !environmentFlag("OROCHI_TV_FILTER");
     // pal60: so tem efeito no build europeu; ligado por padrao (60 Hz como a versao USA).
     // OROCHI_50HZ=1 mantem o jogo PAL original (50 Hz).
     bool pal60 = !environmentFlag("OROCHI_50HZ");

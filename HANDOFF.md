@@ -71,7 +71,8 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Serial no PCSX2:** o GS recebe o serial da região do build (SLES-54875 na europeia); o GameDB do PCSX2 não tem
   correções para nenhuma das duas, então muda só o nome de dumps/capturas e a pasta `textures/<serial>`.
 - **Resolução interna automática (padrão):** `scale=auto` escolhe o menor multiplicador que cobre a altura do
-  monitor: 1080p → 3x (1920x1344), 1440p → 4x, 4K → 5x. Quem já tem `orochi-settings.ini` com `scale=2` precisa
+  monitor (corrigido em 22/12: a imagem final tem 512x224, não 640x448): 1080p → 5x (2560x1120), 1440p → 6x,
+  4K → 8x. Quem já tem um número fixo em `scale=` precisa
   escolher "Automática" no Setup.
 - **USA conferida com os patches 0057–0074 (17/12):** `OROCHI_REGION=usa` analyze + generate + configure + build
   Release + regressões `passed=true`; depois a europeia foi regerada do zero e também passou. Trocar de região
@@ -203,6 +204,19 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   pacote GIF (laços e registradores, que separam programa do VU1 de código do EE) e vértices vizinhos.
   `OROCHI_SPIKE_TEST=<vblank>` força uma captura. Testado com faixas fabricadas e na abertura (0 alarmes); menus e
   batalha não. Limites escolhidos sem ter visto o defeito: se não acusar, usar a captura manual (F9 ou L3+R3).
+- **Detector refeito (22/12, depois do teste do responsável):** as 6 capturas automáticas e os 341 avisos daquela
+  partida eram alarmes falsos: chão, folhas e árvores encostados na câmera (textura 0x1760, 0x1620, 0x22d3...; no
+  mundo só 2x a mediana) e poeira quase invisível (0x3120; tirá-la muda no máximo 10 em 255). Agora a borda também é
+  medida no mundo (pixels x 1/Q; 6x a mediana, 25x para partículas), poeira aditiva com menos de 32/255 de luz não
+  conta e um vértice atrás da câmera (Q <= 0) acusa sempre. C++ e `find_spikes.py` dão o mesmo resultado: 0 alarmes nas
+  6 capturas, 12 de 12 defeitos fabricados acusados. **O defeito real ainda não foi capturado.**
+- **Menus borrados e botões duplicados (22/12), resolvido:** a cópia final para a tela (`FUN_00101c30`) monta um pacote
+  para a batalha (uma cópia, alvo de 224 linhas) e outro para os menus (alvo de 448 linhas), que copia duas vezes com
+  meia linha de diferença a 50% (filtro contra tremulação de TV). A opção `sharpFrameCopy` de `game_patches.json`
+  anula a segunda (alfa 0, descartada pelo teste de alfa) e troca o CLAMP de cada tira de 64 pixels, que repetia a
+  última coluna com upscale e deixava um degrau por emenda. `OROCHI_TV_FILTER=1` volta ao original. O ajuste de borda
+  do PCSX2 (`patches/pcsx2/0002`) deixou de valer para texturas que o próprio GS desenhou: na batalha ele deslocava
+  cada tira em 1 pixel. Medido com `pcsx2_gs_replay` nas capturas do responsável e visto no jogo (Team Info).
 - **Próximos passos:** (1) medir uma batalha cheia (campo aberto) com o PCSX2 e achar o gargalo atual;
   (2) repetir batalha, áudio e saves na Europa a 60 e a 50 Hz (testes práticos ficam com o responsável).
   Serial e tela PAL no renderizador próprio: feitos.
