@@ -250,6 +250,32 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   instruções sorteadas, uma a uma e em rajada: iguais; 8,2 → 4,7 ns cada. Batalha em Ueda jogada pelo Claude (Modo Livre,
   cópia do save): GameThread 264 → 187 ms por segundo, sem segundos lentos (cenas parecidas, não idênticas).
   `OROCHI_GIF_SPIN_US` muda quanto a thread GIF espera acordada (padrão 50).
+- **Som sem estouro nem pulos (23/12, patch 0091):** gravação de 184 s com batalha: 137 trechos cortados no volume máximo
+  (os golpes somam mais que 16 bits; o console também satura aqui) e um pulo de 5-20 ms a cada ~5 s, porque o jogo produz
+  0,1-0,2% mais som do que a placa toca. Agora um limitador (`iop_spu2_limiter.h`, 2 ms de antecipação, solta em 80 ms)
+  abaixa o volume por instantes em vez de cortar, sem mudar uma amostra do som normal, e a fila toca até 0,5% mais rápido ou
+  devagar seguindo o próprio nível. Pular/repetir ficou só para o jogo realmente lento. `OROCHI_SPU2_LIMITER=0` volta ao corte.
+  Batalha em Ueda jogada pelo Claude, 236 s gravados: nenhum corte e 2 pulos (antes: 137 e 28 em 184 s).
+- **Mistura do som em blocos (23/12, patch 0093):** cada voz passa pelo bloco inteiro de uma vez; 10,2 → 5,6 ms por segundo de
+  som, saída idêntica em 6,5 milhões de amostras sorteadas. `--test-audio` guarda a soma da versão antiga e testa limitador
+  e fila.
+- **Funções do jogo sem otimização (23/12, patch 0092 + `/d2OptimizeHugeFunctions`):** o MSVC compila calado, em nível de
+  debug, funções acima de um tamanho: eram 16, entre elas a mais usada (0x15c020) e 0x1674b0, 0x1bacd0, 0x1af800, 0x1b5720,
+  com até 1 MB de pilha cada, numa thread de 1 MB. A opção já era usada nas traduções do VU1, mas não no código do jogo.
+  As macros READ/WRITE viraram uma comparação, um `mov` e uma chamada para o caso raro (antes: lambda, máscara, teste de
+  borda e uma chamada a `ps2TraceGuestWrite`, vazia, em cada gravação), e os vetores vão em registradores (`__vectorcall`).
+  0x15c020: 2872 → 273 KB de código, 585 KB → 72 bytes de pilha. Executável: 65 → 37 MB. A pilha das threads passou a 64 MB de reserva por segurança.
+  `register_functions.cpp` fica fora (54 mil linhas que rodam uma vez e prendiam o otimizador por mais de 10 minutos). Build
+  completo: ~20 min; a função 0x1674b0 sozinha leva ~14 min e 4,6 GB de RAM.
+  `tools/stack_frames.py` lista a pilha por função e as regressões falham se uma função do jogo passar de 64 KB.
+  Mesma cena de Hasedō (capítulo 2 de Shu, imagens iguais), PC livre, 30 s: GameThread 215 → 176 ms por segundo. No meio da
+  tropa, 25 s: GameThread 252, VU1 380, GIF 374, GS 357, nenhum segundo lento; 90 s de luta sem defeito de imagem. O maior
+  peso agora é o interpretador do IOP (49-64 ms por segundo, 2,6 milhões de instruções).
+  Só embutir os atalhos, sem a opção, piorava: a batalha caiu por estouro de pilha em 0x161420 → 0x1674b0.
+- **Medir tremedeira:** `pcsx2_gs_replay` com `OROCHI_REPLAY_SEQUENCE=<prefixo>` salva todos os quadros de uma gravação e
+  `tools/measure_shaking.py <pasta> [região em %]` dá o deslocamento entre quadros (0,5 = meia linha, o defeito antigo).
+  Nas 5 gravações de batalha com caixa de texto (22/12) o texto fica parado: 0,001 a 0,055 ponto em 640 linhas, nenhuma ida
+  e volta. A tremedeira relatada em 22/12 não aparece mais nos dados; falta o usuário confirmar jogando.
 - **Detector de textura esticada:** agora só com `OROCHI_SPIKES=1` (ele precisa dos vértices, então pesa na medição) e
   ignora o que está fora da tela: 0 alarmes na gravação de 23/12 10h23, 10 acertos na de 22/12 23h58.
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma

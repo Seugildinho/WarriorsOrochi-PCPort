@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import json
 import subprocess
+import sys
 
 PORT = Path(__file__).resolve().parents[1]
 
@@ -36,6 +37,12 @@ def main():
     else:
         results.append(dict(test='orochi_ipu_check', exit_code=None, skipped=True,
             error='missing checker or local/ipu-check sample'))
+    # 2026-12-23: 16 game functions, the busiest among them, had been compiled as
+    # debug-level code with frames of up to 1 MB, and nothing said so.
+    result = subprocess.run([sys.executable, str(PORT/'tools/stack_frames.py'), str(runner), '5', '--limit', '65536'],
+        capture_output=True, text=True, encoding='utf8', errors='replace', timeout=60,
+        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    results.append(dict(test='stack_frames', exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr))
     with runner.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
     report = dict(executable_sha256=digest, tests=results,

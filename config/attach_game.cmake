@@ -185,6 +185,18 @@ function(warriors_attach_generated_code)
                 "$<$<NOT:$<CONFIG:Debug>>:/Ob3>" "$<$<NOT:$<CONFIG:Debug>>:/GL>")
         endif()
         target_link_options(ps2EntryRunner PRIVATE "$<$<NOT:$<CONFIG:Debug>>:/LTCG>")
+        # The game's largest functions (up to 36k generated lines, among them the one
+        # it runs most) are above MSVC's size limit: without this they are compiled as
+        # debug-level code, silently, with frames of up to 1 MB each.
+        # tools/stack_frames.py lists the frames of a build.
+        target_compile_options(ps2EntryRunner PRIVATE "$<$<AND:$<NOT:$<CONFIG:Debug>>,$<COMPILE_LANGUAGE:CXX>>:/d2OptimizeHugeFunctions>")
+        # Except the function table: 54k lines that run once, and took the optimizer
+        # over ten minutes.
+        set_source_files_properties("${WARRIORS_GENERATED}/register_functions.cpp" TARGET_DIRECTORY ps2EntryRunner PROPERTIES
+            SKIP_UNITY_BUILD_INCLUSION TRUE SKIP_PRECOMPILE_HEADERS TRUE COMPILE_OPTIONS "/Od;/Ob0")
+        # Every thread reserves this much (only what is touched is used): the game
+        # thread nests its own functions, whose frames are larger than on the PS2.
+        target_link_options(ps2EntryRunner PRIVATE /STACK:67108864)
         target_link_options(ps2EntryRunner PRIVATE /DEBUG:FULL)
         # A game, not a console tool: launchers and scripts still redirect its output.
         target_link_options(ps2EntryRunner PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
