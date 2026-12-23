@@ -49,6 +49,7 @@ void showOrochiWindow()
 // (audio, autosave e trapacas tambem viram variaveis aqui.)
 void applyOrochiSettings(const OrochiSettings &settings)
 {
+    orochiRaisePriority();
     setDefault("OROCHI_RENDERER", settings.pcsx2 ? "pcsx2" : "auto");
     setDefault("OROCHI_PCSX2_SCALE", settings.scale ? std::to_string(settings.scale) : std::string("auto"));
     setDefault("OROCHI_SPU2", settings.audio ? "1" : "0");

@@ -27,6 +27,7 @@
 #include "native_overlay.h"
 #include "native_sif.h"
 #include "crash_dump.h"
+#include "memory_watch.h"
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -243,6 +244,8 @@ int main(int argc, char **argv)
             runtime.enableAsyncVif1(asyncVif1);
             std::cout << "[Orochi:vif1] async=" << asyncVif1 << '\n';
         }
+        // Diagnostico (OROCHI_WATCH): quem grava num endereco da memoria do jogo.
+        installOrochiMemoryWatch(runtime);
         std::cout << "[Orochi] Entering recompiled PS2 code.\n";
         // O jogo roda aqui ate fechar a janela.
         runtime.run();

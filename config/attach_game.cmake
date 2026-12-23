@@ -37,6 +37,7 @@ function(warriors_attach_generated_code)
         "${WARRIORS_ROOT}/src/disc_image.cpp" "${WARRIORS_ROOT}/src/auto_save.cpp"
         "${WARRIORS_ROOT}/src/cheats.cpp" "${WARRIORS_ROOT}/src/draw_distance.cpp"
         "${WARRIORS_ROOT}/src/crash_dump.cpp"
+        "${WARRIORS_ROOT}/src/memory_watch.cpp"
         "${WARRIORS_ROOT}/src/orochi.rc")
     set_source_files_properties("${WARRIORS_ROOT}/src/game_settings.cpp" "${WARRIORS_ROOT}/src/orochi_settings.cpp"
         "${WARRIORS_ROOT}/src/setup_win32.cpp" "${WARRIORS_ROOT}/src/disc_image.cpp"

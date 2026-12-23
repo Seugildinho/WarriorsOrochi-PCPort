@@ -25,6 +25,7 @@
 #include "game_settings.h"
 #include "graphics_trace.h"
 #include "spike_detector.h"
+#include "memory_watch.h"
 
 #include <algorithm>
 #include <atomic>
@@ -80,6 +81,7 @@ namespace
             ++captured;
             lastCapture = now;
             s_autoCaptured = true;
+            orochiSaveGuestMemory(); // where the bad data came from
         }
         if (capture || logged < 400u)
         {
@@ -137,6 +139,7 @@ void OrochiPcsx2Window::Resized(unsigned width, unsigned height)
 // CaptureKey: tecla F9 -> pede captura de diagnostico de quadros.
 bool OrochiPcsx2Window::CaptureKey()
 {
+    orochiSaveGuestMemory();
     return OrochiPcsx2Gs::RequestCapture();
 }
 

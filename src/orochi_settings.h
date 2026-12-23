@@ -167,5 +167,8 @@ bool orochiRunProgram(const wchar_t *name);
 bool orochiPickDisc(void *ownerWindow, std::filesystem::path &disc);
 // Brings a window that opened minimized back: the game stands still while minimized.
 void orochiRestoreWindow(void *window);
+// The game goes ahead of whatever works in the background (a video being encoded
+// took it from 60 to 45 frames per second on 22/12/2026). OROCHI_PRIORITY=normal: not.
+void orochiRaisePriority();
 // Without a console or a launcher's redirection, keeps the output in `path`.
 void orochiLogToFile(const std::filesystem::path &path);

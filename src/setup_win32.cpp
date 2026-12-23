@@ -8,6 +8,7 @@
 #include "orochi_settings.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 
 bool orochiRunProgram(const wchar_t *name)
@@ -52,6 +53,14 @@ void orochiRestoreWindow(void *window)
     if (IsIconic(handle))
         ShowWindow(handle, SW_RESTORE);
     SetForegroundWindow(handle);
+}
+
+void orochiRaisePriority()
+{
+    const char *value = std::getenv("OROCHI_PRIORITY");
+    if (value && std::string(value) == "normal")
+        return;
+    SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS);
 }
 
 void orochiLogToFile(const std::filesystem::path &path)
