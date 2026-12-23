@@ -1,0 +1,386 @@
+diff --git a/ps2xIOP/src/emulator/core/iop_cpu.h b/ps2xIOP/src/emulator/core/iop_cpu.h
+index f236050..90c50a2 100644
+--- a/ps2xIOP/src/emulator/core/iop_cpu.h
++++ b/ps2xIOP/src/emulator/core/iop_cpu.h
+@@ -31,6 +31,11 @@ namespace ps2x::iop::detail
+         explicit IopCpuCore(IopMemory &memory) noexcept;
+ 
+         [[nodiscard]] bool executeInstruction(IopCpuState &cpu);
++        // Up to `limit` plain instructions in a row, exactly as executeInstruction would:
++        // arithmetic, branches, and loads and stores in main RAM. Stops before anything
++        // else (import stubs, hardware registers, COP0, exceptions, sentinels), which the
++        // caller runs one by one. Returns how many ran; 0 leaves the state untouched.
++        [[nodiscard]] uint32_t executeBurst(IopCpuState &cpu, uint32_t limit);
+         void raiseException(IopCpuState &cpu, uint32_t code, uint32_t faultPc, bool delaySlot, std::optional<uint32_t> badAddress = std::nullopt) const;
+ 
+     private:
+diff --git a/ps2xIOP/src/emulator/core/iop_cpu.cpp b/ps2xIOP/src/emulator/core/iop_cpu.cpp
+index e09642e..ba9b1be 100644
+--- a/ps2xIOP/src/emulator/core/iop_cpu.cpp
++++ b/ps2xIOP/src/emulator/core/iop_cpu.cpp
+@@ -1,6 +1,7 @@
+ #include "iop_cpu.h"
+ #include "iop_memory.h"
+ 
++#include <cstring>
+ #include <limits>
+ 
+ namespace ps2x::iop::detail
+@@ -494,4 +495,234 @@ namespace ps2x::iop::detail
+         }
+         return !cpu.stopped;
+     }
++
++    uint32_t IopCpuCore::executeBurst(IopCpuState &cpu, uint32_t limit)
++    {
++        uint8_t *const ram = m_memory.ramBytes();
++        uint8_t *const owned = m_memory.ownedBytes();
++        uint32_t *const gpr = cpu.gpr.data();
++        uint32_t pc = cpu.pc;
++        bool delaySlot = cpu.branchPending;
++        uint32_t target = cpu.branchTarget;
++        bool pendingLoad = cpu.pendingLoad;
++        uint32_t pendingReg = cpu.pendingLoadReg, pendingValue = cpu.pendingLoadValue;
++        uint32_t done = 0u;
++
++        // The place in RAM of an aligned access, or false: the general path takes it.
++        const auto inRam = [](uint32_t address, uint32_t size, uint32_t &phys)
++        {
++            phys = address & 0x1FFFFFFFu;
++            return phys < IopMemory::RamSize && (phys & (size - 1u)) == 0u;
++        };
++
++        for (; done < limit; ++done)
++        {
++            const uint32_t place = pc & 0x1FFFFFFFu;
++            if (place > IopMemory::RamSize - 8u || (place & 3u) != 0u)
++                break;
++            uint32_t instruction;
++            std::memcpy(&instruction, ram + place, sizeof(instruction));
++            const uint32_t rs = (instruction >> 21u) & 31u;
++            const uint32_t rt = (instruction >> 16u) & 31u;
++            const uint32_t rd = (instruction >> 11u) & 31u;
++            const uint32_t sa = (instruction >> 6u) & 31u;
++            const uint32_t imm = instruction & 0xFFFFu;
++            const uint32_t simm = static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(imm)));
++            const uint32_t a = gpr[rs], b = gpr[rt];
++            const uint32_t nextPc = pc + 4u;
++
++            uint32_t written = 0u, value = 0u; // the register it writes (0: none) and what
++            uint32_t loadReg = 0u, loadValue = 0u;
++            bool newBranch = false;
++            uint32_t newTarget = 0u;
++            const auto branch = [&](bool condition)
++            {
++                newBranch = condition;
++                newTarget = condition ? nextPc + (simm << 2u) : 0u;
++            };
++
++            bool plain = true;
++            switch (instruction >> 26u)
++            {
++            case 0x00:
++                written = rd;
++                switch (instruction & 63u)
++                {
++                case 0x00: value = b << sa; break;
++                case 0x02: value = b >> sa; break;
++                case 0x03: value = static_cast<uint32_t>(static_cast<int32_t>(b) >> sa); break;
++                case 0x04: value = b << (a & 31u); break;
++                case 0x06: value = b >> (a & 31u); break;
++                case 0x07: value = static_cast<uint32_t>(static_cast<int32_t>(b) >> (a & 31u)); break;
++                case 0x08:
++                    if (instruction == 0x03E00008u)
++                    {
++                        // An import stub: "jr $ra; addiu $zero, $zero, ordinal".
++                        uint32_t delay;
++                        std::memcpy(&delay, ram + place + 4u, sizeof(delay));
++                        plain = (delay & 0xFFFF0000u) != 0x24000000u;
++                    }
++                    written = 0u;
++                    newBranch = true;
++                    newTarget = a;
++                    break;
++                case 0x09:
++                    written = rd ? rd : 31u;
++                    value = pc + 8u;
++                    newBranch = true;
++                    // The register is read after the link is written, as executeInstruction does.
++                    newTarget = written == rs ? value : a;
++                    break;
++                case 0x10: value = cpu.hi; break;
++                case 0x12: value = cpu.lo; break;
++                case 0x18:
++                case 0x19:
++                {
++                    const uint64_t product = (instruction & 63u) == 0x18u
++                                                 ? static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(a)) * static_cast<int32_t>(b))
++                                                 : static_cast<uint64_t>(a) * b;
++                    written = 0u;
++                    cpu.lo = static_cast<uint32_t>(product);
++                    cpu.hi = static_cast<uint32_t>(product >> 32u);
++                    break;
++                }
++                case 0x20:
++                case 0x21:
++                    value = a + b;
++                    plain = (instruction & 63u) == 0x21u || ((~(a ^ b) & (a ^ value)) >> 31u) == 0u;
++                    break;
++                case 0x22:
++                case 0x23:
++                    value = a - b;
++                    plain = (instruction & 63u) == 0x23u || (((a ^ b) & (a ^ value)) >> 31u) == 0u;
++                    break;
++                case 0x24: value = a & b; break;
++                case 0x25: value = a | b; break;
++                case 0x26: value = a ^ b; break;
++                case 0x27: value = ~(a | b); break;
++                case 0x2A: value = static_cast<int32_t>(a) < static_cast<int32_t>(b) ? 1u : 0u; break;
++                case 0x2B: value = a < b ? 1u : 0u; break;
++                default: plain = false; break; // division, HI/LO writes, traps: rare
++                }
++                break;
++            case 0x01:
++                if (rt == 0x00u)
++                    branch(static_cast<int32_t>(a) < 0);
++                else if (rt == 0x01u)
++                    branch(static_cast<int32_t>(a) >= 0);
++                else
++                    plain = false;
++                break;
++            case 0x03:
++                written = 31u;
++                value = pc + 8u;
++                [[fallthrough]];
++            case 0x02:
++                newBranch = true;
++                newTarget = (nextPc & 0xF0000000u) | ((instruction & 0x03FFFFFFu) << 2u);
++                break;
++            case 0x04: branch(a == b); break;
++            case 0x05: branch(a != b); break;
++            case 0x06: branch(static_cast<int32_t>(a) <= 0); break;
++            case 0x07: branch(static_cast<int32_t>(a) > 0); break;
++            case 0x08:
++            case 0x09:
++                written = rt;
++                value = a + simm;
++                plain = (instruction >> 26u) == 0x09u || ((~(a ^ simm) & (a ^ value)) >> 31u) == 0u;
++                break;
++            case 0x0A: written = rt; value = static_cast<int32_t>(a) < static_cast<int32_t>(simm) ? 1u : 0u; break;
++            case 0x0B: written = rt; value = a < simm ? 1u : 0u; break;
++            case 0x0C: written = rt; value = a & imm; break;
++            case 0x0D: written = rt; value = a | imm; break;
++            case 0x0E: written = rt; value = a ^ imm; break;
++            case 0x0F: written = rt; value = imm << 16u; break;
++            case 0x20:
++            case 0x24:
++            {
++                uint32_t phys;
++                if (!(plain = inRam(a + simm, 1u, phys)))
++                    break;
++                loadReg = rt;
++                loadValue = (instruction >> 26u) == 0x20u ? static_cast<uint32_t>(static_cast<int32_t>(static_cast<int8_t>(ram[phys]))) : ram[phys];
++                break;
++            }
++            case 0x21:
++            case 0x25:
++            {
++                uint32_t phys;
++                if (!(plain = inRam(a + simm, 2u, phys)))
++                    break;
++                uint16_t half;
++                std::memcpy(&half, ram + phys, sizeof(half));
++                loadReg = rt;
++                loadValue = (instruction >> 26u) == 0x21u ? static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(half))) : half;
++                break;
++            }
++            case 0x23:
++            {
++                uint32_t phys;
++                if (!(plain = inRam(a + simm, 4u, phys)))
++                    break;
++                std::memcpy(&loadValue, ram + phys, sizeof(loadValue));
++                loadReg = rt;
++                break;
++            }
++            case 0x28:
++            case 0x29:
++            case 0x2B:
++            {
++                const uint32_t size = (instruction >> 26u) == 0x28u ? 1u : (instruction >> 26u) == 0x29u ? 2u : 4u;
++                uint32_t phys;
++                if (!(plain = inRam(a + simm, size, phys)))
++                    break;
++                std::memcpy(ram + phys, &b, size); // little endian: the low bytes
++                std::memset(owned + phys, 1, size);
++                break;
++            }
++            default:
++                plain = false;
++                break;
++            }
++            if (!plain)
++                break;
++
++            if (written != 0u)
++                gpr[written] = value;
++            if (pendingLoad)
++            {
++                if (pendingReg != 0u && pendingReg != written)
++                    gpr[pendingReg] = pendingValue;
++                pendingLoad = false;
++            }
++            if (loadReg != 0u)
++            {
++                pendingLoad = true;
++                pendingReg = loadReg;
++                pendingValue = loadValue;
++            }
++            if (delaySlot)
++            {
++                pc = target;
++                delaySlot = false;
++            }
++            else
++            {
++                pc = nextPc;
++                delaySlot = newBranch;
++                target = newTarget;
++            }
++        }
++        if (done == 0u)
++            return 0u;
++        cpu.pc = pc;
++        cpu.branchPending = delaySlot;
++        cpu.branchTarget = target;
++        cpu.pendingLoad = pendingLoad;
++        cpu.pendingLoadReg = pendingReg;
++        cpu.pendingLoadValue = pendingValue;
++        cpu.exception = false;
++        cpu.yielded = false;
++        return done;
++    }
+ }
+diff --git a/ps2xIOP/src/emulator/core/iop_memory.h b/ps2xIOP/src/emulator/core/iop_memory.h
+index 0c5375a..86f62d0 100644
+--- a/ps2xIOP/src/emulator/core/iop_memory.h
++++ b/ps2xIOP/src/emulator/core/iop_memory.h
+@@ -52,6 +52,10 @@ namespace ps2x::iop::detail
+         void write16(uint32_t address, uint16_t value);
+         void write32(uint32_t address, uint32_t value);
+ 
++        // Main RAM and its ownership marks, RamSize bytes each, for IopCpuCore::executeBurst.
++        [[nodiscard]] uint8_t *ramBytes() noexcept { return m_ram.data(); }
++        [[nodiscard]] uint8_t *ownedBytes() noexcept { return m_owned.data(); }
++
+         [[nodiscard]] bool readRam(uint32_t address, void *destination, size_t size) const;
+         [[nodiscard]] bool writeRam(uint32_t address, const void *source, size_t size);
+         [[nodiscard]] bool zeroRam(uint32_t address, size_t size);
+diff --git a/ps2xIOP/src/emulator/iop_emulator.cpp b/ps2xIOP/src/emulator/iop_emulator.cpp
+index 22e9943..d373b8f 100644
+--- a/ps2xIOP/src/emulator/iop_emulator.cpp
++++ b/ps2xIOP/src/emulator/iop_emulator.cpp
+@@ -223,15 +223,37 @@ namespace ps2x::iop::detail
+             host.log(level, text);
+         }
+ 
+-        bool checkInterrupt(CpuState &cpu)
++        bool interruptDue(const CpuState &cpu) const
+         {
+             const uint32_t status = cpu.cop0[12];
+             if ((status & 1u) == 0u)
+                 return false;
+             if ((status & 0x2u) != 0u)
+                 return false;
+-            const bool pending = memory.interruptControl() != 0u && (memory.interruptStatus() & memory.interruptMask()) != 0u;
+-            if (!pending)
++            return memory.interruptControl() != 0u && (memory.interruptStatus() & memory.interruptMask()) != 0u;
++        }
++
++        // How many of `most` instructions can run before something that runCpu services
++        // comes due (at least one: it services after an instruction). Nothing else can
++        // change between plain instructions, so executeBurst may take them all at once.
++        uint32_t instructionsUntilService(uint32_t most) const
++        {
++            uint64_t cycles = most;
++            const auto until = [&](uint64_t due)
++            {
++                cycles = std::min<uint64_t>(cycles, due > totalCycles ? due - totalCycles : 1u);
++            };
++            if (!servicingDmaInterrupts)
++                for (const auto &[irq, due] : pendingDmaInterrupts)
++                    until(due);
++            if (!servicingGuestCallbacks && !pendingGuestCallbacks.empty())
++                until(pendingGuestCallbacks.begin()->first);
++            return static_cast<uint32_t>(cycles);
++        }
++
++        bool checkInterrupt(CpuState &cpu)
++        {
++            if (!interruptDue(cpu))
+                 return false;
+             cpu.cop0[13] |= 0x400u;
+             cpuCore.raiseException(cpu, 0u, cpu.pc, false);
+@@ -431,7 +453,13 @@ namespace ps2x::iop::detail
+             const uint64_t start = totalInstructions;
+             while (!cpu.stopped && !cpu.yielded && totalInstructions - start < instructionBudget)
+             {
+-                if (!step(cpu))
++                const uint32_t ran = static_cast<uint32_t>(totalInstructions - start);
++                const uint32_t burst = memory.hasDmaStart() || interruptDue(cpu)
++                                           ? 0u
++                                           : cpuCore.executeBurst(cpu, instructionsUntilService(std::min(instructionBudget - ran, 256u - (ran & 255u))));
++                totalInstructions += burst;
++                totalCycles += burst;
++                if (burst == 0u && !step(cpu))
+                     break;
+                 if (!servicingDmaInterrupts && !pendingDmaInterrupts.empty())
+                     servicePendingDmaInterrupts();
+diff --git a/ps2xRuntime/include/runtime/ee_scheduler.h b/ps2xRuntime/include/runtime/ee_scheduler.h
+index 2edf31e..81d0c8d 100644
+--- a/ps2xRuntime/include/runtime/ee_scheduler.h
++++ b/ps2xRuntime/include/runtime/ee_scheduler.h
+@@ -442,6 +442,7 @@ private:
+     uint32_t m_pendingEeTimerInterrupts = 0;
+     uint64_t m_eeCycle = 0;
+     uint64_t m_sliceEndCycle = kDefaultTimeSliceCycles;
++    uint64_t m_iopPendingCycles = 0u; // charged, not yet handed to the IOP
+     std::thread::id m_executorThread{};
+     std::atomic<bool> m_running{false};
+     std::atomic<bool> m_guestExecuting{false};
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 210b179..1e20f8f 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -450,7 +450,16 @@ void EeScheduler::accountCycles(uint32_t cycles) noexcept
+     const uint64_t elapsed = std::max<uint64_t>(1u, cycles);
+     m_eeCycle += elapsed;
+     m_pendingEeTimerInterrupts |= m_runtime.memory().advanceEeTimers(elapsed);
+-    m_runtime.advanceIopEeCycles(elapsed);
++    // This runs every guest branch and the IOP only acts on 1024 cycles or more
++    // (IopEmulator::runEeCycles): spare it the calls in between.
++    constexpr uint64_t kIopBatch = 1024u;
++    m_iopPendingCycles += elapsed;
++    if (m_iopPendingCycles >= kIopBatch)
++    {
++        const uint64_t whole = m_iopPendingCycles & ~uint64_t{7}; // 8 EE cycles are one of the IOP
++        m_iopPendingCycles -= whole;
++        m_runtime.advanceIopEeCycles(whole);
++    }
+     if (m_pendingEeTimerInterrupts != 0u)
+     {
+         m_checkpointPending.store(true, std::memory_order_release);
+diff --git a/ps2xRuntime/src/lib/ps2_memory.cpp b/ps2xRuntime/src/lib/ps2_memory.cpp
+index 5dc781c..a6305e3 100644
+--- a/ps2xRuntime/src/lib/ps2_memory.cpp
++++ b/ps2xRuntime/src/lib/ps2_memory.cpp
+@@ -2192,7 +2192,8 @@ void PS2Memory::gifWorkerLoop()
+                 lock.unlock();
+                 // The clock is read every 64 pauses: reading it each time made
+                 // this wait mostly QueryPerformanceCounter calls.
+-                const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(50);
++                static const int spinMicroseconds = std::getenv("OROCHI_GIF_SPIN_US") ? std::atoi(std::getenv("OROCHI_GIF_SPIN_US")) : 50;
++                const auto until = std::chrono::steady_clock::now() + std::chrono::microseconds(spinMicroseconds);
+                 for (uint32_t spin = 1u; m_gifBusy.load(std::memory_order_acquire) == 0u; ++spin)
+                 {
+                     _mm_pause();

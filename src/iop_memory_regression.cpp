@@ -3,9 +3,98 @@
 #include "../vendor/PS2Recomp/ps2xIOP/src/emulator/imports/iop_sysmem.h"
 #include "../vendor/PS2Recomp/ps2xIOP/src/emulator/imports/iop_heaplib.h"
 #include "../vendor/PS2Recomp/ps2xIOP/tests/iop_compat_test_support.h"
+#include <chrono>
+#include <cstdio>
+#include <cstring>
 #include <iostream>
+#include <memory>
+#include <random>
+
+namespace {
+using namespace ps2x::iop::detail;
+
+bool sameCpu(const IopCpuState &a,const IopCpuState &b) {
+    return a.gpr==b.gpr && a.hi==b.hi && a.lo==b.lo && a.pc==b.pc && a.cop0==b.cop0 &&
+        a.pendingLoad==b.pendingLoad && (!a.pendingLoad || (a.pendingLoadReg==b.pendingLoadReg && a.pendingLoadValue==b.pendingLoadValue)) &&
+        a.branchPending==b.branchPending && (!a.branchPending || a.branchTarget==b.branchTarget) &&
+        a.stopped==b.stopped && a.yielded==b.yielded && a.exception==b.exception;
+}
+
+// Random programs, one processor in bursts and another instruction by instruction:
+// registers, memory and ownership marks must agree after every burst.
+bool burstsMatchSingleSteps(uint64_t &instructions,double &singleNs,double &burstNs) {
+    static constexpr uint32_t kFunctions[]={0,2,3,4,6,7,8,9,0x10,0x11,0x12,0x13,0x18,0x19,0x1a,0x1b,0x20,0x21,0x21,0x22,0x23,0x24,0x25,0x26,0x27,0x2a,0x2b,0x0c,0x3f};
+    static constexpr uint32_t kOpcodes[]={0,0,0,0,1,2,3,4,5,6,7,8,9,9,9,0xa,0xb,0xc,0xd,0xe,0xf,0x10,0x20,0x21,0x22,0x23,0x23,0x24,0x25,0x26,0x28,0x29,0x2a,0x2b,0x2b,0x2e,0x33};
+    std::mt19937 random(20261223u);
+    auto single=std::make_unique<IopMemory>(),burst=std::make_unique<IopMemory>();
+    instructions=0;
+    for(unsigned program=0;program<48;++program) {
+        // Code all over RAM, so that random jumps land on more of it.
+        for(uint32_t at=0;at<IopMemory::RamSize;at+=4) {
+            const uint32_t opcode=kOpcodes[random()%std::size(kOpcodes)],noise=random();
+            uint32_t word=(opcode<<26)|(noise&0x03ffffffu);
+            if(opcode==0) word=(noise&0x03ffffc0u)|kFunctions[(noise>>27)%std::size(kFunctions)];
+            else if(opcode==2 || opcode==3) word=(opcode<<26)|(noise%(IopMemory::RamSize/4));
+            else if(opcode==1) word=(opcode<<26)|(noise&0x03e0ffffu)|((noise>>26&1u)<<16)|((noise>>27&1u)<<20);
+            if((noise>>24)==0x55u) word=0x03e00008u;
+            if((noise>>24)==0x56u) word=0x24000000u|(noise&0xffffu);
+            std::memcpy(single->ramBytes()+at,&word,4);
+        }
+        std::memcpy(burst->ramBytes(),single->ramBytes(),IopMemory::RamSize);
+        IopCpuCore one(*single),many(*burst);
+        IopCpuState a{},b{};
+        const auto restart=[&] {
+            a={};
+            for(auto &value:a.gpr) value=(random()&3u)?random()%IopMemory::RamSize&~((random()&1u)?3u:0u):random();
+            a.gpr[0]=0; a.pc=random()%IopMemory::RamSize&~3u;
+            b=a;
+        };
+        restart();
+        for(unsigned round=0;round<20000;++round) {
+            const uint32_t limit=1u+random()%97u;
+            uint32_t ran=many.executeBurst(b,limit);
+            if(ran>limit) return false;
+            if(ran==0) { (void)many.executeInstruction(b); ran=1; }
+            for(uint32_t i=0;i<ran;++i) (void)one.executeInstruction(a);
+            instructions+=ran;
+            if(!sameCpu(a,b)) {
+                std::printf("[IOP memory regression] burst differs at pc 0x%x / 0x%x (program %u round %u)\n",a.pc,b.pc,program,round);
+                return false;
+            }
+            if((a.pc&0x1fffffffu)>=IopMemory::RamSize || (a.pc&3u) || (round&255u)==0) restart();
+        }
+        if(std::memcmp(single->ramBytes(),burst->ramBytes(),IopMemory::RamSize)!=0 ||
+           std::memcmp(single->ownedBytes(),burst->ownedBytes(),IopMemory::RamSize)!=0) return false;
+    }
+    // A loop like the sound driver's: loads, adds, a store and a branch.
+    const uint32_t loop[]={0x8c880000u,0x24840004u,0x25080001u,0xac88fffcu,0x24a5ffffu,0x14a0fffau,0x00000000u,0x0000000cu}; // ends at a syscall
+    using Clock=std::chrono::steady_clock;
+    double times[2]{};
+    for(int mode=0;mode<2;++mode) {
+        IopCpuCore core(*single);
+        std::memcpy(single->ramBytes()+0x1000,loop,sizeof(loop));
+        uint64_t count=0;
+        const auto start=Clock::now();
+        for(unsigned repeat=0;repeat<60;++repeat) {
+            IopCpuState cpu{}; cpu.pc=0x1000; cpu.gpr[4]=0x20000; cpu.gpr[5]=5000;
+            while(cpu.pc!=0x1000+sizeof(loop)-4) {
+                const uint32_t ran=mode?core.executeBurst(cpu,256):0;
+                if(ran==0) (void)core.executeInstruction(cpu);
+                count+=ran?ran:1;
+            }
+        }
+        times[mode]=double(std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now()-start).count())/double(count);
+    }
+    singleNs=times[0]; burstNs=times[1];
+    return true;
+}
+}
 
 int runIopMemoryRegressionTests() {
+    uint64_t instructions=0; double singleNs=0,burstNs=0;
+    const bool bursts=burstsMatchSingleSteps(instructions,singleNs,burstNs);
+    std::printf("[IOP memory regression] %llu random instructions in bursts match one by one: %s (%.1f -> %.1f ns each)\n",
+        static_cast<unsigned long long>(instructions),bursts?"PASS":"FAIL",singleNs,burstNs);
     using ps2x::iop::detail::IopMemory;
     IopMemory memory;
     const auto base=IopMemory::HeapBase, limit=IopMemory::HeapLimit, capacity=limit-base;
@@ -99,7 +188,7 @@ int runIopMemoryRegressionTests() {
         heapMemory.allocationContaining(reuse) && heapMemory.allocationContaining(keep);
     std::cout << "[IOP memory regression] heaplib DeleteHeap releases undeleted chunks; music buffer fits after 3 movies: "
         << (heapReleased && music!=0 && noDoubleFree?"PASS":"FAIL") << '\n';
-    return reused && fragmented && filled && guarded && released && alignment &&
+    return bursts && reused && fragmented && filled && guarded && released && alignment &&
         oppositeEnds && fixedUnits && invalidRejected && lastReuse &&
         heapReleased && music!=0 && noDoubleFree?0:1;
 }

@@ -245,6 +245,11 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   até 19 textos. Som do driver nos menus idêntico amostra por amostra ao da versão anterior (4,5 s, `OROCHI_SPU2_WAV`).
   GameThread no menu: 127 → 99 ms por segundo (uma medição; IOP e SPU2 ainda são metade disso). Falta medir em batalha: o
   relatório do atalho agora soma cada thread por tipo ("por tipo:").
+- **IOP em rajadas (23/12, patch 0090):** o processador de som roda várias instruções seguidas até a próxima interrupção,
+  evento ou acesso a registrador, em vez de voltar ao laço geral a cada uma. `--test-iop-memory` compara 1,66 milhão de
+  instruções sorteadas, uma a uma e em rajada: iguais; 8,2 → 4,7 ns cada. Batalha em Ueda jogada pelo Claude (Modo Livre,
+  cópia do save): GameThread 264 → 187 ms por segundo, sem segundos lentos (cenas parecidas, não idênticas).
+  `OROCHI_GIF_SPIN_US` muda quanto a thread GIF espera acordada (padrão 50).
 - **Detector de textura esticada:** agora só com `OROCHI_SPIKES=1` (ele precisa dos vértices, então pesa na medição) e
   ignora o que está fora da tela: 0 alarmes na gravação de 23/12 10h23, 10 acertos na de 22/12 23h58.
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma
