@@ -1,0 +1,215 @@
+diff --git a/ps2xRuntime/include/runtime/ps2_address.h b/ps2xRuntime/include/runtime/ps2_address.h
+index feb22e6..ab27c99 100644
+--- a/ps2xRuntime/include/runtime/ps2_address.h
++++ b/ps2xRuntime/include/runtime/ps2_address.h
+@@ -52,8 +52,17 @@ static inline constexpr bool Ps2IsPhysicalSpecialAddress(uint32_t physAddr)
+            (physAddr >= PS2_VU0_CODE_BASE && physAddr < (PS2_VU1_DATA_BASE + PS2_VU1_DATA_SIZE));
+ }
+ 
++// Everything special (I/O, VU, GS, BIOS, scratchpad, KSEG) lies from here up.
++static inline constexpr uint32_t PS2_FIRST_SPECIAL_ADDRESS = PS2_IO_BASE;
++static_assert(PS2_IO_BASE <= PS2_VU0_CODE_BASE && PS2_IO_BASE <= PS2_GS_PRIV_REG_BASE && PS2_IO_BASE <= PS2_BIOS_BASE &&
++              PS2_IO_BASE <= PS2_SCRATCHPAD_BASE && PS2_IO_BASE >= PS2_RAM_SIZE);
++
+ static inline constexpr bool Ps2IsSpecialAddress(uint32_t addr)
+ {
++    // Main RAM, nearly every access of a game: one comparison instead of all the ranges.
++    if (addr < PS2_FIRST_SPECIAL_ADDRESS)
++        return false;
++
+     if (Ps2IsKseg23Address(addr))
+         return true;
+ 
+diff --git a/ps2xRuntime/include/runtime/ps2_memory.h b/ps2xRuntime/include/runtime/ps2_memory.h
+index 646a4f9..a39ec83 100644
+--- a/ps2xRuntime/include/runtime/ps2_memory.h
++++ b/ps2xRuntime/include/runtime/ps2_memory.h
+@@ -348,6 +348,8 @@ public:
+     void processVIF1Data(const uint8_t *data, uint32_t sizeBytes);
+     void processPendingTransfers();
+     std::vector<uint32_t> consumeCompletedDmacCauses();
++    // Whether the call above would return any, without its lock.
++    bool hasCompletedDmacCauses() const noexcept { return m_hasCompletedDmacCauses.load(std::memory_order_acquire); }
+ 
+     // Asynchronous VIF1 (opt-in). VIF1 DMA transfers and VIF1 register
+     // writes are queued to a worker thread (VIF codes, VU1 microprograms and
+@@ -448,6 +450,7 @@ public:
+     std::vector<PendingTransfer> m_pendingVif1Transfers;
+     std::mutex m_completedDmacMutex;
+     std::vector<uint32_t> m_completedDmacCauses;
++    std::atomic<bool> m_hasCompletedDmacCauses{false}; // written under the mutex
+ 
+     struct Vif1Job
+     {
+diff --git a/ps2xRuntime/src/lib/ps2_memory.cpp b/ps2xRuntime/src/lib/ps2_memory.cpp
+index a6784c0..5dc781c 100644
+--- a/ps2xRuntime/src/lib/ps2_memory.cpp
++++ b/ps2xRuntime/src/lib/ps2_memory.cpp
+@@ -339,6 +339,7 @@ bool PS2Memory::initialize(size_t ramSize)
+     {
+         std::lock_guard<std::mutex> lock(m_completedDmacMutex);
+         m_completedDmacCauses.clear();
++        m_hasCompletedDmacCauses.store(false, std::memory_order_release);
+     }
+     m_codeRegions.clear();
+     m_path3Masked = false;
+@@ -2464,6 +2465,7 @@ void PS2Memory::queueCompletedDmacCause(uint32_t cause)
+ {
+     std::lock_guard<std::mutex> lock(m_completedDmacMutex);
+     m_completedDmacCauses.push_back(cause);
++    m_hasCompletedDmacCauses.store(true, std::memory_order_release);
+ }
+ 
+ std::vector<uint32_t> PS2Memory::consumeCompletedDmacCauses()
+@@ -2471,6 +2473,7 @@ std::vector<uint32_t> PS2Memory::consumeCompletedDmacCauses()
+     std::lock_guard<std::mutex> lock(m_completedDmacMutex);
+     std::vector<uint32_t> causes;
+     causes.swap(m_completedDmacCauses);
++    m_hasCompletedDmacCauses.store(false, std::memory_order_release);
+     return causes;
+ }
+ 
+diff --git a/ps2xRuntime/src/lib/ps2_runtime.cpp b/ps2xRuntime/src/lib/ps2_runtime.cpp
+index a9657be..941b339 100644
+--- a/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -1542,6 +1542,9 @@ void PS2Runtime::completeAsyncVif1(uint8_t *rdram)
+ 
+ void PS2Runtime::drainCompletedDmacHandlers(uint8_t *rdram)
+ {
++    // Asked after every 32-bit store outside main RAM: almost never any.
++    if (!m_memory.hasCompletedDmacCauses())
++        return;
+     for (uint32_t cause : m_memory.consumeCompletedDmacCauses())
+     {
+         ps2_syscalls::dispatchDmacHandlersForCause(rdram, this, cause);
+@@ -2085,8 +2088,45 @@ uint32_t PS2Runtime::reserveAsyncCallbackStack(uint32_t size, uint32_t alignment
+     return top - 0x10u;
+ }
+ 
++namespace
++{
++    // The host place of an aligned access to the scratchpad at its usual address, or
++    // null: other addresses, its alias and misaligned accesses keep the general path.
++    // Games do their matrix work there, and that path translates, checks and may throw.
++    template <typename T>
++    inline uint8_t *scratchpadPlace(PS2Memory &memory, uint32_t vaddr)
++    {
++        static_assert((PS2_SCRATCHPAD_SIZE & (PS2_SCRATCHPAD_SIZE - 1u)) == 0u);
++        const uint32_t offset = vaddr - PS2_SCRATCHPAD_BASE;
++        constexpr uint32_t kAllowed = static_cast<uint32_t>(PS2_SCRATCHPAD_SIZE - sizeof(T));
++        return (offset & ~kAllowed) == 0u ? memory.getScratchpad() + offset : nullptr;
++    }
++
++    template <typename T>
++    inline bool loadScratchpad(PS2Memory &memory, uint32_t vaddr, T &value)
++    {
++        const uint8_t *place = scratchpadPlace<T>(memory, vaddr);
++        if (!place)
++            return false;
++        std::memcpy(&value, place, sizeof(T));
++        return true;
++    }
++
++    template <typename T>
++    inline bool storeScratchpad(PS2Memory &memory, uint32_t vaddr, const T &value)
++    {
++        uint8_t *place = scratchpadPlace<T>(memory, vaddr);
++        if (!place)
++            return false;
++        std::memcpy(place, &value, sizeof(T));
++        return true;
++    }
++}
++
+ uint8_t PS2Runtime::Load8(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ {
++    if (uint8_t value; loadScratchpad(m_memory, vaddr, value))
++        return value;
+     try
+     {
+         return m_memory.read8(vaddr);
+@@ -2100,6 +2140,8 @@ uint8_t PS2Runtime::Load8(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ 
+ uint16_t PS2Runtime::Load16(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ {
++    if (uint16_t value; loadScratchpad(m_memory, vaddr, value))
++        return value;
+     try
+     {
+         return m_memory.read16(vaddr);
+@@ -2113,6 +2155,8 @@ uint16_t PS2Runtime::Load16(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ 
+ uint32_t PS2Runtime::Load32(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ {
++    if (uint32_t value; loadScratchpad(m_memory, vaddr, value))
++        return value;
+     try
+     {
+         return m_memory.read32(vaddr);
+@@ -2126,6 +2170,8 @@ uint32_t PS2Runtime::Load32(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ 
+ uint64_t PS2Runtime::Load64(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ {
++    if (uint64_t value; loadScratchpad(m_memory, vaddr, value))
++        return value;
+     try
+     {
+         return m_memory.read64(vaddr);
+@@ -2139,6 +2185,8 @@ uint64_t PS2Runtime::Load64(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ 
+ __m128i PS2Runtime::Load128(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ {
++    if (__m128i value; loadScratchpad(m_memory, vaddr, value))
++        return value;
+     try
+     {
+         return m_memory.read128(vaddr);
+@@ -2153,6 +2201,8 @@ __m128i PS2Runtime::Load128(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr)
+ void PS2Runtime::Store8(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr, uint8_t value)
+ {
+     ps2TraceGuestWrite(rdram, vaddr, 1u, value, 0u, "WRITE8", ctx);
++    if (storeScratchpad(m_memory, vaddr, value))
++        return;
+     try
+     {
+         m_memory.write8(vaddr, value);
+@@ -2166,6 +2216,8 @@ void PS2Runtime::Store8(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr, uint8
+ void PS2Runtime::Store16(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr, uint16_t value)
+ {
+     ps2TraceGuestWrite(rdram, vaddr, 2u, value, 0u, "WRITE16", ctx);
++    if (storeScratchpad(m_memory, vaddr, value))
++        return;
+     try
+     {
+         m_memory.write16(vaddr, value);
+@@ -2179,6 +2231,11 @@ void PS2Runtime::Store16(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr, uint
+ void PS2Runtime::Store32(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr, uint32_t value)
+ {
+     ps2TraceGuestWrite(rdram, vaddr, 4u, value, 0u, "WRITE32", ctx);
++    if (storeScratchpad(m_memory, vaddr, value))
++    {
++        drainCompletedDmacHandlers(rdram);
++        return;
++    }
+     try
+     {
+         m_memory.write32(vaddr, value);
+@@ -2193,6 +2250,8 @@ void PS2Runtime::Store32(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr, uint
+ void PS2Runtime::Store64(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr, uint64_t value)
+ {
+     ps2TraceGuestWrite(rdram, vaddr, 8u, value, 0u, "WRITE64", ctx);
++    if (storeScratchpad(m_memory, vaddr, value))
++        return;
+     try
+     {
+         m_memory.write64(vaddr, value);
+@@ -2208,6 +2267,8 @@ void PS2Runtime::Store128(uint8_t *rdram, R5900Context *ctx, uint32_t vaddr, __m
+     alignas(16) uint64_t _parts[2];
+     _mm_storeu_si128(reinterpret_cast<__m128i *>(_parts), value);
+     ps2TraceGuestWrite(rdram, vaddr, 16u, _parts[0], _parts[1], "WRITE128", ctx);
++    if (storeScratchpad(m_memory, vaddr, value))
++        return;
+     try
+     {
+         m_memory.write128(vaddr, value);

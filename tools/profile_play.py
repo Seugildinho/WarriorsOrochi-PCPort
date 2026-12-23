@@ -212,6 +212,26 @@ def thread_description(handle):
     return ''
 
 
+def category(name):
+    """What a function of the port is for: the flat lists of names hide the totals."""
+    module, _, function = name.partition('!')
+    if module != 'WarriorsOrochi':
+        return 'Windows, driver e bibliotecas'
+    if 'Spu2' in function:
+        return 'som (SPU2)'
+    if 'iop::' in function:
+        return 'processador de som (IOP)'
+    if re.search(r'FUN_|orochi_block|_0x[0-9a-f]+$', function):
+        return 'codigo do jogo'
+    if re.search(r'VU1|vu[A-Z]|fmac', function):
+        return 'VU0/VU1'
+    if re.search(r'^GS|isa_native|^GSState|Pcsx2', function):
+        return 'desenho (GS)'
+    if re.search(r'PS2Memory|Load\d|Store\d|inRange|Ps2Fast', function):
+        return 'acesso a memoria'
+    return 'resto do port'
+
+
 def slow_windows(log):
     """[(start, end)] in perf_counter milliseconds, from the port's slow-second lines."""
     windows = []
@@ -382,6 +402,10 @@ def main():
             if not busy:
                 continue
             lines.append(f'-- thread {tid} [{thread_label(tid)}] ({total} amostras)')
+            kinds = collections.Counter()
+            for name, count in busy:
+                kinds[category(name)] += count
+            lines.append('   por tipo: ' + ', '.join(f'{kind} {100 * count / total:.1f}%' for kind, count in kinds.most_common()))
             for name, count in busy[:20]:
                 lines.append(f'   {100 * count / total:5.1f}%  {name}')
         lines.append('')

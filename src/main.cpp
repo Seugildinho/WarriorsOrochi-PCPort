@@ -28,6 +28,7 @@
 #include "native_sif.h"
 #include "crash_dump.h"
 #include "memory_watch.h"
+#include "memory_path_regression.h"
 #include <cstdlib>
 #include <exception>
 #include <filesystem>
@@ -80,6 +81,7 @@ int main(int argc, char **argv)
     std::cout.setf(std::ios::unitbuf);
     std::cerr.setf(std::ios::unitbuf);
     if (argc == 2 && std::string(argv[1]) == "--test-dma") return runDmaRegressionTests();
+    if (argc == 2 && std::string(argv[1]) == "--test-memory") return runMemoryPathRegressionTests();
     if (argc == 2 && std::string(argv[1]) == "--test-vsync") return runVSyncRegressionTests();
     if (argc == 2 && std::string(argv[1]) == "--test-gif") return runGifRegressionTests();
     if (argc == 2 && std::string(argv[1]) == "--test-display") return runDisplayRegressionTests();

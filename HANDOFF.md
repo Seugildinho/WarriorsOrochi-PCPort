@@ -238,6 +238,13 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   registradores e transferências (`GSRasterBackend::DrawsPrimitives`). `orochi_gif_bench` (tools/gif_bench_main.cpp) passa
   gravações reais pelos dois modos: estado e chamadas iguais em 450 VBlanks; batalha 2,01 → 0,36 ms por VBlank. A ponte
   (`OrochiPcsx2Gs::Packet`) junta os pacotes que a thread do GS ainda não pegou, em blocos de até 128 KB.
+- **Acesso à memória mais curto (23/12, patch 0088):** a memória rápida (scratchpad, contas de matriz) ia pelo caminho geral,
+  e cada gravação de 32 bits nela pegava uma tranca só para saber se algum DMA terminou: 19,2 → 2,8 ns. A RAM comum passa
+  por um teste de faixa em vez de seis. `--test-memory` compara com o caminho geral em todos os endereços e tamanhos.
+- **IOP: bibliotecas por número (23/12, patch 0089):** cada chamada de sistema do processador de som comparava o nome com
+  até 19 textos. Som do driver nos menus idêntico amostra por amostra ao da versão anterior (4,5 s, `OROCHI_SPU2_WAV`).
+  GameThread no menu: 127 → 99 ms por segundo (uma medição; IOP e SPU2 ainda são metade disso). Falta medir em batalha: o
+  relatório do atalho agora soma cada thread por tipo ("por tipo:").
 - **Detector de textura esticada:** agora só com `OROCHI_SPIKES=1` (ele precisa dos vértices, então pesa na medição) e
   ignora o que está fora da tela: 0 alarmes na gravação de 23/12 10h23, 10 acertos na de 22/12 23h58.
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma
