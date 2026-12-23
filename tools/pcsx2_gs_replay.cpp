@@ -74,7 +74,7 @@ int main(int argc, char **argv)
         frames.push_back(std::move(frame));
     }
 
-    const int count = argc > 3 ? std::atoi(argv[3]) : 300;
+    const int requested = argc > 3 ? std::atoi(argv[3]) : 300;
     Pcsx2Config::GSOptions options;
     EmuFolders::Resources = argv[1];
     options.Renderer = GSRendererType::DX11;
@@ -177,7 +177,12 @@ int main(int argc, char **argv)
     query.Query = D3D11_QUERY_EVENT;
     device->GetD3DDevice()->CreateQuery(&query, &finished);
 
-    constexpr int kWarmup = 30;
+    // OROCHI_REPLAY_SEQUENCE=<prefix>: every captured VBlank, in order, as
+    // <prefix>NNNN.pgm (grey), after one pass to warm up: shows what moves from
+    // one frame to the next (tools/measure_shaking.py).
+    const char *const sequence = std::getenv("OROCHI_REPLAY_SEQUENCE");
+    const int kWarmup = sequence ? static_cast<int>(frames.size()) : 30;
+    const int count = sequence ? static_cast<int>(frames.size()) : requested;
     auto start = std::chrono::steady_clock::now();
     for (int frame = 0; frame < count + kWarmup; ++frame)
     {
@@ -198,6 +203,20 @@ int main(int argc, char **argv)
         BOOL done = FALSE;
         while (device->GetD3DContext()->GetData(finished, &done, sizeof(done), 0) != S_OK || !done)
             ;
+        u32 shotWidth = 0, shotHeight = 0;
+        std::vector<u32> pixels;
+        if (sequence && frame >= kWarmup &&
+            GSSaveSnapshotToMemory(static_cast<u32>(width), static_cast<u32>(height), true, false, &shotWidth, &shotHeight, &pixels))
+        {
+            char name[16];
+            std::snprintf(name, sizeof(name), "%04d.pgm", frame - kWarmup);
+            std::ofstream out(std::string(sequence) + name, std::ios::binary);
+            out << "P5\n" << shotWidth << ' ' << shotHeight << "\n255\n";
+            std::string grey(pixels.size(), '\0');
+            for (size_t i = 0; i < pixels.size(); ++i)
+                grey[i] = static_cast<char>(((pixels[i] & 0xFF) * 77 + ((pixels[i] >> 8) & 0xFF) * 150 + ((pixels[i] >> 16) & 0xFF) * 29) >> 8);
+            out.write(grey.data(), static_cast<std::streamsize>(grey.size()));
+        }
     }
     const double wall = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
     g_perfmon.Update();
