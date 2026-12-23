@@ -8,6 +8,9 @@
 //                                         (o endereco muda com a fase) e vigia
 //                                         <desl> bytes depois do comeco deles
 //
+// Limite conhecido: com um endereco armado, a janela do port para de responder
+// (controles e botoes automaticos); o jogo e o registro continuam.
+//
 // Cada escritor novo sai uma vez no log, com a pilha em "modulo+deslocamento":
 // tools/crash_symbols.py <log> mostra as funcoes e linhas.
 class PS2Runtime;

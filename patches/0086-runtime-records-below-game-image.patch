@@ -1,0 +1,50 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/Syscalls/Helpers/State.h b/ps2xRuntime/src/lib/Kernel/Syscalls/Helpers/State.h
+index d6b7549..5769ee4 100644
+--- a/ps2xRuntime/src/lib/Kernel/Syscalls/Helpers/State.h
++++ b/ps2xRuntime/src/lib/Kernel/Syscalls/Helpers/State.h
+@@ -242,21 +242,27 @@ inline std::filesystem::path g_host_cwd;
+ inline std::filesystem::path g_cdrom_cwd;
+ inline std::string g_ps2_cwd_device = "host0";
+ 
++// The runtime's own records in guest RAM. They sit below the game's image
++// (0x100000), after the runtime heap (SetupHeap ends it at kRuntimePoolsBase):
++// the top of RAM they used belongs to the game. Orochi loads models there, so a
++// server record turned into vertices, its buffer field into an address made of
++// a float, and every sound call copied its packet over another model.
++static constexpr uint32_t kRuntimePoolsBase = 0x000D0000;
+ static constexpr uint32_t kRpcPacketSize = 64;
+-static constexpr uint32_t kRpcPacketPoolBase = 0x01F00000;
++static constexpr uint32_t kRpcPacketPoolBase = kRuntimePoolsBase;
+ static constexpr uint32_t kRpcPacketPoolBytes = 0x00010000;
+ static constexpr uint32_t kRpcPacketPoolCount = kRpcPacketPoolBytes / kRpcPacketSize;
+-static constexpr uint32_t kRpcServerPoolBase = 0x01F10000;
++static constexpr uint32_t kRpcServerPoolBase = 0x000E0000;
+ static constexpr uint32_t kRpcServerPoolBytes = 0x00010000;
+ static constexpr uint32_t kRpcServerStride = 0x80;
+ static constexpr uint32_t kRpcServerPoolCount = kRpcServerPoolBytes / kRpcServerStride;
+ 
+-static constexpr uint32_t kTlsPoolBase = 0x01F20000;
+-static constexpr uint32_t kTlsPoolBytes = 0x00010000;
++static constexpr uint32_t kTlsPoolBase = 0x000F0000;
++static constexpr uint32_t kTlsPoolBytes = 0x0000F000;
+ static constexpr uint32_t kTlsBlockSize = 0x100;
+ static constexpr uint32_t kTlsPoolCount = kTlsPoolBytes / kTlsBlockSize;
+ 
+-static constexpr uint32_t kBootModePoolBase = 0x01F30000;
++static constexpr uint32_t kBootModePoolBase = 0x000FF000;
+ static constexpr uint32_t kBootModePoolBytes = 0x00001000;
+ 
+ static constexpr uint32_t kSifRpcModeNowait = 0x01;
+diff --git a/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp b/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
+index 855a0ce..20f1bab 100644
+--- a/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Syscalls/System.cpp
+@@ -568,7 +568,7 @@ namespace ps2_syscalls
+             // at heapBase, each packet overwrote whatever file the game had
+             // loaded first, which lost stage textures.
+             static constexpr uint32_t kRuntimeHeapBase = 0x00080000u;
+-            static constexpr uint32_t kRuntimeHeapEnd = 0x00100000u;
++            static constexpr uint32_t kRuntimeHeapEnd = kRuntimePoolsBase;
+             s_gameHeapLimit = heapLimit;
+             runtime->configureGuestHeap(kRuntimeHeapBase, kRuntimeHeapEnd);
+ 

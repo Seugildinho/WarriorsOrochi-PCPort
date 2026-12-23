@@ -3,9 +3,13 @@
 #include "runtime/ps2_memory.h"
 #include "runtime/ee_scheduler.h"
 #include "../vendor/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/SIF.h"
+#include "../vendor/PS2Recomp/ps2xRuntime/src/lib/Kernel/Syscalls/RPC.h"
 #include <array>
+#include <algorithm>
+#include <cstring>
 #include <iostream>
 #include <memory>
+#include <vector>
 #include <orochi_addresses.h>
 
 namespace {
@@ -118,6 +122,42 @@ bool installOrochiSifFunctions(PS2Runtime &runtime) {
         runtime.replaceFunction(freeSysMemoryPc,freeSysMemory);
 }
 
+// RPC calls must not touch the game's memory (from its image up), whatever the
+// game loads there after binding: a character model was overwritten that way.
+// Only the client record and the reply buffer may change.
+bool testRpcLeavesGameMemory(PS2Runtime &runtime) {
+    constexpr uint32_t client=0x200000,send=0x210000,reply=0x220000,stack=0x230000,image=0x100000,sendSize=0x440;
+    constexpr uint32_t versionSid=0x80001300u,versionCall=0x80001363u; // DBCMAN's version query: no side effects
+    auto *ram=runtime.memory().getRDRAM();
+    auto call=[&](void (*function)(uint8_t *,R5900Context *,PS2Runtime *),std::initializer_list<uint32_t> arguments) {
+        R5900Context context{};
+        int reg=4;
+        for(const uint32_t value:arguments) context.r[reg++]=_mm_set_epi64x(0,value);
+        context.r[29]=_mm_set_epi64x(0,stack);
+        function(ram,&context,&runtime);
+    };
+    runtime.loadIopModule("rom0:DBCMAN"); // a service can only be bound once its module is there
+    call(ps2_syscalls::SifInitRpc,{});
+    call(ps2_syscalls::SifBindRpc,{client,versionSid,0});
+    const uint32_t record=runtime.memory().read32(client+36);
+    if(!record) { std::cout << "[SIF regression] DBCMAN could not be bound\n"; return false; }
+    std::memset(ram+0x1f00000,0x3d,0x100000); // a model: floats near 0.05
+    for(uint32_t i=0;i<sendSize;++i) ram[send+i]=uint8_t(i*7u+1u);
+    auto damaged=[&] {
+        std::vector<uint8_t> before(ram+image,ram+PS2_RAM_SIZE);
+        call(ps2_syscalls::SifCallRpc,{client,versionCall,0,send,sendSize,reply,16,0});
+        std::memcpy(before.data()+client-image,ram+client,64);
+        std::memcpy(before.data()+reply-image,ram+reply,16);
+        return !std::equal(before.begin(),before.end(),ram+image);
+    };
+    const bool intact=!damaged() && record+0x80u<=image;
+    // The check itself must see the defect: a record holding a float for an address.
+    runtime.memory().write32(record+8,0x3d6bfed6u);
+    const bool detects=damaged();
+    runtime.memory().write32(record+8,0);
+    return intact && detects;
+}
+
 int runSifRegressionTests() {
     auto runtime=std::make_unique<PS2Runtime>();
     if(!runtime->memory().initialize() || !installOrochiSifFunctions(*runtime)) return 2;
@@ -160,6 +200,8 @@ int runSifRegressionTests() {
         !runtime->freeIopMemory(sysBlock);
     std::cout << "[SIF regression] game IOP-heap frees release stub allocations (3 movie buffers): "
         << (heapReleased && sysReleased?"PASS":"FAIL") << '\n';
+    const bool gameMemory=testRpcLeavesGameMemory(*runtime);
+    std::cout << "[SIF regression] RPC calls leave the game's memory alone: " << (gameMemory?"PASS":"FAIL") << '\n';
     return absent && queued && delivered && testReaderPassed && preserved &&
-        heapReleased && sysReleased?0:1;
+        heapReleased && sysReleased && gameMemory?0:1;
 }
