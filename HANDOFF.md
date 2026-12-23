@@ -223,11 +223,16 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   comandos de som para lá: em Ueda, em cima do modelo do Zhao Yun (membro 137 do LINKDATA.BNS). No sentido contrário, o
   port também escrevia nas fichas e sujava o modelo carregado ali. Depende da fase, por isso ia e vinha. As quatro reservas
   (pacotes, servidores, TLS, bootmode) foram para 0xD0000-0x100000, abaixo da imagem; o heap do runtime termina em 0xD0000.
-  Teste: `--test-sif`, "RPC calls leave the game's memory alone". Confirmado pelo usuário jogando em 23/12.
+  Teste: `--test-sif`, "RPC calls leave the game's memory alone". Confirmado pelo usuário jogando em 23/12;
+  na gravação das 10h23 o modelo do Zhao Yun está inteiro em 30 de 30 quadros, na mesma fase.
 - **Vigia de memória (`src/memory_watch.cpp`, `OROCHI_WATCH`):** breakpoints de dados do processador; cada escritor novo sai
   no log com a pilha (`tools/crash_symbols.py <log>` dá função e linha). `find:<hex>+<desl>` acha o modelo em qualquer
   endereço. Limite: com um endereço armado, a janela para de responder (sem controles, sem botões do `run_probe`); o jogo
   segue e registra. Ao gravar um defeito, a memória do jogo também é salva (`logs/defeito-memoria-<hora>.bin`).
+- **Medição de 23/12, 10h23 (5x, 16:9, Ueda, PC livre):** nenhum segundo de batalha abaixo de 57 em ~50 s; os 11 segundos
+  lentos são vídeos e a entrada na fase. GameThread 34%, GIF 33%, VU1 31%, GS 26% do tempo.
+- **Detector de textura esticada, próximo ajuste:** os 14 alertas dessa medição são um objeto distante fora da tela (x > 512).
+  Falta ignorar triângulos que não tocam a área visível (`src/spike_detector.h` e `tools/find_spikes.py`).
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma
   cena do jogo: a GameThread gasta 115 ms de CPU por segundo com o PC livre e 474 com uma carga igual à do render (12
   processos). Prioridade não resolve (acima do normal 474, alta 487, render em mínima 488; render com 4 processos 342): a
