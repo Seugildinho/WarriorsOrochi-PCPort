@@ -55,6 +55,8 @@ void applyOrochiSettings(const OrochiSettings &settings)
     setDefault("OROCHI_SPU2", settings.audio ? "1" : "0");
     setDefault("OROCHI_VOLUME", std::to_string(settings.volume));
     setDefault("OROCHI_CROWD", std::to_string(settings.crowd));
+    if (settings.screenRate && settings.pcsx2)
+        setDefault("OROCHI_SCREEN_RATE", "match");
     setDefault("OROCHI_AUTOSAVE", settings.autoSave ? "1" : "0");
     {
         std::string cheats;

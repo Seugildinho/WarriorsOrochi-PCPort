@@ -40,7 +40,8 @@ Não é emulação do jogo inteiro: o código do PS2 vira código C++ e é compi
 1. **[Baixe o port (zip)](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/releases/latest/download/WarriorsOrochi-Port-Windows.zip)** e extraia numa pasta com permissão de escrita (não use *Arquivos de Programas*).
 2. Abra **`WarriorsOrochi-Setup.exe`**.
 3. Na aba **Jogo**, escolha a sua ISO em *Selecionar outra ISO*.
-4. Na mesma aba, *Frequência* escolhe 60 Hz (padrão) ou 50 Hz.
+4. Na mesma aba, *Frequência* escolhe 60 Hz (padrão) ou 50 Hz, e *Monitor na tela cheia* põe um monitor
+   de 75, 100 ou 144 Hz na taxa do jogo enquanto ele cobre a tela (movimento mais regular).
 5. Ajuste as abas **Gráficos**, **Áudio**, **Controles** e **Trapaças** como quiser e clique em **Salvar e jogar**. Em *Gráficos*, a resolução *Automática* acompanha a tela (1080p usa 5x; se a placa de vídeo não aguentar, escolha menos).
 
 Depois disso, basta abrir **`WarriorsOrochi.exe`**. Para trocar a ISO ou as opções, abra o Setup de novo.
@@ -121,6 +122,7 @@ git clone https://github.com/PCSX2/pcsx2.git thirdparty/pcsx2
 git -C thirdparty/pcsx2 checkout fd9d310ccbb6b8b62c976da8886a3c8fd3a10ff3
 git -C thirdparty/pcsx2 apply ../../patches/pcsx2/0001-gs-d3d11-without-dx12-vulkan.patch
 git -C thirdparty/pcsx2 apply ../../patches/pcsx2/0002-sprite-edge-inset.patch
+git -C thirdparty/pcsx2 apply ../../patches/pcsx2/0003-swap-chain-accessor.patch
 python tools/inspect_game.py
 python tools/workflow.py tools
 python tools/workflow.py analyze

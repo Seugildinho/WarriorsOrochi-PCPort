@@ -125,6 +125,9 @@ struct OrochiSettings
     // Frequencia (so a versao europeia): false = 60 Hz (padrao, ritmo da versao USA),
     // true = 50 Hz (o jogo PAL original). Vira OROCHI_50HZ / OrochiGamePatches::pal60.
     bool refresh50 = false;
+    // Monitor na tela cheia: true = na taxa do jogo enquanto ele cobre a tela
+    // (OROCHI_SCREEN_RATE=match, screen_rate.h); false = nao mexe no monitor.
+    bool screenRate = false;
     // Cheats (OROCHI_CHEATS): damage ignored; life, musou and growth points kept full.
     bool cheatInvincible = false, cheatLife = false, cheatMusou = false, cheatPoints = false;
     // Controles (aba Controles do Setup; lidos no jogo por ps2_pad.cpp):

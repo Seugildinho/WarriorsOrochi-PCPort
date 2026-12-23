@@ -26,6 +26,7 @@ namespace Gdiplus
 #include <gdiplus.h>
 
 #include "pcsx2_runtime.h"
+#include "screen_rate.h"
 
 #include <cwchar>
 #include <string>
@@ -44,6 +45,7 @@ namespace
     HWND s_child = nullptr;
     constexpr UINT_PTR kTitleTimer = 0xF12;
     constexpr UINT_PTR kChordTimer = 0xF09; // looks for L3+R3 while captures are on
+    constexpr UINT_PTR kScreenRateTimer = 0xF10; // screen_rate.h: has the game gone full screen?
     wchar_t s_title[256]{};
 
     // raylib's own F12 screenshot reads its OpenGL frame, which PCSX2's
@@ -160,6 +162,13 @@ namespace
                 saveScreenshot(window);
             return 0;
         }
+        if (message == WM_TIMER && w == kScreenRateTimer)
+        {
+            orochiScreenRateTick(window, false);
+            return 0;
+        }
+        if (message == WM_CLOSE || message == WM_DESTROY)
+            orochiScreenRateTick(window, true);
         if ((message == WM_KEYDOWN || message == WM_KEYUP) && w == VK_F12)
         {
             if (message == WM_KEYDOWN && (l & (1 << 30)) == 0)
@@ -205,6 +214,8 @@ void *OrochiPcsx2Window::Create(void *parentWindow, unsigned &width, unsigned &h
             SetWindowLongPtrW(parent, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(parentProcedure)));
     if (s_child && std::getenv("OROCHI_GIF_CAPTURE"))
         SetTimer(parent, kChordTimer, 50, nullptr);
+    if (s_child && std::getenv("OROCHI_SCREEN_RATE"))
+        SetTimer(parent, kScreenRateTimer, 500, nullptr);
     return s_child;
 }
 

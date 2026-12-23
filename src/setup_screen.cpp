@@ -56,6 +56,7 @@ namespace
         Browse,
         AutoSave,
         Refresh,
+        ScreenRate,
         Renderer,
         Scale,
         Aspect,
@@ -98,6 +99,7 @@ namespace
         case Row::Browse:
         case Row::AutoSave:
         case Row::Refresh:
+        case Row::ScreenRate:
             return Tab::Game;
         case Row::Renderer:
         case Row::Scale:
@@ -963,6 +965,8 @@ namespace
 #else
                 return false; // a versao USA e NTSC: so 60 Hz
 #endif
+            case Row::ScreenRate:
+                return m_settings.pcsx2 && m_settings.fullscreen;
             case Row::Scale:
             case Row::Aspect:
             case Row::Deinterlace:
@@ -986,6 +990,7 @@ namespace
             case Row::Browse: return "Selecionar outra ISO";
             case Row::AutoSave: return "Save automático";
             case Row::Refresh: return "Frequência";
+            case Row::ScreenRate: return "Monitor na tela cheia";
             case Row::Renderer: return "Renderizador";
             case Row::Scale: return "Resolução interna";
             case Row::Aspect: return "Proporção da tela";
@@ -1072,6 +1077,11 @@ namespace
 #else
                 return "60 Hz (versão NTSC)";
 #endif
+            case Row::ScreenRate:
+                // Linha travada: o motivo aparece no proprio valor.
+                if (!s.fullscreen)
+                    return "Só na tela cheia";
+                return s.screenRate ? "Acompanhar o jogo" : "Não mexer";
             case Row::Renderer:
                 // Linha travada (build sem PCSX2): o motivo aparece no proprio valor,
                 // porque o foco (e o texto de ajuda) nao para em linha travada.
@@ -1161,6 +1171,9 @@ namespace
             case Row::Refresh:
                 return "60 Hz: o jogo europeu roda no ritmo e na imagem da versão americana (NTSC), mais fluido. "
                        "50 Hz: o jogo PAL como saiu na Europa, mais lento e com 512 linhas.";
+            case Row::ScreenRate:
+                return "Monitores de 75, 100 ou 144 Hz mostram os 60 quadros do jogo em tempos desiguais. "
+                       "Acompanhar o jogo: o monitor fica em 60 Hz só durante a tela cheia e volta sozinho.";
             case Row::AutoSave:
                 return "Ao fim de cada batalha o jogo salva sozinho, sem perguntar. O save anterior fica "
                        "guardado na pasta mc0-backup. Durante a batalha, salve pelo menu de pausa.";
@@ -1260,6 +1273,9 @@ namespace
                 break;
             case Row::Refresh:
                 s.refresh50 = !s.refresh50;
+                break;
+            case Row::ScreenRate:
+                s.screenRate = !s.screenRate;
                 break;
             case Row::Renderer:
                 s.pcsx2 = !s.pcsx2;

@@ -317,6 +317,7 @@ public:
 
 	__fi static GSDevice11* GetInstance() { return static_cast<GSDevice11*>(g_gs_device.get()); }
 	__fi ID3D11Device1* GetD3DDevice() const { return m_dev.get(); }
+	__fi IDXGISwapChain1* GetSwapChain() const { return m_swap_chain.get(); } // Orochi: src/display_pacing.cpp
 	__fi ID3D11DeviceContext1* GetD3DContext() const { return m_ctx.get(); }
 
 	bool Create(GSVSyncMode vsync_mode, bool allow_present_throttle) override;

@@ -159,6 +159,7 @@ void MTGS::ToggleSoftwareRendering() {}
 
 namespace { bool g_orochiPalVideo = false; }
 void OrochiPcsx2Host::SetPalVideo(bool pal) { g_orochiPalVideo = pal; }
+bool OrochiPcsx2Host::PalVideo() { return g_orochiPalVideo; }
 const char *ReportVideoMode() { return g_orochiPalVideo ? "PAL" : "NTSC"; }
 const char *ReportInterlaceMode() { return "Interlaced"; }
 double GetVerticalFrequency() { return g_orochiPalVideo ? 50.0 : 59.94; }

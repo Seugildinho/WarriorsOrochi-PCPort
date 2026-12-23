@@ -26,6 +26,8 @@
 #include "common/Console.h"
 #include "GS/GS.h"
 #include "GS/Renderers/Common/GSRenderer.h"
+#include "GS/Renderers/DX11/GSDevice11.h"
+#include "display_pacing.h"
 
 #include <algorithm>
 #include <atomic>
@@ -418,7 +420,13 @@ namespace
         // The display reads the current ratio (PCSX2's VM sets it per FMV).
         EmuConfig.GS.AspectRatio = options.AspectRatio;
         EmuConfig.CurrentAspectRatio = options.AspectRatio;
-        const bool open = GSopen(options, GSRendererType::DX11, s_privileged, GSVSyncMode::Disabled, false);
+        // Frames go out at once (what FreeSync needs) until the screen proves to run at
+        // the game's rate. Then Mailbox: the newest frame is shown at the next refresh,
+        // never torn, and display_pacing.cpp keeps the two in step.
+        const char *const forced = std::getenv("OROCHI_PRESENT"); // 0 at once, 1 wait for the screen, 2 mailbox
+        GSVSyncMode present = forced ? static_cast<GSVSyncMode>(std::clamp(std::atoi(forced), 0, 2)) : GSVSyncMode::Disabled;
+        unsigned otherMode = 0u; // frames in a row that asked for the other mode
+        const bool open = GSopen(options, GSRendererType::DX11, s_privileged, present, false);
         {
             std::lock_guard lock(s_mutex);
             s_ready = true;
@@ -445,6 +453,18 @@ namespace
                 case Command::Kind::VSync:
                     writeRegisters(command.registers, command.odd);
                     GSvsync(command.odd ? 1u : 0u, true);
+                    if (GSDevice11 *device = GSDevice11::GetInstance())
+                    {
+                        orochiFramePresented(device->GetSwapChain(), OrochiPcsx2Host::PalVideo() ? 0.020 : 0.016667);
+                        const GSVSyncMode suited = orochiScreenInStep() ? GSVSyncMode::Mailbox : GSVSyncMode::Disabled;
+                        otherMode = !forced && suited != present ? otherMode + 1u : 0u;
+                        if (otherMode == 120u)
+                        {
+                            otherMode = 0u;
+                            present = suited;
+                            GSSetVSyncMode(present, false);
+                        }
+                    }
                     {
                         std::lock_guard lock(s_mutex);
                         --s_vsyncsQueued;

@@ -276,6 +276,22 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   `tools/measure_shaking.py <pasta> [região em %]` dá o deslocamento entre quadros (0,5 = meia linha, o defeito antigo).
   Nas 5 gravações de batalha com caixa de texto (22/12) o texto fica parado: 0,001 a 0,055 ponto em 640 linhas, nenhuma ida
   e volta. A tremedeira relatada em 22/12 não aparece mais nos dados; falta o usuário confirmar jogando.
+- **Fases testadas pelo Claude (23/12):** as três liberadas no save (Ueda, Hasedō nos dois modos e a do pântano à noite),
+  90-110 s de luta cada: imagem normal, nenhum corte no som, memória estável (0,95-1,07 GB). As pausas de 100-500 ms vistas
+  nos testes eram efeitos (shaders) compilados na primeira vez, porque a pasta de teste começou com o cache vazio; o cache do
+  jogador tem 41 MB prontos e o registro dele mostra uma pausa só. Testes agora partem de uma cópia desse cache.
+- **Fluidez na tela (23/12, patch 0094, `display_pacer.h`, `screen_rate.h`):** o jogo entregava 60 quadros por segundo sem
+  saber quando o monitor atualiza. Se a tela tem a taxa do jogo (ou múltiplo), o período do VBlank ganha até 0,36% para o
+  quadro chegar sempre a 30% do intervalo, e a apresentação passa a Mailbox; nas outras segue imediata (FreeSync possível).
+  `OROCHI_PACING=0` desliga; `OROCHI_PACING_LOG=1` imprime a cada 300 quadros quantos duraram mais ou menos que os outros.
+  As atualizações vêm de `IDXGIOutput::WaitForVBlank` no monitor onde a janela está: as estatísticas da swap chain descrevem
+  sempre o monitor principal. Medido no de 60,002 Hz: ponto 0,30 ± 0,03 estável; antes andava 0,018 a cada 5 s, cruzando a
+  zona de tremor por ~16 s a cada 4,6 min. `--test-pacing` simula monitores de 50 a 144 Hz e o relógio com atrasos.
+  Batalha de Hasedō com a tropa, 60 Hz: todos os quadros com a mesma duração, nenhum segundo lento. A troca de 100 para 60 Hz
+  na tela cheia não foi vista funcionando: o driver aceita o modo (`CDS_TEST`), falta o usuário ligar a opção e conferir.
+  O monitor principal do usuário está a **100 Hz**: 1 em cada 3 quadros dura 10 ms e os outros 20, sempre. Opção nova no
+  Setup, aba Jogo, *Monitor na tela cheia* = *Acompanhar o jogo* (`screen_rate=match`, desligada por padrão): 60 Hz só
+  enquanto a tela cheia estiver aberta (modo temporário do Windows, `CDS_FULLSCREEN`).
 - **Detector de textura esticada:** agora só com `OROCHI_SPIKES=1` (ele precisa dos vértices, então pesa na medição) e
   ignora o que está fora da tela: 0 alarmes na gravação de 23/12 10h23, 10 acertos na de 22/12 23h58.
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma

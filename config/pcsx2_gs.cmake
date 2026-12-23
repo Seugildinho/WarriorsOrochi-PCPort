@@ -47,6 +47,7 @@ if(NOT TARGET pcsx2_gs)
         # GS core and the shared renderer code
         ${PCSX2_ROOT}/pcsx2/Pcsx2Config.cpp ${PCSX2_ROOT}/pcsx2/SourceLog.cpp ${WARRIORS_ROOT}/src/pcsx2_host.cpp
         ${WARRIORS_ROOT}/src/pcsx2_gs_bridge.cpp
+        ${WARRIORS_ROOT}/src/display_pacing.cpp
         ${gs}/GS.cpp ${gs}/GSClut.cpp ${gs}/GSDrawingContext.cpp ${gs}/GSDrawingEnvironment.cpp
         ${gs}/GSLocalMemory.cpp ${gs}/GSPerfMon.cpp ${gs}/GSRingHeap.cpp ${gs}/GSState.cpp ${gs}/GSTables.cpp
         ${gs}/GSUtil.cpp ${gs}/GSVector.cpp ${gs}/MultiISA.cpp

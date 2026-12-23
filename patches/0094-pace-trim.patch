@@ -1,0 +1,31 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 1e20f8f..deb0345 100644
+--- a/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -4,11 +4,16 @@
+ #include "ps2_runtime_macros.h"
+ 
+ #include <algorithm>
++#include <atomic>
+ #include <cassert>
+ #include <cstring>
+ #include <limits>
+ #include <stdexcept>
+ 
++// Nanoseconds added to each VBlank's host period, to keep the game in step with the
++// screen (the port's display_pacing.cpp). Zero: the console's own rate.
++std::atomic<int32_t> g_orochiPaceTrimNs{0};
++
+ namespace
+ {
+     constexpr int KE_OK = 0;
+@@ -1975,7 +1980,8 @@ void EeScheduler::processDueDeadlines()
+                 // After a slow stretch the host deadlines lie in the past; the
+                 // game would then run above 60 VBlanks per second until it
+                 // caught up. Keep at most one period of lateness instead.
+-                auto nextHostDeadline = scheduled.hostDeadline + vblankPeriod();
++                auto nextHostDeadline = scheduled.hostDeadline + vblankPeriod() +
++                                        std::chrono::nanoseconds(g_orochiPaceTrimNs.load(std::memory_order_relaxed));
+                 const auto hostNow = std::chrono::steady_clock::now();
+                 if (nextHostDeadline + vblankPeriod() < hostNow)
+                     nextHostDeadline = hostNow;

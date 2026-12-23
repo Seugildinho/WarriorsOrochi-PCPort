@@ -39,6 +39,8 @@ function(warriors_attach_generated_code)
         "${WARRIORS_ROOT}/src/crash_dump.cpp"
         "${WARRIORS_ROOT}/src/memory_watch.cpp" "${WARRIORS_ROOT}/src/memory_path_regression.cpp"
         "${WARRIORS_ROOT}/src/audio_regression.cpp"
+        "${WARRIORS_ROOT}/src/pacing_regression.cpp"
+        "${WARRIORS_ROOT}/src/screen_rate.cpp"
         "${WARRIORS_ROOT}/src/orochi.rc")
     set_source_files_properties("${WARRIORS_ROOT}/src/game_settings.cpp" "${WARRIORS_ROOT}/src/orochi_settings.cpp"
         "${WARRIORS_ROOT}/src/setup_win32.cpp" "${WARRIORS_ROOT}/src/disc_image.cpp"

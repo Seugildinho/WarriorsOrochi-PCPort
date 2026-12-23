@@ -12,6 +12,7 @@ namespace OrochiPcsx2Host
     void SetRenderWindow(void *hwnd, unsigned width, unsigned height);
     // PAL video (the European game at 50 Hz): reported to the GS as PAL at 50 Hz.
     void SetPalVideo(bool pal);
+    bool PalVideo();
     // The disc serial reported to the GS (names GS dumps and screenshots and the
     // textures/<serial> replacement folder): the build's region (SLUS-21662 / SLES-54875).
     void SetDiscSerial(const char *serial);
