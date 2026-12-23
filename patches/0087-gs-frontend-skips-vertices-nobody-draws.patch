@@ -1,0 +1,93 @@
+diff --git a/ps2xRuntime/include/runtime/gs/gs_backend.h b/ps2xRuntime/include/runtime/gs/gs_backend.h
+index 3f00d01..7ab0c29 100644
+--- a/ps2xRuntime/include/runtime/gs/gs_backend.h
++++ b/ps2xRuntime/include/runtime/gs/gs_backend.h
+@@ -14,6 +14,10 @@ public:
+     virtual void Reset() = 0;
+ 
+     virtual void Submit(const GSPrimitiveBatch &batch) = 0;
++    // False when Submit would do nothing: another GS draws from the packet tap.
++    // The frontend then follows the registers and transfers but skips vertices.
++    // Asked once, when the backend is installed.
++    [[nodiscard]] virtual bool DrawsPrimitives() const { return true; }
+     virtual void LoadClut(const GSTex0Reg &tex0, const GSTexClutReg &texclut) = 0;
+ 
+     virtual void BeginTransfer(const GSTransferCommand &command) = 0;
+diff --git a/ps2xRuntime/include/runtime/gs/gs_frontend.h b/ps2xRuntime/include/runtime/gs/gs_frontend.h
+index 4773a6c..70ceed8 100644
+--- a/ps2xRuntime/include/runtime/gs/gs_frontend.h
++++ b/ps2xRuntime/include/runtime/gs/gs_frontend.h
+@@ -211,6 +211,8 @@ private:
+     mutable std::mutex m_backendLifetimeMutex;
+     mutable std::mutex m_presentationMutex;
+ 
++    bool m_drawsPrimitives = true; // GSRasterBackend::DrawsPrimitives
++
+     GSContext m_ctx[2];
+     GSPrimReg m_prim{};
+     GSPrimReg m_primRegister{};
+diff --git a/ps2xRuntime/src/lib/gs/gs_frontend.cpp b/ps2xRuntime/src/lib/gs/gs_frontend.cpp
+index 20c536f..f43dd92 100644
+--- a/ps2xRuntime/src/lib/gs/gs_frontend.cpp
++++ b/ps2xRuntime/src/lib/gs/gs_frontend.cpp
+@@ -792,6 +792,21 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
+     }
+ }
+ 
++namespace
++{
++    // PACKED registers that only describe vertices: RGBAQ, ST, UV, XYZF2, XYZ2,
++    // FOG, XYZF3, XYZ3 and NOP. PRIM, TEX0, CLAMP and A+D change the GS state.
++    bool onlyVertexRegisters(const uint8_t *registers, uint32_t count)
++    {
++        constexpr uint32_t kVertex = (1u << 0x1) | (1u << 0x2) | (1u << 0x3) | (1u << 0x4) | (1u << 0x5) |
++                                     (1u << 0xA) | (1u << 0xC) | (1u << 0xD) | (1u << 0xF);
++        uint32_t seen = 0u;
++        for (uint32_t i = 0; i < count; ++i)
++            seen |= 1u << registers[i];
++        return (seen & ~kVertex) == 0u;
++    }
++}
++
+ void GS::processCompleteGIFPacket(const uint8_t *data, uint32_t sizeBytes)
+ {
+     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
+@@ -849,7 +864,16 @@ void GS::processCompleteGIFPacket(const uint8_t *data, uint32_t sizeBytes)
+         for (uint32_t i = 0; i < nreg; ++i)
+             regs[i] = static_cast<uint8_t>((tagHi >> (i * 4)) & 0xF);
+ 
+-        if (flg == GIF_FMT_PACKED)
++        if (flg == GIF_FMT_PACKED && !m_drawsPrimitives && onlyVertexRegisters(regs, nreg))
++        {
++            // A model's vertices, for a backend that does not draw: they change
++            // nothing else, and are most of a battle's packets.
++            const uint64_t payload = static_cast<uint64_t>(nloop) * nreg * 16u;
++            if (payload > sizeBytes - offset)
++                return;
++            offset += static_cast<uint32_t>(payload);
++        }
++        else if (flg == GIF_FMT_PACKED)
+         {
+             for (uint32_t loop = 0; loop < nloop; ++loop)
+             {
+@@ -1728,6 +1752,11 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
+ 
+ void GS::vertexKick(bool drawing)
+ {
++    if (!m_drawsPrimitives)
++    {
++        m_vtxCount = 0;
++        return;
++    }
+     ++m_vtxCount;
+     ++m_vtxIndex;
+ 
+@@ -1866,6 +1895,8 @@ void GS::setRasterBackend(std::unique_ptr<GSRasterBackend> backend)
+     }
+ 
+     m_backend = std::move(backend);
++    m_drawsPrimitives = m_backend->DrawsPrimitives();
++    m_vtxCount = 0;
+     m_backend->Initialize(m_localMemoryStorage, m_localMemorySize);
+ }
+ 

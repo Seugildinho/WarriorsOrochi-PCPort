@@ -62,7 +62,10 @@ def world_edge(kick):
 
 
 def visible(kick):
-    """Not an additive (Cs*As + Cd) triangle whose light nobody would see."""
+    """Touches the screen, and is not an additive (Cs*As + Cd) triangle whose light nobody would see."""
+    xs, ys = [v[0] for v in kick['verts']], [v[1] for v in kick['verts']]
+    if max(xs) <= 0 or min(xs) >= 512 or max(ys) <= 0 or min(ys) >= 448:
+        return False
     light = max(2.0 * max(v[5][:3]) * v[5][3] / 128.0 for v in kick['verts'])
     return not (kick['abe'] and kick['alpha'] & 0xFF == 0x48) or light >= 32.0
 

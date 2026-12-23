@@ -43,12 +43,20 @@ namespace
     // a memoria do PCSX2. Se um efeito depender disso, ele aparecera errado e o
     // log mostrara "[Orochi:pcsx2-gs] local-to-host transfer not supported".
     // Textura esticada: ver spike_detector.h. Roda na thread que recebe os
-    // pacotes, so com o historico de captura ligado (atalho de medicao).
+    // pacotes, so com OROCHI_SPIKES=1 e o historico de captura ligado.
     std::atomic<bool> s_autoCaptured{false};
+
+    // OROCHI_SPIKES=1 (with the history on): it needs every vertex decoded a second
+    // time, so a performance test must not carry it.
+    bool spikesWanted()
+    {
+        static const bool wanted = std::getenv("OROCHI_SPIKES") && std::getenv("OROCHI_GIF_CAPTURE") && std::getenv("OROCHI_GIF_HISTORY");
+        return wanted;
+    }
 
     void watchForSpikes(const GSPrimitiveBatch &batch)
     {
-        static const bool enabled = std::getenv("OROCHI_GIF_CAPTURE") && std::getenv("OROCHI_GIF_HISTORY");
+        const bool enabled = spikesWanted();
         const GSContext &context = batch.state.context;
         if (!enabled || batch.vertexCount != 3u || !batch.state.prim.tme)
             return;
@@ -103,6 +111,8 @@ namespace
         void Initialize(uint8_t *, uint32_t) override {}
         void Reset() override {}
         void Submit(const GSPrimitiveBatch &batch) override { watchForSpikes(batch); }
+        // PCSX2 draws: without the detector nobody here looks at the vertices.
+        bool DrawsPrimitives() const override { return spikesWanted(); }
         void LoadClut(const GSTex0Reg &, const GSTexClutReg &) override {}
         void BeginTransfer(const GSTransferCommand &) override {}
         void UploadImage(const uint8_t *, uint32_t) override {}

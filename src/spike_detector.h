@@ -7,10 +7,10 @@
 // enorme sem defeito nenhum (foram as 6 gravacoes do teste de 22/12). Por isso a
 // borda tambem e medida no mundo (tela x distancia, a distancia vem do Q do
 // vertice): de perto ou de longe, um triangulo normal tem o tamanho dos vizinhos.
-// Poeira quase transparente nao conta: ninguem a ve.
+// Poeira quase transparente nao conta, nem o que esta fora da tela: ninguem ve.
 //
 // Fed by the port's GS backend (src/pcsx2_runtime.cpp), only while captures are
-// on (OROCHI_GIF_HISTORY). tools/find_spikes.py applies the same rule to a capture.
+// on (OROCHI_SPIKES=1 with OROCHI_GIF_HISTORY). tools/find_spikes.py applies the same rule to a capture.
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -24,6 +24,7 @@ public:
     static constexpr float kTimesMedian = 25.0f;       // against the group's median edge
     static constexpr float kTimesWorld = 6.0f;         // the same in the world: models and ground
     static constexpr float kTimesWorldFlat = 25.0f;    // and particles (facing the camera, any size)
+    static constexpr float kWidth = 512.0f, kHeight = 448.0f; // the game's largest picture
     static constexpr float kFocal = 600.0f;            // pixels; only ratios matter, so roughly
 
     struct Point { float x, y, q = 1.0f; };
@@ -61,7 +62,10 @@ public:
             world = std::max(world, std::hypot(place[i][0] - place[j][0], place[i][1] - place[j][1], place[i][2] - place[j][2]));
         }
         ++m_count;
-        if (edge >= kMinimumEdge && visible)
+        const auto [left, right] = std::minmax({points[0].x, points[1].x, points[2].x});
+        const auto [top, bottom] = std::minmax({points[0].y, points[1].y, points[2].y});
+        const bool onScreen = right > 0.0f && left < kWidth && bottom > 0.0f && top < kHeight;
+        if (edge >= kMinimumEdge && visible && onScreen)
         {
             ++m_long;
             // The worst one: behind the camera first, then by its size in the world.

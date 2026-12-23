@@ -135,6 +135,12 @@ function(warriors_attach_generated_code)
         target_link_libraries(orochi_gpu_check PRIVATE ps2_runtime d3d11 d3dcompiler dxgi)
         target_include_directories(orochi_gpu_check PRIVATE "${WARRIORS_ROOT}/src")
     endif()
+    # The GS frontend without vertices against the full one, on recorded battles.
+    if(NOT TARGET orochi_gif_bench)
+        add_executable(orochi_gif_bench "${WARRIORS_ROOT}/tools/gif_bench_main.cpp")
+        target_link_libraries(orochi_gif_bench PRIVATE ps2_runtime)
+        set_target_properties(orochi_gif_bench PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/vu1")
+    endif()
     # 2026-10-23: in-process IPU (ipu2) decoder check against the FFmpeg CLI reference.
     # Built beside the runner so it finds the same staged FFmpeg DLLs.
     if(NOT TARGET orochi_ipu_check)

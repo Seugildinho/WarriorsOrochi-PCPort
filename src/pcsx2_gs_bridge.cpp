@@ -509,7 +509,22 @@ bool OrochiPcsx2Gs::Start(const char *resources, void *hwnd, unsigned width, uns
 // Se uma captura de diagnostico estiver ativa, os bytes tambem sao copiados.
 void OrochiPcsx2Gs::Packet(const uint8_t *data, uint32_t size)
 {
-    Command command;
+    // Packets the GS thread has not taken yet are joined: the GS reads one stream,
+    // and a battle sends thousands of small ones per frame (each cost a buffer and
+    // a wake-up of its own).
+    constexpr size_t kJoined = 128u << 10;
+    const auto queue = [](const u8 *bytes, size_t count) {
+        if (!s_queue.empty() && s_queue.back().kind == Command::Kind::Packet && s_queue.back().data.size() + count <= kJoined)
+        {
+            s_queue.back().data.insert(s_queue.back().data.end(), bytes, bytes + count);
+            return;
+        }
+        Command command;
+        command.data.reserve(std::max(count, kJoined));
+        command.data.assign(bytes, bytes + count);
+        s_queue.push_back(std::move(command));
+    };
+    bool wake;
     {
         std::lock_guard lock(s_mutex);
         if (!s_open)
@@ -518,15 +533,25 @@ void OrochiPcsx2Gs::Packet(const uint8_t *data, uint32_t size)
             s_historyCurrent.insert(s_historyCurrent.end(), data, data + size);
         else if (s_captureLeft > 0)
             s_capture.insert(s_capture.end(), data, data + size);
-        s_partial.insert(s_partial.end(), data, data + size);
-        const size_t whole = s_partial.size() & ~size_t(15);
-        if (whole == 0u)
-            return;
-        command.data.assign(s_partial.begin(), s_partial.begin() + static_cast<std::ptrdiff_t>(whole));
-        s_partial.erase(s_partial.begin(), s_partial.begin() + static_cast<std::ptrdiff_t>(whole));
-        s_queue.push_back(std::move(command));
+        wake = s_queue.empty(); // the GS thread only sleeps on an empty queue
+        if (s_partial.empty() && size % 16u == 0u)
+        {
+            if (size == 0u)
+                return;
+            queue(data, size);
+        }
+        else
+        {
+            s_partial.insert(s_partial.end(), data, data + size);
+            const size_t whole = s_partial.size() & ~size_t(15);
+            if (whole == 0u)
+                return;
+            queue(s_partial.data(), whole);
+            s_partial.erase(s_partial.begin(), s_partial.begin() + static_cast<std::ptrdiff_t>(whole));
+        }
     }
-    s_wake.notify_one();
+    if (wake)
+        s_wake.notify_one();
 }
 
 // VSync: fim de um quadro do jogo. Enfileira o comando que mostra a imagem.

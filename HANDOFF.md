@@ -231,8 +231,15 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   segue e registra. Ao gravar um defeito, a memória do jogo também é salva (`logs/defeito-memoria-<hora>.bin`).
 - **Medição de 23/12, 10h23 (5x, 16:9, Ueda, PC livre):** nenhum segundo de batalha abaixo de 57 em ~50 s; os 11 segundos
   lentos são vídeos e a entrada na fase. GameThread 34%, GIF 33%, VU1 31%, GS 26% do tempo.
-- **Detector de textura esticada, próximo ajuste:** os 14 alertas dessa medição são um objeto distante fora da tela (x > 512).
-  Falta ignorar triângulos que não tocam a área visível (`src/spike_detector.h` e `tools/find_spikes.py`).
+- **Memória do jogo conferida contra o emulador (23/12):** 231 arquivos do disco presentes na RAM do port em Ueda; os
+  modelos, texturas e animações mudam nos mesmos pontos que no PCSX2 (o próprio jogo ajusta ponteiros). A mesma conta na
+  memória de 22/12 23h58 acusa o buraco de 1092 bytes no Zhao Yun e 5 trechos de 44 bytes em outro modelo (membro 136).
+- **Thread GIF sem vértices repetidos (23/12, patch 0087):** com o PCSX2 desenhando, o frontend do runtime só acompanha
+  registradores e transferências (`GSRasterBackend::DrawsPrimitives`). `orochi_gif_bench` (tools/gif_bench_main.cpp) passa
+  gravações reais pelos dois modos: estado e chamadas iguais em 450 VBlanks; batalha 2,01 → 0,36 ms por VBlank. A ponte
+  (`OrochiPcsx2Gs::Packet`) junta os pacotes que a thread do GS ainda não pegou, em blocos de até 128 KB.
+- **Detector de textura esticada:** agora só com `OROCHI_SPIKES=1` (ele precisa dos vértices, então pesa na medição) e
+  ignora o que está fora da tela: 0 alarmes na gravação de 23/12 10h23, 10 acertos na de 22/12 23h58.
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma
   cena do jogo: a GameThread gasta 115 ms de CPU por segundo com o PC livre e 474 com uma carga igual à do render (12
   processos). Prioridade não resolve (acima do normal 474, alta 487, render em mínima 488; render com 4 processos 342): a
