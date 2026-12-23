@@ -1190,7 +1190,7 @@ namespace
                        "nítida e exige mais da placa de vídeo. Para 1080p use 5x; se ficar lento, diminua.";
             case Row::Aspect:
                 return "16:9 usa o patch widescreen do jogo (visão mais larga). "
-                       "Menus 2D e vídeos ficam esticados.";
+                       "Os vídeos aparecem na proporção deles; os menus 2D ficam esticados.";
             case Row::Display:
                 return "Tela cheia sem bordas cobre o monitor inteiro sem trocar a resolução do Windows. "
                        "Durante o jogo, F10 alterna entre tela cheia e janela.";

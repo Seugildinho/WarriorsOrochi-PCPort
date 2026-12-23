@@ -4,6 +4,8 @@
 // Fluxo resumido (detalhes em pcsx2_gs_bridge.cpp):
 //   Start()  uma vez ao abrir -> Packet() muitas vezes por quadro ->
 //   VSync() uma vez por quadro -> Resize() quando a janela muda -> Stop().
+#include "movie_view.h"
+
 #include <cstdint>
 
 namespace OrochiPcsx2Host
@@ -40,7 +42,8 @@ namespace OrochiPcsx2Gs
     void Packet(const uint8_t *data, uint32_t size);
     // A VBlank: shows the frame. At most two wait queued; the caller blocks
     // beyond that, so the game cannot run ahead of the GS.
-    void VSync(const Registers &registers, bool oddField);
+    // `movie`: whether a movie is on screen, and its shape (movie_view.h).
+    void VSync(const Registers &registers, bool oddField, OrochiMovieView movie = {});
     // A janela mudou de tamanho (pixels da area cliente), ex.: F10 ou arrastar.
     void Resize(unsigned width, unsigned height);
     // Fecha o GS e encerra sua thread (ao sair do jogo).

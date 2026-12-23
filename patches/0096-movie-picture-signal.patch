@@ -1,0 +1,49 @@
+diff --git a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+index b04a0d4..749adcb 100644
+--- a/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
++++ b/ps2xRuntime/src/lib/Kernel/Stubs/MPEG.cpp
+@@ -16,12 +16,19 @@ extern "C"
+ }
+ #endif
+ 
++#include <atomic>
+ #include <chrono>
+ #include <deque>
+ #include <memory>
+ 
+ #include "Syscalls/Helpers/State.h"
+ 
++// The movie picture the game last took: VBlank << 32 | width << 16 | height, 0 when no
++// movie was open yet. Bit 31: the game has closed the movie since. The port's display
++// reads it (src/movie_view.h).
++std::atomic<uint64_t> g_orochiMoviePicture{0u};
++static constexpr uint64_t kMovieClosed = uint64_t{1} << 31u;
++
+ namespace ps2_stubs
+ {
+     namespace
+@@ -2293,6 +2300,7 @@ namespace ps2_stubs
+             g_mpeg_stub_state.playbackByMpeg.erase(mpegAddr);
+             g_mpeg_stub_state.audioQueues.erase(mpegAddr);
+         }
++        g_orochiMoviePicture.fetch_or(kMovieClosed, std::memory_order_relaxed);
+         runtime->eeScheduler().completeExternalWait(kMpegPictureWaitType, mpegAddr, KE_WAIT_DELETE);
+         setReturnU32(ctx, 0u);
+     }
+@@ -2611,6 +2619,8 @@ namespace ps2_stubs
+                 playback.nextPictureTickQ32 = presentationTargetQ32 + frameIntervalQ32;
+                 playback.presentationEndTickQ32 = playback.nextPictureTickQ32;
+                 haveFrame = true;
++                g_orochiMoviePicture.store((currentTick << 32u) | (static_cast<uint64_t>(width & 0xFFFFu) << 16u) | (height & 0xFFFFu),
++                                           std::memory_order_relaxed);
+                 if (g_mpeg_stub_state.pictureTraceCount < 32u)
+                 {
+                     PS2_IF_AGRESSIVE_LOGS({
+@@ -2743,6 +2753,7 @@ namespace ps2_stubs
+ 
+     void sceMpegReset(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+     {
++        g_orochiMoviePicture.fetch_or(kMovieClosed, std::memory_order_relaxed);
+         (void)runtime;
+         const uint32_t param_1 = getRegU32(ctx, 4);
+         {

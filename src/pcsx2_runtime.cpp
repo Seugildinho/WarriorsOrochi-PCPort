@@ -34,6 +34,9 @@
 #include <cstdlib>
 #include <iostream>
 
+// The movie picture the game last took (vendor MPEG.cpp; see movie_view.h).
+extern std::atomic<uint64_t> g_orochiMoviePicture;
+
 namespace
 {
     // NullRasterBackend: substituto "mudo" do desenhista do runtime.
@@ -286,7 +289,23 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
         const OrochiPcsx2Gs::Registers registers{r.pmode, smode1, r.smode2, r.srfsh, r.synch1, r.synch2, syncv,
                                                  r.dispfb1, r.display1, r.dispfb2, r.display2, r.bgcolor,
                                                  r.csr.load(std::memory_order_relaxed)};
-        OrochiPcsx2Gs::VSync(registers, (tick & 1u) != 0u);
+        // Um video na tela e mostrado na proporcao dele, nao na do jogo (movie_view.h).
+        // OROCHI_MOVIE_VIEW=0: como antes, tudo na mesma proporcao.
+        static const bool movies = !std::getenv("OROCHI_MOVIE_VIEW") || std::atoi(std::getenv("OROCHI_MOVIE_VIEW")) != 0;
+        const uint64_t display = (r.pmode & 2u) != 0u ? r.display2 : r.display1;
+        const int lines = static_cast<int>((display >> 44u) & 0x7FFu) + 1;
+        static OrochiMovieWatch watch;
+        const uint64_t picture = g_orochiMoviePicture.load(std::memory_order_relaxed);
+        const OrochiMovieView movie = movies ? watch.look(picture, tick, lines) : OrochiMovieView{};
+        static OrochiMovieView before;
+        if (!(movie == before))
+        {
+            before = movie;
+            std::cout << "[Orochi:movie] vsync=" << tick << " shape="
+                      << (movie.shape == OrochiMovieView::Shape::Scene ? "scene" : movie.shape == OrochiMovieView::Shape::Full ? "full" : "game")
+                      << " out=" << movie.above << '+' << movie.below << " lines=" << lines << " picture=" << (picture >> 32u) << (((picture >> 31u) & 1u) != 0u ? " closed" : "") << std::endl;
+        }
+        OrochiPcsx2Gs::VSync(registers, (tick & 1u) != 0u, movie);
     });
     std::cout << "[Orochi] PCSX2 GS renderer (Direct3D 11), internal scale " << upscale << "x, window "
               << width << 'x' << height << (widescreen ? ", 16:9" : ", 4:3") << '\n';

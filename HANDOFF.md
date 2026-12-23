@@ -303,6 +303,16 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   sem mudar as outras threads. Testado e descartado: IOP em lotes de 4096 ciclos do EE em vez de 1024 (`OROCHI_IOP_BATCH`),
   sem ganho mensurável (interpretador do IOP 49 contra 41 ms). O que resta do IOP só cai com menos instruções interpretadas:
   o custo está no desvio de cada instrução, não em volta dele.
+- **Vídeos na proporção deles em 16:9 (23/12, patch 0096, `src/movie_view.h`):** os vídeos do disco foram feitos com ponto
+  quadrado (o cabeçalho MPEG declara isso) e saíam esticados com o resto. Dois formatos: abertura e logos ocupam o quadro
+  (640x512, originais 640x448 = 10:7) e ganham laterais pretas; as 5 cenas da história (640x408; 640x360 = 16:9 na USA) vêm
+  com faixas pretas em cima e embaixo, que saem, e a cena ocupa a tela 16:9 inteira. O jogo mostra 400 das 408 linhas, sempre
+  da 24 à 424: centralizado a 60 Hz (448 linhas), alto demais a 50 Hz (512). Sinal: `g_orochiMoviePicture`, gravado pelo
+  `sceMpegGetPicture`; o fim é o `sceMpegReset` (nem sempre visto: um último quadro pode vir depois) ou a tela refeita pelo
+  jogo, 3 VBlanks após o último quadro (altura 447 por instantes). A troca cai na tela preta entre o vídeo e o menu. O PCSX2 aplica a
+  proporção antes do recorte: por isso `frameRatio()`. Conferido com formas redondas (bola da KOEI, esferas da abertura).
+  `OROCHI_MOVIE_VIEW=0` volta ao de antes; o log tem `[Orochi:movie]`; regressão `--test-movie`. O logo da Dolby é imagem
+  parada entre dois vídeos: segue a proporção deles (só depois do primeiro vídeo do jogo, no máximo 240 VBlanks).
 - **Detector de textura esticada:** agora só com `OROCHI_SPIKES=1` (ele precisa dos vértices, então pesa na medição) e
   ignora o que está fora da tela: 0 alarmes na gravação de 23/12 10h23, 10 acertos na de 22/12 23h58.
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma

@@ -71,6 +71,7 @@ namespace
         std::vector<u8> data;
         OrochiPcsx2Gs::Registers registers{};
         bool odd = false;
+        OrochiMovieView movie; // VSync: a movie on screen, and its shape
         unsigned width = 0, height = 0;
         std::string path; // DumpMemory: the capture it belongs to
     };
@@ -240,6 +241,22 @@ namespace
             std::fwrite(g_gs_renderer->m_mem.vm8(), 1, 4u * 1024u * 1024u, file);
             std::fclose(file);
         }
+    }
+
+    // showAs: a proporcao em que a janela mostra o quadro. O jogo usa a do Setup; os
+    // videos, a deles (movie_view.h). Roda na thread do GS, antes do GSvsync.
+    void showAs(const OrochiMovieView &movie, bool widescreen)
+    {
+        static OrochiMovieView shown;
+        if (movie == shown)
+            return;
+        shown = movie;
+        // At 4:3 a movie as large as the frame stays as on a television.
+        const bool own = movie.shape == OrochiMovieView::Shape::Scene || (movie.shape == OrochiMovieView::Shape::Full && widescreen);
+        EmuConfig.CurrentAspectRatio = own ? AspectRatioType::RAuto4_3_3_2 : EmuConfig.GS.AspectRatio;
+        EmuConfig.CurrentCustomAspectRatio = own ? movie.frameRatio() : 0.0f; // read by RAuto4_3_3_2
+        GSConfig.Crop[1] = movie.above;
+        GSConfig.Crop[3] = movie.below;
     }
 
     // writeRegisters: copia os registradores de video que o jogo programou
@@ -452,6 +469,7 @@ namespace
                     break;
                 case Command::Kind::VSync:
                     writeRegisters(command.registers, command.odd);
+                    showAs(command.movie, widescreen);
                     GSvsync(command.odd ? 1u : 0u, true);
                     if (GSDevice11 *device = GSDevice11::GetInstance())
                     {
@@ -579,7 +597,7 @@ void OrochiPcsx2Gs::Packet(const uint8_t *data, uint32_t size)
 // FICA PARADA aqui ate o GS mostrar um deles. Assim o jogo nunca fica mais de
 // 2 quadros a frente da imagem (sem isso a fila crescia sem limite: segundos
 // de atraso nos controles e gigabytes de memoria).
-void OrochiPcsx2Gs::VSync(const Registers &registers, bool oddField)
+void OrochiPcsx2Gs::VSync(const Registers &registers, bool oddField, OrochiMovieView movie)
 {
     {
         std::unique_lock lock(s_mutex);
@@ -591,6 +609,7 @@ void OrochiPcsx2Gs::VSync(const Registers &registers, bool oddField)
         command.kind = Command::Kind::VSync;
         command.registers = registers;
         command.odd = oddField;
+        command.movie = movie;
         s_queue.push_back(std::move(command));
         ++s_vsyncsQueued;
     }
