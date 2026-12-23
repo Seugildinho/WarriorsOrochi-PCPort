@@ -18,7 +18,7 @@ which must be the build that is running (the tool checks the PE timestamp).
     python tools/profile_play.py --seconds 120 --rate 200
 """
 from pathlib import Path
-import argparse, collections, ctypes, datetime, re, struct, subprocess, sys, time
+import argparse, collections, ctypes, datetime, os, re, struct, subprocess, sys, time
 from ctypes import wintypes
 
 PORT = Path(__file__).resolve().parents[1]
@@ -54,6 +54,9 @@ class SYMBOL_INFOW(ctypes.Structure):
 
 k32.OpenThread.restype = wintypes.HANDLE
 k32.OpenProcess.restype = wintypes.HANDLE
+k32.CloseHandle.argtypes = [wintypes.HANDLE]
+k32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+k32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
 k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
 k32.GetThreadContext.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
 k32.SuspendThread.argtypes = [wintypes.HANDLE]
@@ -148,13 +151,53 @@ def thread_ids(pid):
     return ids
 
 
-def thread_cpu_seconds(handle):
+def thread_cpu_seconds(handle, query=k32.GetThreadTimes):
     times = [wintypes.FILETIME() for _ in range(4)]
-    if not k32.GetThreadTimes(handle, *[ctypes.byref(t) for t in times]):
+    if not query(handle, *[ctypes.byref(t) for t in times]):
         return 0.0
     kernel = (times[2].dwHighDateTime << 32) | times[2].dwLowDateTime
     user = (times[3].dwHighDateTime << 32) | times[3].dwLowDateTime
     return (kernel + user) / 1e7
+
+
+def process_cpu():
+    """{pid: (cpu seconds, name)} of every process this user can look at."""
+    pids, needed, out = (wintypes.DWORD * 4096)(), wintypes.DWORD(), {}
+    k32.K32EnumProcesses(pids, ctypes.sizeof(pids), ctypes.byref(needed))
+    for pid in pids[:needed.value // 4]:
+        handle = k32.OpenProcess(0x1000, False, pid) if pid else None
+        if not handle:
+            continue
+        times, path, size = [wintypes.FILETIME() for _ in range(4)], ctypes.create_unicode_buffer(1024), wintypes.DWORD(1024)
+        if (k32.GetProcessTimes(handle, *[ctypes.byref(t) for t in times])
+                and k32.QueryFullProcessImageNameW(handle, 0, path, ctypes.byref(size))):
+            out[pid] = (sum((t.dwHighDateTime << 32) | t.dwLowDateTime for t in times[2:]) / 1e7, Path(path.value).name)
+        k32.CloseHandle(handle)
+    return out
+
+
+def system_busy_seconds():
+    """CPU seconds spent by everything since Windows started, idle time left out."""
+    idle, kernel, user = (wintypes.FILETIME() for _ in range(3))
+    k32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kernel), ctypes.byref(user))
+    idle, kernel, user = (((t.dwHighDateTime << 32) | t.dwLowDateTime) / 1e7 for t in (idle, kernel, user))
+    return kernel + user - idle  # Windows counts idle inside kernel
+
+
+def others_load(before, after, seconds, game):
+    """(share of the whole processor used by programs other than the game, "name 40%, ..." of the busiest)."""
+    use = collections.Counter()
+    for pid, (cpu, name) in after.items():
+        if pid not in (game, os.getpid()):
+            use[name] += max(0.0, cpu - before.get(pid, (0.0,))[0])
+    whole = seconds * (os.cpu_count() or 1) / 100
+    return (sum(use.values()) / whole,
+            ', '.join(f'{name} {cpu / whole:.0f}%' for name, cpu in use.most_common(3) if cpu / whole >= 2))
+
+
+# Measured on 23/12/2026: a video render in the background makes the game's main thread
+# 3 to 4 times slower (memory and cache; no priority helps), so such a test says nothing.
+BUSY_PERCENT = 15
 
 
 def thread_description(handle):
@@ -191,6 +234,15 @@ def main():
                         help='log with the [Orochi:speed] lines (default: the game folder\'s data/port.log)')
     args = parser.parse_args()
 
+    first = process_cpu()
+    time.sleep(1.0)
+    load, names_busy = others_load(first, process_cpu(), 1.0, None)
+    if load >= BUSY_PERCENT and not args.attach:
+        print(f'\nATENCAO: outros programas estao usando {load:.0f}% do processador ({names_busy}).\n'
+              'O jogo vai ficar lento por causa deles e a medicao nao vai valer.\n'
+              'Espere terminarem e abra este atalho de novo.\n')
+        if input('Quer jogar mesmo assim? (s/N) ').strip().lower() not in ('s', 'sim'):
+            return
     game = None
     if args.attach:
         pid = find_process()
@@ -222,6 +274,7 @@ def main():
     aligned = (ctypes.addressof(context) + 15) & ~15
     ctypes.c_uint32.from_address(aligned + 0x30).value = CONTEXT_CONTROL
     interval = 1.0 / args.rate
+    cpu_before, busy_before = process_cpu(), system_busy_seconds()
     started = time.perf_counter()
     next_refresh = 0.0
     total_ticks = 0
@@ -265,6 +318,11 @@ def main():
     except KeyboardInterrupt:
         pass
     elapsed = time.perf_counter() - started
+    _, names_busy = others_load(cpu_before, process_cpu(), max(elapsed, 1), pid)
+    # From the whole machine: a program that closed during the test still counts.
+    game_cpu = thread_cpu_seconds(process, k32.GetProcessTimes) - cpu_before.get(pid, (0.0,))[0]
+    load = max(0.0, system_busy_seconds() - busy_before - game_cpu - time.process_time()) / (
+        max(elapsed, 1) * (os.cpu_count() or 1)) * 100
     cpu = {tid: thread_cpu_seconds(h) - cpu_start.get(tid, 0.0) for tid, h in handles.items()}
 
     # Name every distinct instruction pointer once.
@@ -297,6 +355,8 @@ def main():
              f'{total_ticks} rodadas de amostras ({total_ticks / max(elapsed, 1):.0f}/s)']
     if warning:
         lines.append(warning)
+    lines.append(f'Outros programas: {load:.0f}% do processador' + (f' ({names_busy})' if names_busy else '')
+                 + ('  <- PC ocupado: a lentidao pode ser deles' if load >= BUSY_PERCENT else ''))
     lines.append(f'Segundos lentos no port.log (<57 VBlanks ou quadros do jogo): {len(slow)}'
                  + (f', media {sum(w[2] for w in slow) / len(slow):.1f} VBlanks/s e '
                     f'{sum(w[3] for w in slow) / len(slow):.1f} quadros/s' if slow else ''))
