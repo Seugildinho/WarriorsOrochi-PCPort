@@ -292,6 +292,10 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   O monitor principal do usuário está a **100 Hz**: 1 em cada 3 quadros dura 10 ms e os outros 20, sempre. Opção nova no
   Setup, aba Jogo, *Monitor na tela cheia* = *Acompanhar o jogo* (`screen_rate=match`, desligada por padrão): 60 Hz só
   enquanto a tela cheia estiver aberta (modo temporário do Windows, `CDS_FULLSCREEN`).
+- **Teste longo (23/12, build `f5fed08`):** 15 min de batalha em Hasedō jogados por um piloto automático: memória entre 951 e
+  961 MB, sem segundo lento na batalha, nenhum corte nos 10 min de som gravados, nenhuma falha. Modo 50 Hz em tela de 100 Hz:
+  em passo, todos os quadros iguais. Fechar pela janela: 0,2 s, código 0.
+- **Capturas e gravações de teste** são apagadas depois de lidas (pedido do usuário em 23/12).
 - **Detector de textura esticada:** agora só com `OROCHI_SPIKES=1` (ele precisa dos vértices, então pesa na medição) e
   ignora o que está fora da tela: 0 alarmes na gravação de 23/12 10h23, 10 acertos na de 22/12 23h58.
 - **Lentidão com render de vídeo em segundo plano (22/12 23h19 e 23/12 01h07, 35 a 50 quadros/s):** medido em 23/12 na mesma
