@@ -1,0 +1,299 @@
+diff --git a/ps2xIOP/src/emulator/core/iop_spu2.h b/ps2xIOP/src/emulator/core/iop_spu2.h
+index adc10fb..fba05be 100644
+--- a/ps2xIOP/src/emulator/core/iop_spu2.h
++++ b/ps2xIOP/src/emulator/core/iop_spu2.h
+@@ -89,10 +89,18 @@ namespace ps2x::iop::detail
+         void keyOff(int core, uint32_t mask);
+         void decodeBlock(Core &core, int coreIndex, Voice &voice);
+         void stepEnvelope(Voice &voice);
++        static int32_t sustainLevel(const Voice &voice)
++        {
++            const int32_t level = ((voice.adsr1 & 0xF) + 1) * 0x800;
++            return level < 0x7FFF ? level : 0x7FFF;
++        }
++        static uint32_t quietSamples(const Voice &voice);
+         int16_t voiceSample(Core &core, int coreIndex, Voice &voice);
+         void checkIrq(int core, uint32_t first, uint32_t count);
+         // The sum of everything, not yet held to 16 bits (Spu2Limiter does that).
+-        void mixSample(int32_t &left, int32_t &right);
++        static constexpr uint32_t kBlock = 256u;
++        void mixBlock(uint32_t count, int32_t *left, int32_t *right);
++        void mixVoices(int coreIndex, uint32_t count, int32_t *left, int32_t *right);
+         static int32_t fixedVolume(uint16_t value);
+         uint16_t &reg(uint32_t offset) { return m_regs[(offset & (Size - 1u)) >> 1u]; }
+ 
+diff --git a/ps2xIOP/src/emulator/core/iop_spu2.cpp b/ps2xIOP/src/emulator/core/iop_spu2.cpp
+index fb5365f..f61f9a2 100644
+--- a/ps2xIOP/src/emulator/core/iop_spu2.cpp
++++ b/ps2xIOP/src/emulator/core/iop_spu2.cpp
+@@ -28,6 +28,16 @@ namespace ps2x::iop::detail
+             return static_cast<int16_t>(std::clamp(value, -32768, 32767));
+         }
+ 
++        // The hardware's Gaussian filter over four samples. The cubic used before kept
++        // the highs of samples recorded at 18-22 kHz, heard as a hiss the console
++        // does not have.
++        inline int32_t gauss(const int16_t *samples, uint32_t phase)
++        {
++            const auto &weights = kSpu2Gauss[phase];
++            return clamp16(((weights[0] * samples[0]) >> 15) + ((weights[1] * samples[1]) >> 15) +
++                           ((weights[2] * samples[2]) >> 15) + ((weights[3] * samples[3]) >> 15));
++        }
++
+         // One log line the first time the game uses something this SPU2 plays
+         // differently from the console: a hint when a sound is reported wrong.
+         void noticeUnemulated(uint32_t offset, uint16_t value)
+@@ -371,12 +381,7 @@ namespace ps2x::iop::detail
+         if (!voice.blockReady)
+             decodeBlock(core, coreIndex, voice);
+         const uint32_t index = voice.counter >> 12u;
+-        // The hardware's Gaussian filter. The cubic used before kept the highs of
+-        // samples recorded at 18-22 kHz, heard as a hiss the console does not have.
+-        const auto &weights = kSpu2Gauss[(voice.counter & 0xFF0u) >> 4u];
+-        int32_t value = 0;
+-        for (uint32_t i = 0; i < 4u; ++i)
+-            value += (weights[i] * voice.samples[index + i]) >> 15;
++        const int32_t value = gauss(voice.samples.data() + index, (voice.counter & 0xFF0u) >> 4u);
+         voice.counter += std::min<uint32_t>(voice.pitch, 0x3FFFu);
+         if ((voice.counter >> 12u) >= 28u)
+         {
+@@ -407,7 +412,7 @@ namespace ps2x::iop::detail
+             voice.samples[2] = voice.samples[30];
+             voice.blockReady = false;
+         }
+-        return clamp16(value);
++        return static_cast<int16_t>(value);
+     }
+ 
+     void IopSpu2::stepEnvelope(Voice &voice)
+@@ -442,7 +447,7 @@ namespace ps2x::iop::detail
+             break;
+         case Phase::Decay:
+             step(true, true, static_cast<int32_t>((a1 >> 4u) & 0xFu) * 4);
+-            if (voice.level <= std::min<int32_t>(0x7FFF, static_cast<int32_t>((a1 & 0xFu) + 1u) * 0x800))
++            if (voice.level <= sustainLevel(voice))
+             {
+                 voice.phase = Phase::Sustain;
+                 voice.envCounter = 0;
+@@ -464,74 +469,139 @@ namespace ps2x::iop::detail
+         }
+     }
+ 
+-    void IopSpu2::mixSample(int32_t &left, int32_t &right)
++    // One core's voices over a block: `count` samples added to left and right.
++    // A voice only touches itself, ENDX and the IRQ flags, and nobody looks at
++    // those inside a block, so each one runs through the whole block at once and
++    // the silent ones are passed over once per block instead of once per sample.
++    void IopSpu2::mixVoices(int coreIndex, uint32_t count, int32_t *left, int32_t *right)
+     {
+-        int32_t externalL = 0, externalR = 0;
+-        for (int coreIndex = 0; coreIndex < 2; ++coreIndex)
++        Core &core = m_cores[coreIndex];
++        for (int i = 0; i < 24; ++i)
+         {
+-            Core &core = m_cores[coreIndex];
+-            int32_t voicesL = 0, voicesR = 0;
+-            for (int i = 0; i < 24; ++i)
++            Voice &voice = core.voices[i];
++            if (voice.phase == Phase::Off)
+             {
+-                Voice &voice = core.voices[i];
+-                if (voice.phase == Phase::Off)
++                voice.outL = voice.outR = 0;
++                continue;
++            }
++            const int32_t volumeL = fixedVolume(voice.volL), volumeR = fixedVolume(voice.volR);
++            const int32_t gateL = (core.vmixl >> i) & 1u ? -1 : 0, gateR = (core.vmixr >> i) & 1u ? -1 : 0;
++            int32_t l = 0, r = 0;
++            uint32_t at = 0u;
++            while (at < count && voice.phase != Phase::Off)
++            {
++                // Most of the time nothing happens but the next sample: the level
++                // holds and the ADPCM block goes on. That stretch is a plain loop.
++                const uint32_t quiet = std::min(count - at, quietSamples(voice));
++                if (quiet != 0u)
+                 {
+-                    voice.outL = voice.outR = 0;
++                    const uint32_t pitch = std::min<uint32_t>(voice.pitch, 0x3FFFu);
++                    const int32_t level = voice.level;
++                    const int16_t *const samples = voice.samples.data();
++                    uint32_t counter = voice.counter;
++                    for (const uint32_t end = at + quiet; at < end; ++at, counter += pitch)
++                    {
++                        const int32_t sample = (gauss(samples + (counter >> 12u), (counter & 0xFF0u) >> 4u) * level) >> 15;
++                        l = (sample * volumeL) >> 15;
++                        r = (sample * volumeR) >> 15;
++                        left[at] += l & gateL;
++                        right[at] += r & gateR;
++                    }
++                    voice.counter = counter;
++                    voice.envCounter -= static_cast<int32_t>(quiet);
+                     continue;
+                 }
+                 const int32_t sample = (voiceSample(core, coreIndex, voice) * voice.level) >> 15;
+                 stepEnvelope(voice);
+-                const int32_t l = (sample * fixedVolume(voice.volL)) >> 15;
+-                const int32_t r = (sample * fixedVolume(voice.volR)) >> 15;
+-                voice.outL = clamp16(l);
+-                voice.outR = clamp16(r);
+-                if (core.vmixl & (1u << i))
+-                    voicesL += l;
+-                if (core.vmixr & (1u << i))
+-                    voicesR += r;
+-            }
+-            const uint32_t volumes = kVolumes + static_cast<uint32_t>(coreIndex) * kVolumeStride;
+-            int32_t inputL = 0, inputR = 0;
+-            if ((core.admas & static_cast<uint16_t>(coreIndex + 1)) != 0u && !core.input.empty())
+-            {
+-                const auto frame = core.input.front();
+-                core.input.pop_front();
+-                inputL = (frame.first * fixedVolume(reg(volumes + kAvol))) >> 15;
+-                inputR = (frame.second * fixedVolume(reg(volumes + kAvol + 2u))) >> 15;
++                l = (sample * volumeL) >> 15;
++                r = (sample * volumeR) >> 15;
++                left[at] += l & gateL;
++                right[at] += r & gateR;
++                ++at;
+             }
++            // Ended inside the block: the samples after it were silent.
++            voice.outL = at < count ? int16_t{0} : clamp16(l);
++            voice.outR = at < count ? int16_t{0} : clamp16(r);
++        }
++    }
++
++    // How many samples stepEnvelope would only count down for, and the ADPCM block
++    // still covers (0: take the general path for one sample).
++    uint32_t IopSpu2::quietSamples(const Voice &voice)
++    {
++        if (!voice.blockReady || voice.envCounter <= 1)
++            return 0u;
++        const bool turning = (voice.phase == Phase::Attack && voice.level >= 0x7FFF) ||
++                             (voice.phase == Phase::Decay && voice.level <= sustainLevel(voice)) ||
++                             (voice.phase == Phase::Release && voice.level <= 0);
++        if (turning)
++            return 0u;
++        constexpr uint32_t kEnd = 28u << 12u;
++        const uint32_t pitch = std::min<uint32_t>(voice.pitch, 0x3FFFu);
++        const uint32_t block = pitch != 0u ? (kEnd - 1u - voice.counter) / pitch : UINT32_MAX;
++        return std::min(block, static_cast<uint32_t>(voice.envCounter - 1));
++    }
++
++    void IopSpu2::mixBlock(uint32_t count, int32_t *left, int32_t *right)
++    {
++        // The hardware saturates to 16 bits at each core and at the end. With the
++        // limiter the full sum goes on, and is brought down smoothly once, at the end.
++        static const bool saturate = [] {
++            const char *limiter = std::getenv("OROCHI_SPU2_LIMITER");
++            return limiter && std::strcmp(limiter, "0") == 0;
++        }();
++        std::fill_n(left, count, 0);
++        std::fill_n(right, count, 0);
++        for (int coreIndex = 0; coreIndex < 2; ++coreIndex)
++        {
++            Core &core = m_cores[coreIndex];
++            std::array<int32_t, kBlock> voicesL, voicesR;
++            std::fill_n(voicesL.begin(), count, 0);
++            std::fill_n(voicesR.begin(), count, 0);
++            mixVoices(coreIndex, count, voicesL.data(), voicesR.data());
++
+             // MMIX dry gates: voices (bits 11/10), core input (7/6), the other
+             // core's output (3/2).
+             // Each core's output then takes its master volume (MVOL), and core 0
+             // enters core 1 at AVOL. (BVOL, the core input's, is not applied:
+             // the driver leaves it at 0 and plays nothing through that input.)
+-            int32_t mixL = 0, mixR = 0;
+-            if (core.mmix & 0x800u) mixL += voicesL;
+-            if (core.mmix & 0x400u) mixR += voicesR;
+-            if (core.mmix & 0x80u) mixL += inputL;
+-            if (core.mmix & 0x40u) mixR += inputR;
+-            if (core.mmix & 0x8u) mixL += externalL;
+-            if (core.mmix & 0x4u) mixR += externalR;
+-            // The hardware saturates to 16 bits here and at the end. With the limiter
+-            // the full sum goes on, and is brought down smoothly once, at the end.
+-            static const bool saturate = [] {
+-                const char *limiter = std::getenv("OROCHI_SPU2_LIMITER");
+-                return limiter && std::strcmp(limiter, "0") == 0;
+-            }();
+-            if (saturate)
+-            {
+-                mixL = clamp16(mixL);
+-                mixR = clamp16(mixR);
+-            }
+-            externalL = static_cast<int32_t>((static_cast<int64_t>(mixL) * fixedVolume(reg(volumes + kMvol))) >> 15);
+-            externalR = static_cast<int32_t>((static_cast<int64_t>(mixR) * fixedVolume(reg(volumes + kMvol + 2u))) >> 15);
+-            if (coreIndex == 0)
++            const uint32_t volumes = kVolumes + static_cast<uint32_t>(coreIndex) * kVolumeStride;
++            const int32_t inputVolumeL = fixedVolume(reg(volumes + kAvol)), inputVolumeR = fixedVolume(reg(volumes + kAvol + 2u));
++            const int64_t masterL = fixedVolume(reg(volumes + kMvol)), masterR = fixedVolume(reg(volumes + kMvol + 2u));
++            const int64_t intoCore1L = static_cast<int16_t>(reg(kVolumes + kVolumeStride + kAvol));
++            const int64_t intoCore1R = static_cast<int16_t>(reg(kVolumes + kVolumeStride + kAvol + 2u));
++            const bool inputOn = (core.admas & static_cast<uint16_t>(coreIndex + 1)) != 0u;
++            for (uint32_t at = 0u; at < count; ++at)
+             {
+-                externalL = static_cast<int32_t>((static_cast<int64_t>(externalL) * static_cast<int16_t>(reg(kVolumes + kVolumeStride + kAvol))) >> 15);
+-                externalR = static_cast<int32_t>((static_cast<int64_t>(externalR) * static_cast<int16_t>(reg(kVolumes + kVolumeStride + kAvol + 2u))) >> 15);
++                int32_t inputL = 0, inputR = 0;
++                if (inputOn && !core.input.empty())
++                {
++                    const auto frame = core.input.front();
++                    core.input.pop_front();
++                    inputL = (frame.first * inputVolumeL) >> 15;
++                    inputR = (frame.second * inputVolumeR) >> 15;
++                }
++                int32_t mixL = 0, mixR = 0;
++                if (core.mmix & 0x800u) mixL += voicesL[at];
++                if (core.mmix & 0x400u) mixR += voicesR[at];
++                if (core.mmix & 0x80u) mixL += inputL;
++                if (core.mmix & 0x40u) mixR += inputR;
++                if (core.mmix & 0x8u) mixL += left[at];
++                if (core.mmix & 0x4u) mixR += right[at];
++                if (saturate)
++                {
++                    mixL = clamp16(mixL);
++                    mixR = clamp16(mixR);
++                }
++                left[at] = static_cast<int32_t>((mixL * masterL) >> 15);
++                right[at] = static_cast<int32_t>((mixR * masterR) >> 15);
++                if (coreIndex == 0)
++                {
++                    left[at] = static_cast<int32_t>((left[at] * intoCore1L) >> 15);
++                    right[at] = static_cast<int32_t>((right[at] * intoCore1R) >> 15);
++                }
+             }
+         }
+-        left = externalL;
+-        right = externalR;
+     }
+ 
+     uint64_t IopSpu2::dma(int coreIndex, uint8_t *iopRam, uint32_t iopRamSize, uint32_t madr, uint32_t bytes, bool toSpu)
+@@ -601,18 +671,22 @@ namespace ps2x::iop::detail
+         m_lastCycle += samples * CyclesPerSample;
+         // A long stall (loading) is not played back in one burst.
+         samples = std::min<uint64_t>(samples, 4800u);
+-        out.reserve(out.size() + samples * 2u);
+         static const bool trace = std::getenv("OROCHI_SPU2_TRACE") != nullptr;
+         static uint64_t traceSamples = 0u;
+         static int32_t voicePeak = 0;
+-        for (uint64_t i = 0; i < samples; ++i)
++        std::array<int32_t, kBlock> mixedLeft, mixedRight;
++        for (uint64_t done = 0; done < samples;)
+         {
+-            int32_t mixedLeft, mixedRight;
+-            mixSample(mixedLeft, mixedRight);
+-            int16_t left, right;
+-            m_limiter.process(mixedLeft, mixedRight, left, right);
+-            out.push_back(left);
+-            out.push_back(right);
++            const uint32_t count = static_cast<uint32_t>(std::min<uint64_t>(samples - done, kBlock));
++            mixBlock(count, mixedLeft.data(), mixedRight.data());
++            for (uint32_t i = 0; i < count; ++i)
++            {
++                int16_t left, right;
++                m_limiter.process(mixedLeft[i], mixedRight[i], left, right);
++                out.push_back(left);
++                out.push_back(right);
++            }
++            done += count;
+             if (trace)
+                 for (const Core &core : m_cores)
+                     for (const Voice &voice : core.voices)

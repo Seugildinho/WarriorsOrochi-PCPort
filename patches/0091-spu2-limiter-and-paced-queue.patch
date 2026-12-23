@@ -1,0 +1,290 @@
+diff --git b/ps2xIOP/src/emulator/core/iop_spu2_limiter.h b/ps2xIOP/src/emulator/core/iop_spu2_limiter.h
+new file mode 100644
+index 0000000..90cf4c1
+--- /dev/null
++++ b/ps2xIOP/src/emulator/core/iop_spu2_limiter.h
+@@ -0,0 +1,84 @@
++#pragma once
++
++#include <algorithm>
++#include <array>
++#include <cstddef>
++#include <cstdint>
++
++namespace ps2x::iop::detail
++{
++    // The last step of the SPU2 mix, in place of the hardware's 16-bit saturation:
++    // a battle's blows add up beyond full scale and the clipped tops crackle. Here
++    // the volume dips for some milliseconds instead.
++    //  - each frame says the gain it needs (1 unless it passes kCeiling);
++    //  - the lowest of the last kWindow, let go slowly, averaged over kWindow more,
++    //    is always at or below what the frame leaving the delay line needs.
++    // Below kCeiling the sound comes out bit for bit, 2 ms later.
++    class Spu2Limiter
++    {
++    public:
++        static constexpr size_t kWindow = 96u;                 // 2 ms at 48 kHz
++        static constexpr int32_t kCeiling = 32000, kUnity = 1 << 24;
++        static constexpr int32_t kRelease = kUnity / 3840 + 1; // from silence to full in 80 ms
++
++        Spu2Limiter() { m_smooth.fill(kUnity); }
++
++        void process(int32_t left, int32_t right, int16_t &outLeft, int16_t &outRight)
++        {
++            const int64_t peak = std::max(magnitude(left), magnitude(right));
++            const int32_t wanted = peak > kCeiling ? static_cast<int32_t>(kCeiling * static_cast<int64_t>(kUnity) / peak) : kUnity;
++
++            // Lowest `wanted` of the last kWindow frames (a queue of rising values).
++            while (m_count != 0u && m_lowest[(m_head + m_count - 1u) % kWindow].gain >= wanted)
++                --m_count;
++            if (m_count != 0u && m_time - m_lowest[m_head].time >= kWindow)
++            {
++                m_head = (m_head + 1u) % kWindow;
++                --m_count;
++            }
++            m_lowest[(m_head + m_count) % kWindow] = {m_time, wanted};
++            ++m_count;
++            m_envelope = std::min(m_lowest[m_head].gain, m_envelope + kRelease);
++
++            const size_t at = static_cast<size_t>(m_time % kWindow);
++            m_sum += m_envelope - m_smooth[at];
++            m_smooth[at] = m_envelope;
++            m_line[at] = {left, right};
++            ++m_time;
++            const Frame &leaving = m_line[m_time % kWindow]; // the oldest of the line
++            if (m_sum == static_cast<int64_t>(kUnity) * static_cast<int64_t>(kWindow))
++            {
++                outLeft = static_cast<int16_t>(leaving.left);
++                outRight = static_cast<int16_t>(leaving.right);
++                return;
++            }
++            ++limited;
++            const int64_t gain = m_sum / static_cast<int64_t>(kWindow);
++            outLeft = static_cast<int16_t>(leaving.left * gain / kUnity);
++            outRight = static_cast<int16_t>(leaving.right * gain / kUnity);
++        }
++
++        uint64_t limited = 0u; // frames turned down since the start
++
++    private:
++        struct Frame
++        {
++            int32_t left = 0, right = 0;
++        };
++        struct Need
++        {
++            uint64_t time = 0u;
++            int32_t gain = 0;
++        };
++
++        static int64_t magnitude(int32_t value) { return value < 0 ? -static_cast<int64_t>(value) : value; }
++
++        std::array<Frame, kWindow> m_line{};
++        std::array<Need, kWindow> m_lowest{};
++        std::array<int32_t, kWindow> m_smooth{};
++        size_t m_head = 0u, m_count = 0u;
++        uint64_t m_time = 0u;
++        int64_t m_sum = static_cast<int64_t>(kUnity) * static_cast<int64_t>(kWindow);
++        int32_t m_envelope = kUnity;
++    };
++}
+diff --git a/ps2xIOP/src/emulator/core/iop_spu2.h b/ps2xIOP/src/emulator/core/iop_spu2.h
+index 0f4dba8..adc10fb 100644
+--- a/ps2xIOP/src/emulator/core/iop_spu2.h
++++ b/ps2xIOP/src/emulator/core/iop_spu2.h
+@@ -1,5 +1,7 @@
+ #pragma once
+ 
++#include "iop_spu2_limiter.h"
++
+ #include <array>
+ #include <cstdint>
+ #include <deque>
+@@ -89,7 +91,8 @@ namespace ps2x::iop::detail
+         void stepEnvelope(Voice &voice);
+         int16_t voiceSample(Core &core, int coreIndex, Voice &voice);
+         void checkIrq(int core, uint32_t first, uint32_t count);
+-        void mixSample(int16_t &left, int16_t &right);
++        // The sum of everything, not yet held to 16 bits (Spu2Limiter does that).
++        void mixSample(int32_t &left, int32_t &right);
+         static int32_t fixedVolume(uint16_t value);
+         uint16_t &reg(uint32_t offset) { return m_regs[(offset & (Size - 1u)) >> 1u]; }
+ 
+@@ -100,6 +103,7 @@ namespace ps2x::iop::detail
+         bool m_irqPending = false;
+         const uint64_t *m_clock = nullptr;
+         std::vector<int16_t> m_output;
++        Spu2Limiter m_limiter;
+         uint64_t m_lastCycle = 0;
+         bool m_started = false;
+     };
+diff --git a/ps2xIOP/src/emulator/core/iop_spu2.cpp b/ps2xIOP/src/emulator/core/iop_spu2.cpp
+index 492932c..fb5365f 100644
+--- a/ps2xIOP/src/emulator/core/iop_spu2.cpp
++++ b/ps2xIOP/src/emulator/core/iop_spu2.cpp
+@@ -464,7 +464,7 @@ namespace ps2x::iop::detail
+         }
+     }
+ 
+-    void IopSpu2::mixSample(int16_t &left, int16_t &right)
++    void IopSpu2::mixSample(int32_t &left, int32_t &right)
+     {
+         int32_t externalL = 0, externalR = 0;
+         for (int coreIndex = 0; coreIndex < 2; ++coreIndex)
+@@ -511,16 +511,27 @@ namespace ps2x::iop::detail
+             if (core.mmix & 0x40u) mixR += inputR;
+             if (core.mmix & 0x8u) mixL += externalL;
+             if (core.mmix & 0x4u) mixR += externalR;
+-            externalL = (clamp16(mixL) * fixedVolume(reg(volumes + kMvol))) >> 15;
+-            externalR = (clamp16(mixR) * fixedVolume(reg(volumes + kMvol + 2u))) >> 15;
++            // The hardware saturates to 16 bits here and at the end. With the limiter
++            // the full sum goes on, and is brought down smoothly once, at the end.
++            static const bool saturate = [] {
++                const char *limiter = std::getenv("OROCHI_SPU2_LIMITER");
++                return limiter && std::strcmp(limiter, "0") == 0;
++            }();
++            if (saturate)
++            {
++                mixL = clamp16(mixL);
++                mixR = clamp16(mixR);
++            }
++            externalL = static_cast<int32_t>((static_cast<int64_t>(mixL) * fixedVolume(reg(volumes + kMvol))) >> 15);
++            externalR = static_cast<int32_t>((static_cast<int64_t>(mixR) * fixedVolume(reg(volumes + kMvol + 2u))) >> 15);
+             if (coreIndex == 0)
+             {
+-                externalL = (externalL * static_cast<int16_t>(reg(kVolumes + kVolumeStride + kAvol))) >> 15;
+-                externalR = (externalR * static_cast<int16_t>(reg(kVolumes + kVolumeStride + kAvol + 2u))) >> 15;
++                externalL = static_cast<int32_t>((static_cast<int64_t>(externalL) * static_cast<int16_t>(reg(kVolumes + kVolumeStride + kAvol))) >> 15);
++                externalR = static_cast<int32_t>((static_cast<int64_t>(externalR) * static_cast<int16_t>(reg(kVolumes + kVolumeStride + kAvol + 2u))) >> 15);
+             }
+         }
+-        left = clamp16(externalL);
+-        right = clamp16(externalR);
++        left = externalL;
++        right = externalR;
+     }
+ 
+     uint64_t IopSpu2::dma(int coreIndex, uint8_t *iopRam, uint32_t iopRamSize, uint32_t madr, uint32_t bytes, bool toSpu)
+@@ -596,8 +607,10 @@ namespace ps2x::iop::detail
+         static int32_t voicePeak = 0;
+         for (uint64_t i = 0; i < samples; ++i)
+         {
++            int32_t mixedLeft, mixedRight;
++            mixSample(mixedLeft, mixedRight);
+             int16_t left, right;
+-            mixSample(left, right);
++            m_limiter.process(mixedLeft, mixedRight, left, right);
+             out.push_back(left);
+             out.push_back(right);
+             if (trace)
+diff --git a/ps2xRuntime/src/lib/ps2_spu2_queue.h b/ps2xRuntime/src/lib/ps2_spu2_queue.h
+index 7b10534..cca19d4 100644
+--- a/ps2xRuntime/src/lib/ps2_spu2_queue.h
++++ b/ps2xRuntime/src/lib/ps2_spu2_queue.h
+@@ -11,7 +11,10 @@
+ // came left holes whenever the queue ran dry - hundreds per minute, heard as
+ // crackling - and dropped frames when it filled up. Instead:
+ //  - a reserve is kept (playback starts at kTarget frames);
+-//  - below kLow a short stretch is repeated and above kHigh one is skipped,
++//  - the game's clock and the sound card's never agree exactly (0.1 to 0.2 %):
++//    the sound plays that little faster or slower, following the queue's average
++//    level, instead of skipping a stretch every few seconds;
++//  - further off, below kLow a short stretch is repeated and above kHigh one is skipped,
+ //    cross-faded at the offset where the wave matches best (WSOLA), so a slow
+ //    game stretches its sound without changing the pitch or clicking;
+ //  - when the queue does run dry (loading), the sound fades out and, once the
+@@ -25,6 +28,7 @@ public:
+     static constexpr uint64_t kMaxQueued = kCapacity / 2u;
+     static constexpr int kFade = 240;                          // cross-fade, 5 ms
+     static constexpr int kMinJump = 240, kMaxJump = 960;       // 5..20 ms: down to 50 Hz
++    static constexpr double kMaxRate = 0.005;                  // +-0.5 %: 9 cents, not heard
+     static constexpr float kAttack = 1.0f / 240.0f;
+     static constexpr float kTail = 1.0f / 96.0f;
+ 
+@@ -57,6 +61,9 @@ public:
+                 }
+                 m_playing = true;
+                 m_gain = 0.0f;
++                m_level = static_cast<double>(queued());
++                m_step = 1.0;
++                m_fraction = 0.0;
+             }
+             if (m_fadeLeft == 0)
+             {
+@@ -67,21 +74,24 @@ public:
+                 else if (queued() > kHigh)
+                     startJump(1);
+             }
+-            float left = sample(m_read, 0), right = sample(m_read, 1);
++            float left = between(m_read, 0), right = between(m_read, 1);
+             if (m_fadeLeft > 0)
+             {
+                 const float t = 1.0f - static_cast<float>(m_fadeLeft) / static_cast<float>(kFade);
+                 const uint64_t other = m_read + static_cast<uint64_t>(m_jump);
+-                left += (sample(other, 0) - left) * t;
+-                right += (sample(other, 1) - right) * t;
++                left += (between(other, 0) - left) * t;
++                right += (between(other, 1) - right) * t;
+             }
+-            ++m_read;
++            m_fraction += m_step;
++            const uint64_t advanced = std::min(static_cast<uint64_t>(m_fraction), queued());
++            m_fraction -= std::floor(m_fraction);
++            m_read += advanced;
+             if (m_fadeLeft > 0 && --m_fadeLeft == 0)
+                 m_read += static_cast<uint64_t>(m_jump);
+             const uint64_t left_ = queued();
+             m_gain = std::min({m_gain + kAttack, static_cast<float>(left_) * kTail, 1.0f});
+-            out[i * 2u] = static_cast<int16_t>(left * m_gain);
+-            out[i * 2u + 1u] = static_cast<int16_t>(right * m_gain);
++            out[i * 2u] = static_cast<int16_t>(std::clamp(left * m_gain, -32768.0f, 32767.0f));
++            out[i * 2u + 1u] = static_cast<int16_t>(std::clamp(right * m_gain, -32768.0f, 32767.0f));
+             if (left_ == 0u)
+             {
+                 ++dry;
+@@ -89,6 +99,17 @@ public:
+                 m_fadeLeft = 0;
+             }
+         }
++        // Pace of the next frames: follows what is left after each pull, averaged over
++        // about a second, so the bursts they arrive in do not modulate the pitch.
++        if (m_playing)
++        {
++            const double seconds = std::min(1.0, static_cast<double>(frames) / 48000.0);
++            m_level += (static_cast<double>(queued()) - m_level) * seconds;
++            const double off = (m_level - static_cast<double>(kTarget)) / static_cast<double>(kTarget);
++            // The clocks' own difference is learnt, so the level settles on the target.
++            m_drift = std::clamp(m_drift + off * 0.003 * seconds, -kMaxRate, kMaxRate);
++            m_step = 1.0 + std::clamp(off * 0.02 + m_drift, -kMaxRate, kMaxRate);
++        }
+     }
+ 
+     [[nodiscard]] uint64_t queued() const { return m_write - m_read; }
+@@ -104,6 +125,19 @@ private:
+         return static_cast<float>(m_ring[(frame & kMask) * 2u + channel]);
+     }
+ 
++    // Between two frames (cubic, four points); exactly the frame at fraction 0.
++    [[nodiscard]] float between(uint64_t frame, uint32_t channel) const
++    {
++        const float b = sample(frame, channel);
++        if (m_fraction == 0.0 || frame == 0u || frame + 2u >= m_write)
++            return b;
++        const float a = sample(frame - 1u, channel), c = sample(frame + 1u, channel), d = sample(frame + 2u, channel);
++        const float t = static_cast<float>(m_fraction);
++        const float slopeB = (c - a) * 0.5f, slopeC = (d - b) * 0.5f;
++        const float k3 = slopeB + slopeC - 2.0f * (c - b), k2 = 3.0f * (c - b) - 2.0f * slopeB - slopeC;
++        return b + t * (slopeB + t * (k2 + t * k3));
++    }
++
+     [[nodiscard]] float mono(uint64_t frame) const { return sample(frame, 0) + sample(frame, 1); }
+ 
+     // direction -1 repeats, +1 skips the distance whose wave matches best over
+@@ -138,6 +172,7 @@ private:
+     std::vector<int16_t> m_ring = std::vector<int16_t>(kCapacity * 2u);
+     uint64_t m_read = 0u, m_write = 0u;
+     bool m_playing = false;
++    double m_level = 0.0, m_drift = 0.0, m_step = 1.0, m_fraction = 0.0; // average level, clocks' difference, pace, place between frames
+     float m_gain = 0.0f;
+     int64_t m_jump = 0;
+     int m_fadeLeft = 0, m_cooldown = 0;

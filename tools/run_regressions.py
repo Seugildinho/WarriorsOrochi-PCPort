@@ -9,7 +9,7 @@ PORT = Path(__file__).resolve().parents[1]
 def main():
     runner = PORT/'build-tools/ps2xRuntime/Release/WarriorsOrochi.exe'
     results = []
-    for test in ('--test-dma', '--test-memory', '--test-vsync', '--test-gif', '--test-display', '--test-pad', '--test-overlay', '--test-switch', '--test-sif', '--test-iop-memory', '--test-iop-loader', '--test-syncv', '--test-mpeg-audio', '--test-mpeg-transport', '--test-gpu', '--test-gs-thread'):
+    for test in ('--test-dma', '--test-memory', '--test-audio', '--test-vsync', '--test-gif', '--test-display', '--test-pad', '--test-overlay', '--test-switch', '--test-sif', '--test-iop-memory', '--test-iop-loader', '--test-syncv', '--test-mpeg-audio', '--test-mpeg-transport', '--test-gpu', '--test-gs-thread'):
         try:
             result = subprocess.run([str(runner), test], cwd=PORT/'local',
                 capture_output=True, text=True, encoding='utf8', errors='replace',
