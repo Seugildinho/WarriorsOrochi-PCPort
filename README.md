@@ -59,10 +59,10 @@ Depois disso, basta abrir **`WarriorsOrochi.exe`**. Para trocar a ISO ou as opç
 
 | | |
 |---|---|
-| 🚀 **Nativo** | Código do jogo recompilado para x64; o processador vetorial VU1 também é traduzido antecipadamente para C++. |
+| 🚀 **Nativo** | Código do jogo recompilado para x64; todos os programas do processador vetorial VU1 também são traduzidos antecipadamente para C++. |
 | 🖥️ **Gráficos em alta resolução** | Renderizador baseado no GS do PCSX2 (Direct3D 11), com upscale, **16:9** e correção das linhas e emendas que aparecem ao aumentar a resolução. |
 | ⚔️ **Batalhas cheias a 60 fps** | Na batalha mais lotada que testamos, o jogo se manteve a 60 fps com upscale 8x. |
-| 👥 **Mais soldados na tela** | O original desenha no máximo 51 personagens; aqui o padrão é 100 (até 147), em *Gráficos → Soldados desenhados*. |
+| 👥 **Mais soldados na tela** | O original mostra no máximo uns 46 soldados e oficiais de corpo inteiro ao mesmo tempo; aqui o padrão chega a 94, a 60 fps nas batalhas testadas. Em *Gráficos → Soldados desenhados*. |
 | 🔊 **Áudio** | Música e efeitos com volume ajustável no Setup. |
 | 💾 **Saves seguros** | Memory card em `data\mc0`, com cópia automática do save anterior em `data\mc0-backup`. |
 | 🕹️ **Controles** | Teclado e controles de jogo conectados ao Windows. O controle só age quando a janela do jogo está em foco. |
@@ -177,7 +177,7 @@ Abra uma [issue](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/issues) com:
 ### Limitações conhecidas
 
 - Em resolução alta, ainda podem aparecer emendas leves em alguns efeitos de pós-processamento.
-- Algumas barras de vida distantes podem aparecer sem o corpo do soldado (comportamento do original, atenuado pela opção *Soldados desenhados*).
+- Algumas barras de vida distantes podem aparecer sem o corpo do soldado (comportamento do original, atenuado pela opção *Soldados desenhados*; quantos cabem depende da memória livre de cada fase).
 
 ## 📜 Licença e créditos
 

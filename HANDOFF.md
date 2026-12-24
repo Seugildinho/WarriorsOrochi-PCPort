@@ -296,6 +296,38 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Teste longo (23/12, build `f5fed08`):** 15 min de batalha em Hasedō jogados por um piloto automático: memória entre 951 e
   961 MB, sem segundo lento na batalha, nenhum corte nos 10 min de som gravados, nenhuma falha. Modo 50 Hz em tela de 100 Hz:
   em passo, todos os quadros iguais. Fechar pela janela: 0,2 s, código 0.
+- **Mais soldados na tela, de verdade (23/12, `soldier_bodies.h`, `draw_distance.cpp`):** a opção *Soldados desenhados* só subia o
+  limite por distância, e quase ninguém a mais aparecia: o jogo tem uma tabela fixa de 45 corpos (EU 0x506F20, 0x230 bytes
+  cada) e numa tropa cheia ela já esgota com o limite original (46 com o jogador, nos dois casos). Agora, com a opção acima de
+  51, cada fase ganha corpos a mais, num bloco pedido à memória do próprio jogo depois que a fase carregou (27.712 bytes por
+  corpo; ficam 384 KB de reserva). Cada um é cópia do último corpo da tabela, ainda sem uso, com os ponteiros refeitos: 6 na
+  estrutura e 158 na lista de juntas (+0x1F8); comparando dois corpos novos na memória, só isso e o número mudam.
+  Entrega (0x1e0d00): primeiro a tabela, depois os novos, só para personagens da batalha (atores de cena, 0x2035d0, ficam com
+  a tabela). Fim de fase (0x1e1fd0): o bloco é devolvido e nenhum personagem
+  aponta mais para ele; memória livre depois de sair, igual à de antes (20.980 KB, 105 blocos). A batalha não pede nem
+  devolve memória depois de carregada. Livre por fase: Hasedō 1.704 KB (48 corpos), Jing 2.762 (87), Kuzegawa 2.150 (65).
+  Visto: 93-100 corpos em Jing. `[Orochi:draw]` no log diz quantos entraram; regressão `--test-crowd`.
+- **Golpes que não pegavam (patch de jogo `wideHitMarks`):** cada golpe marca quem já acertou num campo de 64 bits, mas o jogo
+  desloca o bit em 32 (SLLV), então dois soldados com números a 32 de distância dividem a marca e um deles não leva o golpe.
+  Já acontece no original (números até 60); com mais corpos pioraria. SLLV vira DSLLV em 4 lugares, só com a opção acima de
+  51. `apply_game_patches.py` aprendeu essa troca.
+- **Todos os programas do VU1 traduzidos (23/12):** com 60-90 corpos em Jing a thread do VU1 batia em 100% (45-56 quadros/s) e
+  quase metade era o interpretador: o programa da chuva nunca tinha sido visto. Agora `generate_vu1.py` lê do executável todos
+  os programas (33 cadeias de envios MPG do VIF; 117 pontos de entrada, 103 funções) e não só os capturados em
+  `config/vu1_programs.json`. A tradução é reconhecida pelo código que ela usa: o jogo carrega um programa por cima do outro, e
+  o mesmo programa com sobras diferentes em volta caía no interpretador. Entradas iguais são escritas uma vez (9,1 → 6,1 MB
+  antes dos novos). Se algo ainda faltar, o log avisa: `not translated, runs on the interpreter (slow)`.
+  Novos no gerador: OPMULA/OPMSUB, retorno (JR) que pula chamadas ou usa cópia do endereço, entrada que é só um desvio, e uma
+  cópia só de cada sub-rotina (o JR escolhe a volta entre as chamadas alcançadas): antes era uma por chamada, e um dos programas
+  novos dava 63 mil linhas e 7 GB de RAM no link; agora 17 mil, e o programa 12 ficou ~10% mais rápido.
+- **Programa dos soldados ~18% mais rápido:** o resultado do DIV é entregue pelo próprio código (sem `queueQ` e
+  `commitReadyPipelines`, que ainda obrigavam a calcular marcas mortas), operandos que já saíram de outra conta não são
+  normalizados de novo (`skip_normalized`, prova por fluxo de dados) e "vezes 1" não multiplica. Amostras de batalha: programa 0
+  2845 → 2335 ns. Thread do VU1 com 47-59 corpos em Jing: 948 → 550-600 ms por segundo; 60-74 corpos: 987 → 609, nenhum segundo lento.
+- **Conferência sem o jogo:** `orochi_vu1_bench --random <n> local/vu1 build-tools/vu1/generated/images` roda toda tradução com
+  registradores e memória sorteados e compara tudo com o interpretador, inclusive o pacote enviado: 105.300 comparações, 0
+  diferenças. Entra nas regressões se o alvo `orochi_vu1_bench` estiver compilado e em dia. `OROCHI_VU1_ONLY=0,1,5` gera só
+  essas funções, para medir uma ideia em segundos.
 - **Capturas e gravações de teste** são apagadas depois de lidas (pedido do usuário em 23/12). As
   `logs/defeito-*` de 22 e 23/12 citadas acima também foram apagadas, com o OK dele: para repetir aquelas medições é preciso
   gravar de novo (F9 no atalho de medição).
