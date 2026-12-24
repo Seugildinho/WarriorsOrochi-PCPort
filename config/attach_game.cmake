@@ -79,23 +79,28 @@ function(warriors_attach_generated_code)
     endif()
     find_program(WARRIORS_PYTHON NAMES python python3 REQUIRED)
     set(WARRIORS_VU1_OUT "${CMAKE_BINARY_DIR}/vu1/generated")
+    # The table and the functions in 8 parts (PARTS in generate_vu1.py), compiled in parallel.
+    set(WARRIORS_VU1_CPP "${WARRIORS_VU1_OUT}/vu1_translated.cpp")
+    foreach(part RANGE 1 8)
+        list(APPEND WARRIORS_VU1_CPP "${WARRIORS_VU1_OUT}/vu1_translated_${part}.cpp")
+    endforeach()
     file(GLOB WARRIORS_VU1_IMAGES CONFIGURE_DEPENDS "${WARRIORS_ROOT}/local/vu1/vu1code-*.bin"
         "${WARRIORS_ROOT}/local/vu1/vu0code-*.bin")
     add_custom_command(
-        OUTPUT "${WARRIORS_VU1_OUT}/vu1_translated.cpp" "${WARRIORS_VU1_OUT}/vu1_translated.h"
+        OUTPUT ${WARRIORS_VU1_CPP} "${WARRIORS_VU1_OUT}/vu1_translated.h"
         COMMAND "${WARRIORS_PYTHON}" -I "${WARRIORS_ROOT}/tools/generate_vu1.py"
                 "$<TARGET_FILE:orochi_vu1_dump>" "${WARRIORS_VU1_OUT}"
-        DEPENDS orochi_vu1_dump "${WARRIORS_ROOT}/tools/generate_vu1.py"
+        DEPENDS orochi_vu1_dump "${WARRIORS_ROOT}/tools/generate_vu1.py" "${WARRIORS_ROOT}/tools/region.py"
                 "${WARRIORS_ROOT}/config/vu1_programs.json" ${WARRIORS_VU1_IMAGES}
         COMMENT "Translating VU1 microprograms"
         VERBATIM)
     # The runner lives in another CMake directory, which cannot see this
     # directory's custom command outputs; order it through a custom target.
     add_custom_target(orochi_vu1_translations DEPENDS
-        "${WARRIORS_VU1_OUT}/vu1_translated.cpp" "${WARRIORS_VU1_OUT}/vu1_translated.h")
+        ${WARRIORS_VU1_CPP} "${WARRIORS_VU1_OUT}/vu1_translated.h")
     add_dependencies(ps2EntryRunner orochi_vu1_translations)
-    target_sources(ps2EntryRunner PRIVATE "${WARRIORS_VU1_OUT}/vu1_translated.cpp")
-    set_source_files_properties("${WARRIORS_VU1_OUT}/vu1_translated.cpp" "${WARRIORS_VU1_OUT}/vu1_translated.h"
+    target_sources(ps2EntryRunner PRIVATE ${WARRIORS_VU1_CPP})
+    set_source_files_properties(${WARRIORS_VU1_CPP} "${WARRIORS_VU1_OUT}/vu1_translated.h"
         TARGET_DIRECTORY ps2EntryRunner PROPERTIES GENERATED TRUE SKIP_UNITY_BUILD_INCLUSION TRUE
         # The shared PCH has no debug info; using it drops this file's line info (LNK4206).
         SKIP_PRECOMPILE_HEADERS TRUE)
@@ -107,7 +112,7 @@ function(warriors_attach_generated_code)
         # link-time code generation): MSVC silently compiles functions above
         # its size limit without optimization (C4883); the clipping programs
         # (~24k generated lines) ran as debug-level code.
-        set_property(SOURCE "${WARRIORS_VU1_OUT}/vu1_translated.cpp" TARGET_DIRECTORY ps2EntryRunner
+        set_property(SOURCE ${WARRIORS_VU1_CPP} TARGET_DIRECTORY ps2EntryRunner
             APPEND PROPERTY COMPILE_OPTIONS "$<$<NOT:$<CONFIG:Debug>>:/Ob3>" "$<$<NOT:$<CONFIG:Debug>>:/GL>" /Z7
             /d2OptimizeHugeFunctions /arch:AVX2)
         target_link_options(ps2EntryRunner PRIVATE "$<$<NOT:$<CONFIG:Debug>>:/d2:-OptimizeHugeFunctions>")
@@ -116,8 +121,7 @@ function(warriors_attach_generated_code)
     # Offline check/timing of the translations on inputs recorded with
     # OROCHI_VU1_SAMPLE (tools/vu1_bench_main.cpp). Same compile options.
     if(NOT TARGET orochi_vu1_bench)
-        add_executable(orochi_vu1_bench "${WARRIORS_ROOT}/tools/vu1_bench_main.cpp"
-            "${WARRIORS_VU1_OUT}/vu1_translated.cpp")
+        add_executable(orochi_vu1_bench "${WARRIORS_ROOT}/tools/vu1_bench_main.cpp" ${WARRIORS_VU1_CPP})
         add_dependencies(orochi_vu1_bench orochi_vu1_translations)
         target_link_libraries(orochi_vu1_bench PRIVATE ps2_runtime)
         target_include_directories(orochi_vu1_bench PRIVATE "${WARRIORS_VU1_OUT}" "${WARRIORS_ROOT}/src")

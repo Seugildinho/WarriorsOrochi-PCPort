@@ -155,6 +155,13 @@
     "0x0000"
    ],
    "evidence": "OROCHI_VU1_INVENTORY, user's save, Shu chapter 2 battle with 100 drawn characters 2026-11-18: still interpreted per 22.5M lookups: @0x18 18 calls avg 2329 cycles"
+  },
+  {
+   "code_hash": "a89942ac83e6b92c",
+   "entries": [
+    "0x0000"
+   ],
+   "evidence": "OROCHI_VU1_INVENTORY, Samurai chapter 1 (Jing, rain) with 60-90 drawn characters 2026-12-23: the only entry still interpreted, about 400 calls per second of 3457 cycles, nearly half of the VU1 thread. Also seen in image 35e4c38574c3a922: same code, other leftovers around it"
   }
  ]
 }

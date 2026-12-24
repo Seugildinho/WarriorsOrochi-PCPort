@@ -37,6 +37,24 @@ def main():
     else:
         results.append(dict(test='orochi_ipu_check', exit_code=None, skipped=True,
             error='missing checker or local/ipu-check sample'))
+    # Every VU1/VU0 translation against the interpreter on random inputs. Its own target
+    # (cmake --build build-tools --config Release --target orochi_vu1_bench): skipped when it
+    # was built from other translations than the ones generated now.
+    bench = PORT/'build-tools/vu1/Release/orochi_vu1_bench.exe'
+    generated = PORT/'build-tools/vu1/generated'
+    if bench.exists() and bench.stat().st_mtime >= max(
+            (f.stat().st_mtime for f in [*generated.glob('*.cpp'), PORT/'src/vu1_translation_access.h']), default=0):
+        try:
+            result = subprocess.run([str(bench), '--random', '60', str(PORT/'local/vu1'), str(generated/'images')],
+                capture_output=True, text=True, encoding='utf8', errors='replace',
+                timeout=90, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+            results.append(dict(test='orochi_vu1_bench --random', exit_code=result.returncode,
+                stdout=result.stdout, stderr=result.stderr[-2000:]))
+        except subprocess.TimeoutExpired:
+            results.append(dict(test='orochi_vu1_bench --random', exit_code=None, error='test_timeout'))
+    else:
+        results.append(dict(test='orochi_vu1_bench --random', exit_code=None, skipped=True,
+            error='orochi_vu1_bench missing or older than the translations'))
     # 2026-12-23: 16 game functions, the busiest among them, had been compiled as
     # debug-level code with frames of up to 1 MB, and nothing said so.
     result = subprocess.run([sys.executable, str(PORT/'tools/stack_frames.py'), str(runner), '5', '--limit', '65536'],

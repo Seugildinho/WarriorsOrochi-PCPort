@@ -10,18 +10,37 @@ that reproduces VU1Interpreter::run() for each listed entry point:
 * blocks are specialised per pipeline state at entry (a loop head usually
   needs two versions: first entry and steady state).
 
+Besides config/vu1_programs.json (programs met while playing), every program
+in the region's executable is translated: they are all there, as VIF MPG
+uploads, so nothing new appears in a stage no one has tested.
+
+The game loads programs over one another, so the same program appears in code
+images that differ only in leftovers of others. Each translation also records
+the code it was made from (ranges and their hash): src/native_vu1.cpp uses it
+for any image with those same bytes, and here equal ones are written once.
+
 usage: generate_vu1.py <orochi_vu1_dump.exe> <output_dir>
+Writes vu1_translated.h, vu1_translated.cpp (the table) and PARTS files with
+the functions, compiled in parallel; images/ has the executable's programs as
+code images, for orochi_vu1_bench.
 """
 from pathlib import Path
 import copy
+import heapq
+import os
 import re
 import json
+import struct
 import subprocess
 import sys
 
 PORT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PORT / 'tools'))
+import region
 MAX_VERSIONS_PER_PC = 24
 MAX_STALL = 64
+PARTS = 8                   # config/attach_game.cmake lists the same files
+UPPER_NOP, LOWER_NOP = 0x000002FF, 0x8000033C
 
 
 def fnv(data):
@@ -38,6 +57,69 @@ def lanes_of(mask):
 
 class Unsupported(Exception):
     pass
+
+
+class UsedDecode(dict):
+    """The decoded pairs of an image, remembering which ones a translation read: its own code."""
+
+    def __init__(self, decode):
+        super().__init__(decode)
+        self.used = set()
+
+    def __getitem__(self, pc):
+        self.used.add(pc)
+        return super().__getitem__(pc)
+
+
+def code_ranges(used):
+    """Sorted pair addresses -> [begin, end) byte ranges."""
+    ranges = []
+    for pc in sorted(used):
+        if ranges and ranges[-1][1] == pc:
+            ranges[-1][1] = pc + 8
+        else:
+            ranges.append([pc, pc + 8])
+    return ranges
+
+
+def executable_programs(elf):
+    """VU1 programs of the executable: (file offset, 16 KiB image with only this program, size).
+
+    A program is a chain of VIF MPG uploads (command 0x4A, up to 256 pairs) that starts at
+    micro address 0 and goes on where the previous one stopped."""
+    programs = []
+    at = 0
+    while at + 8 <= len(elf):
+        address, count = struct.unpack_from('<HB', elf, at)
+        size, data = (count or 256) * 8, at + 4
+        follows = programs and address * 8 == programs[-1][2] and at - programs[-1][3] < 0x40
+        if elf[at + 3] == 0x4A and (address == 0 or follows) and address * 8 + size <= 0x4000 and data + size <= len(elf):
+            code = elf[data:data + size]
+            nops = sum(1 for i in range(0, size, 8)
+                       if struct.unpack_from('<I', code, i)[0] == LOWER_NOP or
+                       struct.unpack_from('<I', code, i + 4)[0] == UPPER_NOP)
+            if nops * 8 >= size // 8 and code.count(0) * 5 <= size * 4:
+                if address == 0:
+                    programs.append([at, bytearray(0x4000), 0, 0])
+                program = programs[-1]
+                program[1][address * 8:address * 8 + size] = code
+                program[2], program[3] = address * 8 + size, data + size
+                at = data + size
+                continue
+        at += 4
+    return [(offset, bytes(image), size) for offset, image, size, _ in programs]
+
+
+def plain_jump(decode, pc, pc_mask):
+    """Target of a pair that is nothing but an unconditional B with an empty delay slot, or None."""
+    d, slot = decode[pc], decode[(pc + 8) & pc_mask]
+    if any(x[bit] for x in (d, slot) for bit in ('iBit', 'eBit', 'dBit', 'tBit')):
+        return None
+    if (d['lower'] >> 25) & 0x7F != 0x20 or slot['lower'] != LOWER_NOP or \
+            any(x['upper'] & 0x07FFFFFF != UPPER_NOP for x in (d, slot)):
+        return None
+    imm = d['lower'] & 0x7FF
+    return (pc + 8 + (imm - 0x800 if imm & 0x400 else imm) * 8) & pc_mask
 
 
 class State:
@@ -63,7 +145,7 @@ class State:
         # interpreter's flag/Q/P/store pipelines; commitReadyPipelines() is
         # emitted only at those cycle boundaries.
         self.queue_ready = []
-        # (return pc, link VI) for BAL subroutines being executed; JR pops it.
+        # (subroutine pc, link VI) of the BAL subroutines being executed; JR pops it.
         self.call_stack = ()
         # Branch whose delay slot is the next pair: (op, target, link VI, pc).
         self.pending_branch = None
@@ -125,6 +207,9 @@ class Generator:
         self.budget_guard = pc_mask == 0x0FFF
         self.P = header['pipelines']
         self.acc_forward = header['accForwardLatency']
+        # Where each subroutine (address, link VI) returns to: the pair after the delay slot
+        # of every BAL to it that this program runs. Found by program(), pass after pass.
+        self.returns = {}
         self.versions = {}          # (pc, key) -> label
         self.version_count = {}
         self.work = []
@@ -166,7 +251,6 @@ class Generator:
         line = (line.replace('++vu.m_cycle;', '++cycle;').replace('vu.m_cycle - entryCycle', 'cycle - entryCycle')
                 .replace('vu.commitReadyPipelines();', 'vu.m_cycle = cycle; commitReadyPipelinesInline(vu);')
                 .replace('vu.startXgkick(', 'vu.m_cycle = cycle; vu.startXgkick(')
-                .replace('vuDiv(vu,', 'vu.m_cycle = cycle; vuDiv(vu,')
                 .replace('storeRegs(vu, VF, VI, ACC);',
                          'vu.m_cycle = cycle; storeRegs(vu, VF, VI, ACC); storeBranchBackup(vu, bkr, bkv);')
                 .replace('loadRegs(vu, VF, VI, ACC);', 'loadRegs(vu, VF, VI, ACC); loadBranchBackup(vu, bkr, bkv);'))
@@ -236,9 +320,12 @@ class Generator:
         self.emit('    ++vu.m_cycle;')
         ready = [p for p in state.pending if p[3] <= cycle]
         # commitReadyPipelines() order: flags, then Q/P (FDIV also writes the
-        # status DI bits), stores, VF, VI, ACC. Flags are static temporaries;
-        # Q/P and stores stay in the interpreter's own queues.
+        # status DI bits), stores, VF, VI, ACC. Flags and the result of a DIV are
+        # static temporaries (one is enough: the next DIV waits for it);
+        # SQRT/RSQRT and P stay in the interpreter's own queues.
         self.commit_flags([p for p in ready if p[0] == 'flag'])
+        if any(p[0] == 'q' for p in ready):
+            self.emit('    commitQ(vu, tq, tqdi);')
         if any(c <= cycle for c in state.queue_ready):
             self.emit('    vu.commitReadyPipelines();')
             state.queue_ready = [c for c in state.queue_ready if c > cycle]
@@ -480,6 +567,8 @@ class Generator:
                                (0x2A, 'mul', 'vt'), (0x2C, 'sub', 'vt'), (0x2D, 'msub', 'vt')):
         INLINE_FMAC[_op] = (_kind, _right, False)
         INLINE_FMAC[0x100 | _op] = (_kind, _right, True)
+    INLINE_FMAC[0x2E] = ('msub', 'cross', False)        # OPMSUB
+    INLINE_FMAC[0x100 | 0x2E] = ('mul', 'cross', True)  # OPMULA
 
     def emit_upper(self, upper, state, cycle):
         """Emit execUpper(upper), inline when the operation is a plain FMAC form."""
@@ -506,10 +595,17 @@ class Generator:
         if fd == 0 and not acc_dest:
             self.zero_reset = True
         bc = (key & 3)
+        if right == 'cross' and dest & 1:
+            raise Unsupported(f'outer product with w 0x{upper:08x}')
         self.emit(f'    {{ // inline FMAC 0x{upper:08x}')
         if dest:
             right_expr = {'bc': f'_mm_set1_ps(vu.m_state.vf[{ft}][{bc}])', 'vt': f'_mm_loadu_ps(vu.m_state.vf[{ft}])',
-                          'q': '_mm_set1_ps(vu.m_state.q)', 'i': '_mm_set1_ps(vu.m_state.i)'}[right]
+                          'q': '_mm_set1_ps(vu.m_state.q)', 'i': '_mm_set1_ps(vu.m_state.i)',
+                          'cross': f'rotateRight(_mm_loadu_ps(vu.m_state.vf[{ft}]))'}[right]
+            left_expr = f'vu.m_state.vf[{fs}]'
+            if right == 'cross':    # x = y*z, y = z*x, z = x*y
+                self.emit(f'    alignas(16) float left[4]; _mm_store_ps(left, rotateLeft(_mm_loadu_ps({left_expr})));')
+                left_expr = 'left'
             fkind = {'add': 'FmacAdd', 'sub': 'FmacSub', 'mul': 'FmacMul', 'madd': 'FmacMadd', 'msub': 'FmacMsub'}[kind]
             if acc_dest:
                 target = self.acc_target or 'vu.m_state.acc'
@@ -517,7 +613,7 @@ class Generator:
                 target = self.up_target or f'vu.m_state.vf[{fd}]'
             # updateFmacFlags(): MAC/status from the lane flags, visible 4 cycles later.
             slot = self.queue_flag(state, cycle, self.WR_MAC | self.WR_STATUS)
-            self.emit(f'    fmac<{fkind}, {dest}u>(vu.m_state.vf[{fs}], {right_expr}, vu.m_state.acc, {target}, '
+            self.emit(f'    fmac<{fkind}, {dest}u>({left_expr}, {right_expr}, vu.m_state.acc, {target}, '
                       f'tmac[{slot}], tstat[{slot}], textra[{slot}]);')
         self.emit('    }')
 
@@ -790,9 +886,11 @@ class Generator:
             return store(f'(static_cast<uint32_t>(static_cast<uint16_t>({vi(vis)}))) * 16u', vi_words(vit))
         if special == 0x3B:         # WAITQ
             return []
-        if special == 0x38:         # DIV -> queueQ (Q pipeline stays in the interpreter)
+        if special == 0x38:         # DIV: Q and the DI flags, 7 cycles later (advance)
             fsf, ftf = (lower >> 21) & 3, (lower >> 23) & 3
-            return [f'vuDiv(vu, {vf(fs)}[{fsf}], {vf(ft)}[{ftf}]);']
+            state.seq += 1
+            state.pending.append(('q', 0, 0, cycle + 7, state.seq, 0))
+            return [f'vuDiv({vf(fs)}[{fsf}], {vf(ft)}[{ftf}], tq, tqdi);']
         if special == 0x68:         # XTOP
             return [f'{vi(vit)} = static_cast<int32_t>(vu.m_state.top & 0x3FFu);'] if vit else []
         if special == 0x69:         # XITOP
@@ -819,8 +917,8 @@ class Generator:
             # SQ / ISW / SQI / SQD / ISWR are static stores (inline_lower).
             if hi == 0x40 and (lower & 0x3F) >= 0x3C:
                 special = (lower & 3) | ((lower >> 4) & 0x7C)
-                if special in (0x38, 0x39):
-                    delays.append(7)        # DIV / SQRT -> queueQ
+                if special == 0x39:
+                    delays.append(7)        # SQRT -> queueQ
                 elif special == 0x3A:
                     delays.append(13)       # RSQRT
                 elif d['lowerUsage']['pipeline'] == self.P['efu']:
@@ -876,21 +974,26 @@ class Generator:
         hi, target, link, pc = state.pending_branch
         state.pending_branch = None
         if hi == 0x21:
-            # BAL: subroutine code is specialised per call site.
+            # BAL: one copy of the subroutine for all its call sites; JR picks the way back.
             if len(state.call_stack) >= 4:
                 raise Unsupported(f'BAL nesting too deep at 0x{pc:04x}')
-            state.call_stack = state.call_stack + (((pc + 16) & self.pc_mask, link),)
+            state.call_stack = state.call_stack + ((target, link),)
+            self.called.setdefault((target, link), set()).add((pc + 16) & self.pc_mask)
             taken = self.label_for(target, state, cycle)
             self.emit('    vu.m_state.branchPending = false; vu.m_state.branchDelay = 0;')
             self.emit(f'    goto {taken};')
             return
         if hi == 0x24:
-            ret, _ = state.call_stack[-1]
+            returns = sorted(self.returns.get(state.call_stack[-1], ()))
             state.call_stack = state.call_stack[:-1]
-            taken = self.label_for(ret, state, cycle)
-            self.emit(f'    if (vu.m_state.branchTarget != 0x{ret:x}u) VU1TranslationAccess::badReturn(vu, 0x{pc:x}u, 0x{ret:x}u);')
             self.emit('    vu.m_state.branchPending = false; vu.m_state.branchDelay = 0;')
-            self.emit(f'    goto {taken};')
+            if not returns:
+                return      # an earlier pass: this subroutine's calls are not known yet
+            for ret in returns[:-1]:
+                self.emit(f'    if (vu.m_state.branchTarget == 0x{ret:x}u) goto {self.label_for(ret, state, cycle)};')
+            ret = returns[-1]
+            self.emit(f'    if (vu.m_state.branchTarget != 0x{ret:x}u) VU1TranslationAccess::badReturn(vu, 0x{pc:x}u, 0x{ret:x}u);')
+            self.emit(f'    goto {self.label_for(ret, state, cycle)};')
             return
         taken = self.label_for(target, state, cycle)
         if hi == 0x20:
@@ -935,8 +1038,15 @@ class Generator:
                 hi = (lower >> 25) & 0x7F
                 if hi not in (0x20, 0x21, 0x24, 0x28, 0x29, 0x2C, 0x2D, 0x2E, 0x2F):
                     raise Unsupported(f'unsupported branch 0x{hi:02x} at 0x{pc:04x}')
-                if hi == 0x24 and not (state.call_stack and state.call_stack[-1][1] == (lower >> 11) & 31):
-                    raise Unsupported(f'JR without a matching BAL at 0x{pc:04x}')
+                if hi == 0x24:
+                    # The last call made with this link register; a return over the calls
+                    # made since then drops them. A register no call used holds a copy of
+                    # the last link (IADD vi1, vi15, vi0): badReturn() reports it if not.
+                    if not state.call_stack:
+                        raise Unsupported(f'JR without a matching BAL at 0x{pc:04x}')
+                    if any(link == (lower >> 11) & 31 for _, link in state.call_stack):
+                        while state.call_stack[-1][1] != (lower >> 11) & 31:
+                            state.call_stack = state.call_stack[:-1]
                 imm = lower & 0x7FF
                 imm = imm - 0x800 if imm & 0x400 else imm
                 target = (pc + 8 + imm * 8) & self.pc_mask
@@ -960,6 +1070,16 @@ class Generator:
             pc = (pc + 8) & self.pc_mask
 
     def program(self, entry):
+        """The translation of one entry point, once every subroutine's callers are known."""
+        while True:
+            self.called = {}
+            self.versions, self.version_count, self.work = {}, {}, []
+            body = self.blocks(entry)
+            if self.called == self.returns:
+                return body
+            self.returns = {sub: sites | self.returns.get(sub, set()) for sub, sites in self.called.items()}
+
+    def blocks(self, entry):
         self.out = []
         start = self.label_for(entry, State(), 0)
         bodies = []
@@ -996,8 +1116,8 @@ def flag_var(kind, slot):
     return 1 << (2 + 3 * slot + kind)    # kind 0 tmac, 1 tstat, 2 textra
 
 
-def flag_liveness(body):
-    """live-out bit sets per statement (MAC, STAT and the tmac/tstat/textra slots)."""
+def successors(body):
+    """Statements that can run right after each statement of a generated body."""
     labels = {}
     for i, line in enumerate(body):
         m = LABEL.match(line)
@@ -1005,7 +1125,7 @@ def flag_liveness(body):
             labels[m.group(1)] = i
     stall_switch = [i for i, line in enumerate(body) if line.strip() == 'switch (stall) {']
     loops = [i for i, line in enumerate(body) if line.strip() == 'while (vu.m_xgkick.active) {']
-    succ, uses, defs = [], [], []
+    succ = []
     for i, line in enumerate(body):
         s = line.strip()
         targets = [labels[t] for t in GOTO.findall(line)]
@@ -1019,6 +1139,13 @@ def flag_liveness(body):
             # XGKICK wait loop: back to the loop head, or out to the dispatch.
             nxt += [j for j in stall_switch if j > i][:1] + [j for j in loops if j < i][-1:]
         succ.append(nxt)
+    return succ
+
+
+def flag_liveness(body):
+    """live-out bit sets per statement (MAC, STAT and the tmac/tstat/textra slots)."""
+    succ, uses, defs = successors(body), [], []
+    for line in body:
         u = d = 0
         m = FMAC_CALL.match(line)
         if m:
@@ -1090,12 +1217,185 @@ def optimize_flags(body, vu1):
     return out, True
 
 
+# -------------------------------------------------------- normalized operands
+# The VU has no denormals, infinities or NaNs: every FMAC operand is normalized
+# first (normalizedBits). An FMAC, MAX, MINI, ABS or ITOF result already is, so a
+# forward pass over the generated statements finds, lane by lane, the operands
+# that hold one on every path and skips it. Registers loaded from memory or
+# written any other way are never assumed normal.
+VALUE_CALL = re.compile(r'^(\s*)fmacValue<(\w+), (\d+)u(, true)?>\(VF\[(\d+)\], (.*), ACC, (VF|tvf|tacc|ACC)(?:\[(\d+)\])?, '
+                        r'sticky, stickyZero, stickySign\);$')
+RESULT_CALL = re.compile(r'^\s*(?:fmac|vuMax|vuMin|vuAbs|vuItof)<(?:Fmac\w+, )?(\d+)u(?:, \d+)?>\(.*?, (VF|tvf|tacc|ACC)(?:\[(\d+)\])?'
+                         r'(?:, tmac.*)?\);.*$')
+COPY_ALL = re.compile(r'^\s*std::memcpy\((VF|tvf)\[(\d+)\], (VF|tvf)\[(\d+)\], 16\);$')
+COPY_LANES = re.compile(r'^\s*commitLanes<(\d+)u>\((VF|tvf)\[(\d+)\], (VF|tvf)\[(\d+)\]\);$')
+ONLY_READS = re.compile(r'^\s*(?:if \(beyond\(|uint32_t wBits|vuDiv\(|\{ uint32_t fval;|\{ float tmp\[4\]; std::memcpy\(tmp, VF|'
+                        r'if \(addr \+ 16 <= dataSize\) \{ tsv|commitLanes<\d+u>\(ACC, tacc|if \(tsv\[)')
+REGISTER = re.compile(r'\b(VF|tvf)\[(\d+)\]')
+
+
+def register_lanes(name, number, dest=15):
+    """Fact bits of the VU lanes `dest` (x = 8 .. w = 1) of VF[number] or tvf[number]."""
+    return dest << (4 * (int(number) + (32 if name == 'tvf' else 0)))
+
+
+def skip_normalized(body, vu1):
+    """fmacValue<..., S normal, T normal, T is one> where the pass below proves it."""
+    succ = successors(body)
+    everything = register_lanes('VF', 0)
+    for line in body:
+        for name, number in REGISTER.findall(line):
+            everything |= register_lanes(name, number)
+    constant = register_lanes('VF', 0)          # VF0 = (0, 0, 0, 1)
+
+    def effect(line):
+        """(facts kept, facts set, copy) of a statement; copy = (from bit, to bit, lanes)."""
+        m = COPY_ALL.match(line) or COPY_LANES.match(line)
+        if m:
+            lanes = 15 if len(m.groups()) == 4 else int(m.group(1))
+            to, to_number, source, number = m.groups()[-4:]
+            first = lambda name, n: 4 * (int(n) + (32 if name == 'tvf' else 0))
+            return ~register_lanes(to, to_number, lanes), 0, (first(source, number), first(to, to_number), lanes)
+        m = VALUE_CALL.match(line)
+        written = (int(m.group(3)), m.group(7), m.group(8)) if m else None
+        if not m:
+            m = RESULT_CALL.match(line)
+            written = (int(m.group(1)), m.group(2), m.group(3)) if m else None
+        if written:
+            return (-1, register_lanes(written[1], written[2], written[0]), None) if written[1] in ('VF', 'tvf') else None
+        if ONLY_READS.match(line):
+            return None
+        if 'loadRegs(' in line or 'vu.exec' in line:
+            return 0, constant, None
+        gone = 0
+        for name, number in REGISTER.findall(line):
+            gone |= register_lanes(name, number)
+        return (~gone, constant, None) if gone else None
+
+    effects = [effect(line) for line in body]
+    before = [everything] * len(body)
+    before[0] = constant
+    work, queued = list(range(len(body))), [True] * len(body)   # a heap: earlier statements first
+    while work:
+        i = heapq.heappop(work)
+        queued[i] = False
+        facts = before[i]
+        if effects[i]:
+            kept, added, copied = effects[i]
+            if copied:
+                added = ((facts >> copied[0]) & copied[2]) << copied[1]
+            facts = (facts & kept) | added
+        for j in succ[i]:
+            merged = before[j] & facts
+            if merged != before[j]:
+                before[j] = merged
+                if not queued[j]:
+                    queued[j] = True
+                    heapq.heappush(work, j)
+    result = []
+    for i, line in enumerate(body):
+        m = VALUE_CALL.match(line)
+        if m:
+            indent, kind, dest, acc_normal, left, right, out, number = m.groups()
+            has = lambda name, n, lanes: before[i] & register_lanes(name, n, lanes) == register_lanes(name, n, lanes)
+            s_normal = has('VF', left, int(dest))
+            one = right == '_mm_set1_ps(VF[0][3])' and kind in ('FmacMul', 'FmacMadd', 'FmacMsub')
+            lane, whole = re.fullmatch(r'_mm_set1_ps\(VF\[(\d+)\]\[(\d)\]\)', right), re.fullmatch(r'_mm_loadu_ps\(VF\[(\d+)\]\)', right)
+            t_normal = has('VF', lane.group(1), 8 >> int(lane.group(2))) if lane else has('VF', whole.group(1), int(dest)) if whole else \
+                vu1 and right == '_mm_set1_ps(vu.m_state.q)'   # only DIV, SQRT and RSQRT write the Q of VU1
+            if s_normal or t_normal or one:
+                flags = ', '.join('true' if x else 'false' for x in (acc_normal, s_normal, t_normal, one))
+                line = f'{indent}fmacValue<{kind}, {dest}u, {flags}>' + line.strip()[line.strip().index('>(') + 1:]
+        result.append(line)
+    return result
+
+
 def main():
     dump_tool, out_dir = Path(sys.argv[1]), Path(sys.argv[2])
     spec = json.loads((PORT / 'config/vu1_programs.json').read_text())
-    out_dir.mkdir(parents=True, exist_ok=True)
-    functions, table = [], []
-    index = 0
+    images_dir = out_dir / 'images'
+    images_dir.mkdir(parents=True, exist_ok=True)
+    functions, table, tables = {}, [], []     # functions: index -> lines
+    written = {}   # (unit, entry, ranges, hash of that code) -> index of its function
+    # Trials only (orochi_vu1_bench): the listed functions, the other rows without one.
+    only = {int(i) for i in os.environ.get('OROCHI_VU1_ONLY', '').split(',') if i}
+    loads_first = {}   # (unit, entry, code hash of the image) -> function, for plain jumps
+
+    def decoded(image):
+        lines = subprocess.run([str(dump_tool), str(image)], check=True, capture_output=True, text=True).stdout.splitlines()
+        return json.loads(lines[0]), {d['pc']: d for d in map(json.loads, lines[1:])}
+
+    def translate(data, code_hash, name, header, decode, entry, vu0, only_new):
+        """One entry point of an image: a table row, and a function unless an equal one exists.
+        Returns the pairs its translation read, or None when it stays on the interpreter."""
+        index, mask = len(table), 0x0FFF if vu0 else 0x3FFF
+        own = UsedDecode(decode)
+        jump = plain_jump(decode, entry, mask)
+        jump = loads_first.get((vu0, jump, code_hash)) if jump is not None else None
+        gen = Generator(own, header, mask)
+        if jump is None:
+            try:
+                body = gen.program(entry)
+            except Unsupported as error:
+                print(f'not translated {name}@0x{entry:04x}: {error}')
+                return None
+            used = own.used
+        else:
+            used = {entry, (entry + 8) & mask} | jump[1]
+        ranges = code_ranges(used)
+        used_hash = fnv(b''.join(data[a:b] for a, b in ranges))
+        key = (vu0, entry, tuple(map(tuple, ranges)), used_hash)
+        known = key in written
+        function = written.setdefault(key, index)
+        loads_first[(vu0, entry, code_hash)] = (function, used)
+        if known and only_new:
+            return used
+        if not known:
+            tables.append(f'static const uint16_t used{index}[] = {{' + ', '.join(f'0x{a:x}, 0x{b:x}' for a, b in ranges) + '};')
+        table.append(f'    {{0x{code_hash:016x}ull, 0x{entry:x}u, &VU1TranslationAccess::program<{function}>, '
+                     f'0x{used_hash:016x}ull, used{function}, {len(ranges)}u, {"0x1000" if vu0 else "0x4000"}u}},')
+        if known:
+            print(f'translated {name}@0x{entry:04x}: same code as program {function}')
+            return used
+        if only and index not in only and not (jump is not None and jump[0] in only):
+            return used
+        signature = f'void VU1TranslationAccess::program<{index}>(Vu &vu, uint8_t *vuData, uint32_t size, GS &gs, PS2Memory *memory, uint32_t maxCycles)'
+        if jump is not None:
+            functions[index] = [f'// {name} entry 0x{entry:04x}: B, then program {jump[0]}', 'template <>', signature, '{',
+                                '    vu.m_cycle += 2u;                  // the jump and its empty delay slot',
+                                '    vu.m_viBranchBackupValid = false;',
+                                f'    program<{jump[0]}>(vu, vuData, size, gs, memory, maxCycles);', '}']
+            print(f'translated {name}@0x{entry:04x}: jump to program {jump[0]}')
+            return used
+        fmacs = sum(1 for line in body if FMAC_CALL.match(line))
+        body, sticky = optimize_flags(body, not vu0)
+        body = skip_normalized(body, not vu0)
+        flagless = sum(1 for line in body if 'fmacValue<' in line)
+        fn = [f'// {name} entry 0x{entry:04x}: {len(gen.versions)} block versions', 'template <>', signature,
+              '{',
+              '    (void)maxCycles; (void)size;',
+              # Callers always pass the unit's whole data memory: as a constant (and with
+              # quadword-aligned addresses) every bounds test folds away.
+              f'    constexpr uint32_t dataSize = {4096 if vu0 else 16384}u;',
+              '    const int rounding = begin(vu, vuData, dataSize, gs, memory);',
+              '    alignas(16) float VF[32][4]; int32_t VI[16]; alignas(16) float ACC[4];',
+              '    loadRegs(vu, VF, VI, ACC);',
+              '    int32_t bkr, bkv; loadBranchBackup(vu, bkr, bkv);',
+              '    uint64_t cycle = vu.m_cycle;',
+              '    const uint64_t entryCycle = cycle; (void)entryCycle;',
+              f'    float tvf[{max(gen.max_vf_slots, 1)}][4]; int32_t tvi[{max(gen.max_vi_slots, 1)}]; float tacc[{max(gen.max_acc_slots, 1)}][4];',
+              f'    uint32_t tmac[{max(gen.max_flag_slots, 1)}], tstat[{max(gen.max_flag_slots, 1)}], textra[{max(gen.max_flag_slots, 1)}], tclip[{max(gen.max_flag_slots, 1)}];',
+              f'    bool tsv[{max(gen.max_store_slots, 1)}]; uint32_t tsa[{max(gen.max_store_slots, 1)}], tsw[{max(gen.max_store_slots, 1)}][4];',
+              '    float tq = 0.0f; uint32_t tqdi = 0u;',
+              '    vu.commitReadyPipelines();']
+        if sticky:
+            fn.append('    uint32_t sticky = 0u; __m128i stickyZero = _mm_setzero_si128(), stickySign = _mm_setzero_si128();')
+        functions[index] = fn + body + ['}']
+        print(f'translated {name}@0x{entry:04x}: {len(gen.versions)} block versions, {len(body)} lines, '
+              f'{flagless}/{fmacs} FMACs without flags')
+        return used
+
+    vu0_images = []
     for program in spec['programs']:
         code_hash = int(program['code_hash'], 16)
         vu0 = program.get('unit', 'vu1') == 'vu0'
@@ -1105,66 +1405,68 @@ def main():
             continue
         data = image.read_bytes()
         assert len(data) == (0x1000 if vu0 else 0x4000) and fnv(data) == code_hash, f'{image} does not match its hash'
-        lines = subprocess.run([str(dump_tool), str(image)], check=True, capture_output=True, text=True).stdout.splitlines()
-        header = json.loads(lines[0])
-        decode = {}
-        for line in lines[1:]:
-            d = json.loads(line)
-            decode[d['pc']] = d
+        if vu0:
+            vu0_images.append(data)
+        header, decode = decoded(image)
         for entry_text in program['entries']:
-            entry = int(entry_text, 16)
-            gen = Generator(decode, header, 0x0FFF if vu0 else 0x3FFF)
-            try:
-                body = gen.program(entry)
-            except Unsupported as error:
-                print(f'not translated {program["code_hash"]}@0x{entry:04x}: {error}')
+            translate(data, code_hash, program['code_hash'], header, decode, int(entry_text, 16), vu0, False)
+
+    # The executable's programs. Entry points: the start, the other places of a jump table at
+    # the start (a B every 16 bytes) and the pair after each end (where MSCNT goes on).
+    for offset, data, size in executable_programs(region.elf().read_bytes()):
+        if any(data[:size] == image[:size] for image in vu0_images):
+            continue
+        code_hash = fnv(data)
+        image = images_dir / f'vu1code-{code_hash:016x}.bin'
+        if not image.exists():
+            image.write_bytes(data)
+        header, decode = decoded(image)
+        entries = [0]
+        if (decode[0]['lower'] >> 25) & 0x7F == 0x20:
+            # Some places of the table are empty: NOPs and the E bit.
+            for pc in range(0x10, min(size, 0x100), 0x10):
+                lower, upper = decode[pc]['lower'], decode[pc]['upper']
+                if upper & 0x07FFFFFF != UPPER_NOP or not (lower == LOWER_NOP or (lower >> 25) & 0x7F == 0x20):
+                    break
+                entries.append(pc)
+        done = set()
+        while entries:
+            entry = entries.pop(0)
+            if entry in done or entry >= size:
                 continue
-            fmacs = sum(1 for line in body if FMAC_CALL.match(line))
-            body, sticky = optimize_flags(body, not vu0)
-            flagless = sum(1 for line in body if 'fmacValue<' in line)
-            name = f'program<{index}>'
-            fn = [f'// {program["code_hash"]} entry 0x{entry:04x}: {len(gen.versions)} block versions',
-                  'template <>',
-                  f'void VU1TranslationAccess::program<{index}>(Vu &vu, uint8_t *vuData, uint32_t, GS &gs, PS2Memory *memory, uint32_t maxCycles)',
-                  '{',
-                  '    (void)maxCycles;',
-                  # Callers always pass the unit's whole data memory: as a constant (and with
-                  # quadword-aligned addresses) every bounds test folds away.
-                  f'    constexpr uint32_t dataSize = {4096 if vu0 else 16384}u;',
-                  '    const int rounding = begin(vu, vuData, dataSize, gs, memory);',
-                  '    alignas(16) float VF[32][4]; int32_t VI[16]; alignas(16) float ACC[4];',
-                  '    loadRegs(vu, VF, VI, ACC);',
-                  '    int32_t bkr, bkv; loadBranchBackup(vu, bkr, bkv);',
-                  '    uint64_t cycle = vu.m_cycle;',
-                  '    const uint64_t entryCycle = cycle; (void)entryCycle;',
-                  f'    float tvf[{max(gen.max_vf_slots, 1)}][4]; int32_t tvi[{max(gen.max_vi_slots, 1)}]; float tacc[{max(gen.max_acc_slots, 1)}][4];',
-                  f'    uint32_t tmac[{max(gen.max_flag_slots, 1)}], tstat[{max(gen.max_flag_slots, 1)}], textra[{max(gen.max_flag_slots, 1)}], tclip[{max(gen.max_flag_slots, 1)}];',
-                  f'    bool tsv[{max(gen.max_store_slots, 1)}]; uint32_t tsa[{max(gen.max_store_slots, 1)}], tsw[{max(gen.max_store_slots, 1)}][4];',
-                  '    vu.commitReadyPipelines();']
-            if sticky:
-                fn.append('    uint32_t sticky = 0u; __m128i stickyZero = _mm_setzero_si128(), stickySign = _mm_setzero_si128();')
-            fn += body
-            fn.append('}')
-            functions.append('\n'.join(fn))
-            table.append(f'    {{0x{code_hash:016x}ull, 0x{entry:x}u, &VU1TranslationAccess::program<{index}>}},')
-            print(f'translated {program["code_hash"]}@0x{entry:04x}: {len(gen.versions)} block versions, {len(body)} lines, '
-                  f'{flagless}/{fmacs} FMACs without flags')
-            index += 1
-    source = ['// Generated by tools/generate_vu1.py from private VU1 code images. Do not edit.',
-              '#include "vu1_translation_access.h"',
-              '#include "vu1_translated.h"',
-              '#include <cstring>',
-              '']
-    source += functions
-    source += ['', 'const VU1TranslatedProgram vu1TranslatedPrograms[] = {'] + (table or ['    {0, 0, nullptr},']) + ['};',
-               f'const unsigned vu1TranslatedProgramCount = {len(table)}u;', '']
-    header = ['#pragma once', '#include "runtime/ps2_vu1.h"', '#include <cstdint>',
-              'struct VU1TranslatedProgram { uint64_t codeHash; uint32_t entry; VU1Interpreter::TranslatedProgram program; };',
-              'extern const VU1TranslatedProgram vu1TranslatedPrograms[];',
-              'extern const unsigned vu1TranslatedProgramCount;', '']
-    for path, text in ((out_dir / 'vu1_translated.cpp', '\n'.join(source)), (out_dir / 'vu1_translated.h', '\n'.join(header))):
+            done.add(entry)
+            used = translate(data, code_hash, f'elf+0x{offset:x}', header, decode, entry, False, True)
+            entries += [pc + 16 for pc in sorted(used or ()) if decode[pc]['eBit']]
+
+    if only:
+        table = [re.sub(r'&VU1TranslationAccess::program<(\d+)>',
+                        lambda m: m.group(0) if int(m.group(1)) in functions else 'nullptr', row) for row in table]
+    sizes, parts = [0] * PARTS, [[] for _ in range(PARTS)]
+    for index in sorted(functions, key=lambda i: -len(functions[i])):
+        smallest = sizes.index(min(sizes))
+        sizes[smallest] += len(functions[index])
+        parts[smallest].append(index)
+    files = {}
+    for number, indices in enumerate(parts, 1):
+        files[f'vu1_translated_{number}.cpp'] = ['// Generated by tools/generate_vu1.py from private VU1 code images. Do not edit.',
+            '#include "vu1_translated.h"', '#include <cstring>', ''] + [line for i in sorted(indices) for line in functions[i]] + ['']
+    files['vu1_translated.cpp'] = ['// Generated by tools/generate_vu1.py from private VU1 code images. Do not edit.',
+        '#include "vu1_translated.h"', ''] + tables + ['', 'const VU1TranslatedProgram vu1TranslatedPrograms[] = {'] + \
+        (table or ['    {0, 0, nullptr, 0, nullptr, 0, 0},']) + ['};',
+        f'const unsigned vu1TranslatedProgramCount = {len(table)}u;', '']
+    files['vu1_translated.h'] = ['#pragma once', '#include "vu1_translation_access.h"', '#include <cstdint>',
+        '// used: [begin, end) byte ranges of the code the translation was made from; usedHash: FNV-1a over them.',
+        'struct VU1TranslatedProgram { uint64_t codeHash; uint32_t entry; VU1Interpreter::TranslatedProgram program;',
+        '    uint64_t usedHash; const uint16_t *used; uint32_t usedRanges, codeSize; };',
+        'extern const VU1TranslatedProgram vu1TranslatedPrograms[];',
+        'extern const unsigned vu1TranslatedProgramCount;'] + \
+        [f'template <> void VU1TranslationAccess::program<{i}>(Vu &, uint8_t *, uint32_t, GS &, PS2Memory *, uint32_t);'
+         for i in sorted(functions)] + ['']
+    for name, lines in files.items():
+        path, text = out_dir / name, '\n'.join(lines)
         if not path.exists() or path.read_text() != text:
             path.write_text(text)
+    print(f'{len(table)} entry points, {len(functions)} functions, {sum(sizes)} lines in {PARTS} files')
 
 
 if __name__ == '__main__':

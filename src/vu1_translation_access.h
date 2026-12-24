@@ -119,31 +119,35 @@ struct VU1TranslationAccess
         std::memcpy(vu.m_state.acc, acc, sizeof(acc));
     }
 
-    // execLower's DIV: normalized operands, DI flags and ±FLT_MAX on a zero
-    // divisor, normalizeResult(), then queueQ(result, 7, statusDi).
+    // execLower's DIV: normalized operands, DI flags and +-FLT_MAX on a zero
+    // divisor, normalizeResult(). The generated code holds q and di and commits
+    // them 7 cycles later (commitQ), as the Q pipeline does.
     // vuDiv: instrucao DIV do VU (Q = numerador / denominador).
     // Divisao por zero NAO gera infinito como no PC: o VU devolve +-FLT_MAX e
     // liga as flags D/I. Ex.: 1/0 -> +3.4e38 com flag D; 0/0 -> flag I.
-    // O resultado entra no pipeline de Q e fica disponivel 7 ciclos depois.
-    static VU1_TRANSLATION_NOINLINE void vuDiv(Vu &vu, float numerator, float denominator)
+    static VU1_TRANSLATION_INLINE void vuDiv(float numerator, float denominator, float &q, uint32_t &di)
     {
-        const float num = vu.normalizeOperand(numerator);
-        const float den = vu.normalizeOperand(denominator);
-        uint32_t statusDi = 0u;
-        float result = 0.0f;
-        if (den == 0.0f)
+        __m128i abs;
+        const __m128i operands = normalizedBits(_mm_unpacklo_ps(_mm_set_ss(numerator), _mm_set_ss(denominator)), abs);
+        if (_mm_extract_epi32(abs, 1) == 0)
         {
-            statusDi = num == 0.0f ? 0x10u : 0x20u;
-            result = std::signbit(num) != std::signbit(den) ? -std::numeric_limits<float>::max()
-                                                            : std::numeric_limits<float>::max();
+            di = _mm_cvtsi128_si32(abs) == 0 ? 0x10u : 0x20u;
+            const uint32_t sign = static_cast<uint32_t>(_mm_cvtsi128_si32(operands) ^ _mm_extract_epi32(operands, 1)) & 0x80000000u;
+            q = _mm_cvtss_f32(_mm_castsi128_ps(_mm_cvtsi32_si128(static_cast<int>(sign | 0x7F7FFFFFu))));
+            return;
         }
-        else
-        {
-            result = num / den;
-        }
-        uint32_t ignoredFlags = 0u;
-        result = vu.normalizeResult(result, ignoredFlags);
-        vu.queueQ(result, 7u, statusDi);
+        di = 0u;
+        const __m128 value = _mm_castsi128_ps(operands);
+        q = _mm_cvtss_f32(_mm_castsi128_ps(normalizedBits(_mm_div_ss(value, _mm_shuffle_ps(value, value, 1)), abs)));
+    }
+
+    // commitReadyPipelines() for the DIV above: Q and the status D/I bits with
+    // their sticky copies. No other bit of the status changes, so the flag
+    // liveness of the generator does not count it as a reader.
+    static VU1_TRANSLATION_INLINE void commitQ(Vu &vu, float q, uint32_t di)
+    {
+        vu.m_state.q = q;
+        vu.m_state.status = (vu.m_state.status & 0xFCFu) | di | (di << 6);
     }
 
     // ---------------------------------------------------------------- FMAC
@@ -430,18 +434,28 @@ struct VU1TranslationAccess
 
     // AccNormal: the accumulator holds an FMAC result (on VU1 nothing else
     // writes ACC), so it is already normalized.
-    template <int Kind, uint32_t Dest, bool AccNormal = false>
+    // SNormal, TNormal: the generator proved that operand normalized already
+    // (skip_normalized). TOne: the right operand is VF0.w, that is 1: the
+    // product is the left operand, exactly.
+    template <int Kind, uint32_t Dest, bool AccNormal = false, bool SNormal = false, bool TNormal = false, bool TOne = false>
     static VU1_TRANSLATION_INLINE void fmacValue(const float *sourceS, __m128 right, const float *accumulator,
                                                  float *out, uint32_t &sticky, __m128i &stickyZero,
                                                  __m128i &stickySign)
     {
         // Dest in movemask lane order (x = bit 0 .. w = bit 3).
         constexpr int lanes = ((Dest & 8u) ? 1 : 0) | ((Dest & 4u) ? 2 : 0) | ((Dest & 2u) ? 4 : 0) | ((Dest & 1u) ? 8 : 0);
-        __m128i absS, absT;
-        const __m128 s = _mm_castsi128_ps(normalizedBits(_mm_loadu_ps(sourceS), absS));
-        const __m128 t = _mm_castsi128_ps(normalizedBits(right, absT));
         const __m128i absMask = _mm_set1_epi32(0x7FFFFFFF);
         const __m128i zero = _mm_setzero_si128();
+        __m128i absS, absT;
+        __m128 s = _mm_loadu_ps(sourceS), t = right;
+        if constexpr (SNormal)
+            absS = _mm_and_si128(_mm_castps_si128(s), absMask);
+        else
+            s = _mm_castsi128_ps(normalizedBits(s, absS));
+        if constexpr (TNormal || TOne)
+            absT = _mm_and_si128(_mm_castps_si128(t), absMask);
+        else
+            t = _mm_castsi128_ps(normalizedBits(t, absT));
         __m128 r;
         __m128i ok;
         __m128 flagsFrom;   // values whose zero/sign lanes feed the sticky bits
@@ -456,13 +470,36 @@ struct VU1TranslationAccess
         }
         else
         {
-            const __m128 product = _mm_mul_ps(s, t);
-            const __m128i absP = _mm_and_si128(_mm_castps_si128(product), absMask);
+            const __m128 product = TOne ? s : _mm_mul_ps(s, t);
+            const __m128i absP = TOne ? absS : _mm_and_si128(_mm_castps_si128(product), absMask);
             const __m128i productZero = _mm_cmpeq_epi32(absP, zero);
             const __m128i productExactZero = _mm_and_si128(productZero,
                 _mm_or_si128(_mm_cmpeq_epi32(absS, zero), _mm_cmpeq_epi32(absT, zero)));
             const __m128i productOk = _mm_or_si128(magnitudeInRange<1>(absP), productExactZero);
-            if constexpr (Kind == FmacMul)
+            if constexpr (TOne && Kind == FmacMul)
+            {
+                r = s;
+                ok = _mm_set1_epi32(-1);
+                zeroFrom = productZero;
+                flagsFrom = r;
+            }
+            else if constexpr (TOne)
+            {
+                // A sum of two floats, like ADD and SUB, with the product's sticky bits.
+                __m128 a = _mm_loadu_ps(accumulator);
+                if constexpr (!AccNormal)
+                {
+                    __m128i absA;
+                    a = _mm_castsi128_ps(normalizedBits(a, absA));
+                }
+                r = Kind == FmacMadd ? _mm_add_ps(a, s) : _mm_sub_ps(a, s);
+                const __m128i absR = _mm_and_si128(_mm_castps_si128(r), absMask);
+                const __m128i rZero = _mm_cmpeq_epi32(absR, zero);
+                ok = _mm_or_si128(magnitudeInRange<1>(absR), rZero);
+                zeroFrom = _mm_or_si128(rZero, productZero);
+                flagsFrom = _mm_or_ps(r, s);
+            }
+            else if constexpr (Kind == FmacMul)
             {
                 r = product;
                 ok = productOk;
@@ -512,6 +549,11 @@ struct VU1TranslationAccess
         }
         storeLanes<Dest>(r, out);
     }
+
+    // OPMULA/OPMSUB (outer product): the operands turned so that each lane
+    // multiplies the right pair: left = y,z,x and right = z,x,y.
+    static VU1_TRANSLATION_INLINE __m128 rotateLeft(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(3, 0, 2, 1)); }
+    static VU1_TRANSLATION_INLINE __m128 rotateRight(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(3, 1, 0, 2)); }
 
     // ------------------------------------------------- non-flag upper ops
     // execUpper()'s MAX/MINI (all forms), ABS, ITOF and FTOI: applyDest()
@@ -727,6 +769,14 @@ struct VU1TranslationAccess
         vu.resetScheduler();
     }
     static uint32_t mac(const Vu &vu) { return vu.m_state.mac; }
+    // The interpreter gave up on this program: a reserved instruction or a malformed packet.
+    static bool stopped(const Vu &vu) { return vu.m_stopRequested; }
+    // The last packet a program sent (XGKICK), for comparing two runs.
+    static const uint8_t *packet(const Vu &vu, uint32_t &bytes)
+    {
+        bytes = vu.m_xgkick.totalBytes;
+        return vu.m_xgkick.packet.data();
+    }
 
     // Verification runs a translation on a copy; it must not emit PATH1 data twice.
     static inline thread_local bool s_suppressPath1 = false;

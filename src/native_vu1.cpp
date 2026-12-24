@@ -10,7 +10,8 @@
 // build-tools/.../vu1_translated.cpp). Cada programa e identificado por
 //   (hash do codigo carregado, endereco de entrada).
 // Quando o jogo manda o VU1 executar, o runtime chama lookupTranslation():
-//   - achou traducao  -> roda a funcao C++ (rapido);
+//   - achou traducao  -> roda a funcao C++ (rapido); se a imagem inteira for
+//     nova, vale a traducao feita do mesmo codigo (programWithSameCode);
 //   - nao achou       -> roda o interpretador instrucao por instrucao (lento).
 // Programa novo encontrado (ex.: numa fase nunca testada)? Rode com
 // OROCHI_VU1_INVENTORY=1 e OROCHI_VU1_CAPTURE=1, copie as imagens de
@@ -30,6 +31,7 @@
 #include <map>
 #include <mutex>
 #include <memory>
+#include <sstream>
 #include <vector>
 
 namespace {
@@ -265,6 +267,37 @@ void measureProgram(VU1Interpreter &vu, uint8_t *vuData, uint32_t dataSize, GS &
     if (++measured % 20000 == 0) reportInventory();
 }
 
+// programWithSameCode: o jogo carrega um programa por cima do outro, entao o
+// MESMO programa aparece em imagens que so diferem nas sobras dos anteriores (e
+// o hash da imagem inteira muda). Aqui a traducao serve se todo o codigo que
+// ela usa (vu1TranslatedPrograms[i].used) for identico. A resposta, inclusive
+// "nenhuma", fica guardada: e uma consulta por execucao de programa.
+// Devolve o indice da traducao ou vu1TranslatedProgramCount.
+unsigned programWithSameCode(uint64_t hash, uint32_t startPc, const uint8_t *code, uint32_t size) {
+    struct Answer { uint64_t hash; uint32_t startPc, size; unsigned index; };
+    static thread_local std::vector<Answer> answers;
+    for (const Answer &answer : answers)
+        if (answer.hash == hash && answer.startPc == startPc && answer.size == size) return answer.index;
+    unsigned found = vu1TranslatedProgramCount;
+    for (unsigned index = 0; index < vu1TranslatedProgramCount && found == vu1TranslatedProgramCount; ++index) {
+        const auto &entry = vu1TranslatedPrograms[index];
+        if (!entry.program || entry.entry != startPc || entry.codeSize != size) continue;
+        uint64_t used = 0xcbf29ce484222325ull;
+        for (uint32_t range = 0; range < entry.usedRanges; ++range)
+            for (uint32_t at = entry.used[range * 2u]; at < entry.used[range * 2u + 1u]; ++at)
+                used = (used ^ code[at]) * 0x100000001b3ull;
+        if (used == entry.usedHash) found = index;
+    }
+    if (answers.size() >= 256u) answers.clear();
+    answers.push_back({hash, startPc, size, found});
+    std::ostringstream line;
+    line << "[Orochi:vu1] code image " << std::hex << hash << " entry 0x" << startPc << std::dec;
+    if (found < vu1TranslatedProgramCount) line << ": same code as translation " << found << '\n';
+    else line << ": not translated, runs on the interpreter (slow)\n";
+    std::cout << line.str();
+    return found;
+}
+
 // lookupTranslation: chamada pelo runtime sempre que o VU vai rodar um
 // programa que ele ainda nao conhece neste codigo carregado (o runtime
 // guarda a resposta em cache). Devolve a funcao a executar:
@@ -278,9 +311,13 @@ VU1Interpreter::TranslatedProgram lookupTranslation(uint64_t hash, uint32_t star
     if (captureImages || inventory || verifyRemaining || bench || sampling) lock.lock();
     if (captureImages) captureImage(hash, code, size);
     if (inventory && ++lookups % 50000 == 0) reportInventory();
-    for (unsigned index = 0; index < vu1TranslatedProgramCount; ++index) {
+    unsigned index = 0;
+    while (index < vu1TranslatedProgramCount && !(vu1TranslatedPrograms[index].program &&
+           vu1TranslatedPrograms[index].codeHash == hash && vu1TranslatedPrograms[index].entry == startPc)) ++index;
+    if (index == vu1TranslatedProgramCount) index = programWithSameCode(hash, startPc, code, size);
+    if (index < vu1TranslatedProgramCount) {
         const auto &entry = vu1TranslatedPrograms[index];
-        if (entry.program && entry.codeHash == hash && entry.entry == startPc) {
+        {
             if (verifyRemaining) {
                 --verifyRemaining;
                 verifyTarget = entry.program;

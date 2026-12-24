@@ -5,6 +5,11 @@
 // translated (results compared like OROCHI_VU1_VERIFY), then the translation
 // is timed on fresh copies.
 // usage: orochi_vu1_bench <local/vu1_samples> <local/vu1> [repeats] [program...]
+//
+// Second mode, for programs no recording has: every translation on random
+// registers and VU memory (counts, GIF tags, ordinary and extreme floats)
+// against the interpreter, bit by bit, including the packet it sends.
+// usage: orochi_vu1_bench --random <inputs per program> <code image dir>...
 #include "runtime/gs/gs_frontend.h"
 #include "runtime/ps2_vu1.h"
 #include "vu1_translation_access.h"
@@ -17,7 +22,11 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <mutex>
+#include <atomic>
+#include <random>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
@@ -75,8 +84,163 @@ void restore(VU1Interpreter &vu, const Sample &s)
 }
 }
 
+// One word of VU memory or of a register, of the kinds the programs work with.
+uint32_t randomWord(std::mt19937 &random)
+{
+    const auto asBits = [](float value) { uint32_t bits; std::memcpy(&bits, &value, 4); return bits; };
+    const uint32_t kind = random() % 100u, value = random();
+    if (kind < 50u)
+        return asBits((static_cast<float>(value % 200001u) - 100000.0f) * (kind < 25u ? 1.0e-5f : 0.02f));
+    if (kind < 70u)
+        return value % (kind < 60u ? 12u : 120u);
+    if (kind < 78u)
+        return 0x8000u | (value % 40u);                       // GIF tag: NLOOP with EOP
+    if (kind < 86u)
+        return 0u;
+    if (kind < 90u)
+        return static_cast<uint32_t>(-static_cast<int32_t>(value % 9u));
+    if (kind < 95u)
+        return value;
+    static constexpr uint32_t extremes[8] = {0x7F800000u, 0xFF800000u, 0x7FC00000u, 0x7F7FFFFFu,
+                                             0x00000001u, 0x80000000u, 0x00800000u, 0x3F800000u};
+    return extremes[value % 8u];
+}
+
+int randomInputs(unsigned inputs, const std::vector<std::filesystem::path> &imageDirs)
+{
+    std::mutex output;
+    std::atomic<unsigned> next{0}, failures{0}, untested{0};
+    const auto worker = [&]
+    {
+        auto gs = std::make_unique<GS>();
+        for (unsigned index; (index = next++) < vu1TranslatedProgramCount;)
+        {
+            const auto &entry = vu1TranslatedPrograms[index];
+            if (!entry.program)
+                continue;
+            const bool vu0 = entry.codeSize == 0x1000u;
+            char name[64];
+            std::snprintf(name, sizeof(name), "%s-%016llx.bin", vu0 ? "vu0code" : "vu1code",
+                          static_cast<unsigned long long>(entry.codeHash));
+            std::vector<uint8_t> code;
+            for (const auto &directory : imageDirs)
+            {
+                std::ifstream file(directory / name, std::ios::binary);
+                if (code.empty() && file)
+                    code.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+            }
+            if (code.empty())
+            {
+                std::lock_guard lock(output);
+                std::printf("program %u: code image %s missing\n", index, name);
+                ++untested;
+                continue;
+            }
+            const auto unit = vu0 ? VU1Interpreter::Unit::VU0 : VU1Interpreter::Unit::VU1;
+            auto expected = std::make_unique<VU1Interpreter>(unit), actual = std::make_unique<VU1Interpreter>(unit);
+            const uint32_t dataSize = vu0 ? 4096u : 16384u, budget = vu0 ? 4000u : 24000u;
+            std::mt19937 random(0x57A1u + index);
+            unsigned compared = 0, wrong = 0;
+            uint64_t cycles = 0;
+            for (unsigned input = 0; input < inputs * 12u && compared < inputs; ++input)
+            {
+                VU1State state{};
+                std::vector<uint8_t> data(dataSize);
+                for (uint32_t at = 0; at < dataSize; at += 16u)
+                {
+                    uint32_t words[4];
+                    for (uint32_t &word : words)
+                        word = randomWord(random);
+                    if (random() % 3u == 0u) // a complete GIF tag, so that packets end
+                    {
+                        words[0] = 0x8000u | (random() % 24u);
+                        words[1] = (random() % 4u + 1u) << 28;
+                        words[2] = random() & 0x5555u;
+                        words[3] = 0u;
+                    }
+                    std::memcpy(data.data() + at, words, 16);
+                }
+                for (int reg = 0; reg < 32; ++reg)
+                    for (int lane = 0; lane < 4; ++lane)
+                    {
+                        const uint32_t word = randomWord(random);
+                        std::memcpy(&state.vf[reg][lane], &word, 4);
+                    }
+                for (int reg = 1; reg < 16; ++reg)
+                    state.vi[reg] = static_cast<int32_t>(static_cast<int16_t>(random() % (random() % 4u ? 0x60u : 0x400u)));
+                state.vf[0][0] = state.vf[0][1] = state.vf[0][2] = 0.0f;
+                state.vf[0][3] = 1.0f;
+                state.q = 1.0f;
+                state.i = 1.0f;
+                state.r = 0x3F800000u;
+                state.top = random() % 0x200u;
+                state.itop = random() % 0x100u;
+                state.clip = random() & 0xFFFFFFu;
+                state.pc = entry.entry;
+                VU1TranslationAccess::restart(*expected, state);
+                VU1TranslationAccess::restart(*actual, state);
+                std::vector<uint8_t> expectedData = data, actualData = data;
+                const uint64_t first = VU1TranslationAccess::cycle(*expected), other = VU1TranslationAccess::cycle(*actual);
+                VU1TranslationAccess::interpret(*expected, code.data(), static_cast<uint32_t>(code.size()), expectedData.data(),
+                                                dataSize, *gs, nullptr, budget);
+                const uint64_t took = VU1TranslationAccess::cycle(*expected) - first;
+                // An endless loop on these numbers, or a packet no GIF accepts (the
+                // interpreter stops there, the translation goes on): nothing to compare.
+                if (took >= budget || VU1TranslationAccess::stopped(*expected))
+                {
+                    expected = std::make_unique<VU1Interpreter>(unit);
+                    continue;
+                }
+                VU1TranslationAccess::s_suppressPath1 = true;
+                entry.program(*actual, actualData.data(), dataSize, *gs, nullptr, budget);
+                VU1TranslationAccess::s_suppressPath1 = false;
+                VU1State a = expected->state(), b = actual->state();
+                a.cycles = b.cycles = 0;
+                uint32_t sentA = 0, sentB = 0;
+                const uint8_t *packetA = VU1TranslationAccess::packet(*expected, sentA), *packetB = VU1TranslationAccess::packet(*actual, sentB);
+                ++compared;
+                cycles += took;
+                if (sameState(a, b) && expectedData == actualData && took == VU1TranslationAccess::cycle(*actual) - other &&
+                    sentA == sentB && std::memcmp(packetA, packetB, sentA) == 0)
+                    continue;
+                if (++wrong <= 2)
+                {
+                    std::lock_guard lock(output);
+                    std::printf("program %u entry 0x%x input %u: cycles %llu/%llu pc %x/%x mac %x/%x status %x/%x clip %x/%x data=%d packet %u/%u",
+                                index, entry.entry, input, static_cast<unsigned long long>(took),
+                                static_cast<unsigned long long>(VU1TranslationAccess::cycle(*actual) - other), a.pc, b.pc, a.mac, b.mac,
+                                a.status, b.status, a.clip, b.clip, expectedData == actualData, sentA, sentB);
+                    for (int reg = 0; reg < 32; ++reg)
+                        if (std::memcmp(a.vf[reg], b.vf[reg], 16) != 0)
+                            std::printf(" vf%d", reg);
+                    for (int reg = 0; reg < 16; ++reg)
+                        if (a.vi[reg] != b.vi[reg])
+                            std::printf(" vi%d", reg);
+                    std::printf("\n");
+                }
+                expected = std::make_unique<VU1Interpreter>(unit);
+                actual = std::make_unique<VU1Interpreter>(unit);
+            }
+            std::lock_guard lock(output);
+            std::printf("program %3u entry 0x%04x: %u inputs, %u different, %llu cycles on average\n", index, entry.entry, compared, wrong,
+                        static_cast<unsigned long long>(compared ? cycles / compared : 0u));
+            failures += wrong != 0;
+            untested += compared < inputs / 10u;
+        }
+    };
+    std::vector<std::thread> threads;
+    for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency() / 2u); ++i)
+        threads.emplace_back(worker);
+    for (auto &thread : threads)
+        thread.join();
+    std::printf("random inputs: %u entry points, %u wrong, %u hardly tested\n", vu1TranslatedProgramCount, failures.load(), untested.load());
+    return failures ? 1 : 0;
+}
+
 int main(int argc, char **argv)
 {
+    if (argc >= 4 && std::string(argv[1]) == "--random")
+        return randomInputs(static_cast<unsigned>(std::max(1, std::atoi(argv[2]))), {argv + 3, argv + argc});
     if (argc < 3)
     {
         std::fprintf(stderr, "usage: orochi_vu1_bench <samples dir> <code image dir> [repeats] [program...]\n");
@@ -94,6 +258,8 @@ int main(int argc, char **argv)
     for (unsigned index = 0; index < vu1TranslatedProgramCount; ++index)
     {
         if (!only.empty() && std::find(only.begin(), only.end(), index) == only.end())
+            continue;
+        if (!vu1TranslatedPrograms[index].program)
             continue;
         const auto path = sampleDir / ("program-" + std::to_string(index) + ".bin");
         if (!std::filesystem::exists(path))
