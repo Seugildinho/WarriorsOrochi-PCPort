@@ -39,6 +39,10 @@ namespace OrochiGamePatches
     // OROCHI_50HZ=1 mantem o jogo PAL original (50 Hz).
     bool pal60 = !environmentFlag("OROCHI_50HZ");
 
+    // wideHitMarks: ligado por draw_distance.cpp quando ha mais corpos de soldado que no
+    // original; da a cada corpo uma marca so dele em cada golpe.
+    bool wideHitMarks = false;
+
     // enabledAt: so usada em builds de diagnostico (tools/bisect_pal60.py). Le
     // OROCHI_PAL60_RANGES uma vez: "1012d0-200000,250000-260000" (hex, fim exclusivo).
     bool enabledAt(unsigned address)

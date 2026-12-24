@@ -97,6 +97,36 @@
         }
       ]
     },
+    "wideHitMarks": {
+      "variable": "OROCHI_CROWD",
+      "source": "An attack hits each enemy once: it marks the enemy's body number in a 64-bit field, but the game shifts the bit in 32 bits, so bodies 32 apart (its own go up to 60) share a mark and one of the two takes no hit. With more soldier bodies (Setup: Soldados desenhados above 51) that would happen more often; the 64-bit shift gives 64 separate marks. Off = original.",
+      "patches": [
+        {
+          "address": "0x00181e40",
+          "original": "0x01425004",
+          "value": "0x01425014",
+          "note": "is this enemy marked by the attack? SLLV -> DSLLV"
+        },
+        {
+          "address": "0x00182e20",
+          "original": "0x00a42004",
+          "value": "0x00a42014",
+          "note": "mark the enemy that was hit: the same"
+        },
+        {
+          "address": "0x001902a4",
+          "original": "0x00a42004",
+          "value": "0x00a42014",
+          "note": "arrows and thrown attacks, is it marked: the same"
+        },
+        {
+          "address": "0x001902f4",
+          "original": "0x00a42004",
+          "value": "0x00a42014",
+          "note": "arrows and thrown attacks, mark: the same"
+        }
+      ]
+    },
     "pal60": {
       "variable": "OROCHI_50HZ",
       "source": "tools/make_pal60.py: aligned USA/Europe instructions whose immediate differs, the 1.2 PAL speed factor, the 50 Hz conversion blocks and frame divisions, each proven against SLES_548.75",

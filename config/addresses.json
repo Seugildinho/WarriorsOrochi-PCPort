@@ -22,6 +22,15 @@
 
     "drawLimit":            {"kind": "code", "usa": "0x1f2110"},
     "drawLimitOffset":      {"kind": "gp_offset", "usa": "-0x7b2c"},
+    "characters":           {"kind": "data", "usa": "0x44a270", "note": "table of 147 characters of 0x9c0 bytes; +0x14c = its body"},
+    "soldierBodies":        {"kind": "data", "usa": "0x505e20", "note": "table of 45 bodies of 0x230 bytes"},
+    "soldierBodyTake":      {"kind": "code", "usa": "0x1e08d0", "note": "first free body of that table, or 0"},
+    "sceneBodyReturn":      {"kind": "code", "usa": "0x203214", "note": "where the actors of a scene get theirs back from that call"},
+    "stageBodiesCreate":    {"kind": "code", "usa": "0x1e0ad0", "note": "start of a stage: the working blocks of every body"},
+    "stageBodiesRelease":   {"kind": "code", "usa": "0x1e1ba0", "note": "end of a stage: gives them back"},
+    "gameAlloc":            {"kind": "code", "usa": "0x103490", "note": "(alignment, bytes) -> block of the game's own memory, or 0"},
+    "gameFree":             {"kind": "code", "usa": "0x1031e0"},
+    "gameMemoryFree":       {"kind": "data", "usa": "0x3fb74c", "note": "bytes left in it"},
 
     "cdLayerSearchFile":    {"kind": "code", "usa": "0x1281b0"},
     "cdSearchFile":         {"kind": "code", "usa": "0x1284b0"},

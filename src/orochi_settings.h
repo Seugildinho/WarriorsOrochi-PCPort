@@ -119,7 +119,8 @@ struct OrochiSettings
     bool seamFix = true;
     bool audio = true;
     int volume = 100; // percent, in steps of 10
-    // Characters drawn in full (OROCHI_CROWD): 51 is the game's own maximum.
+    // Characters drawn in full (OROCHI_CROWD): 51 is the game's own maximum (45 of them
+    // soldiers and officers with a body); above it, draw_distance.cpp adds bodies.
     int crowd = 100;
     bool autoSave = true;
     // Frequencia (so a versao europeia): false = 60 Hz (padrao, ritmo da versao USA),

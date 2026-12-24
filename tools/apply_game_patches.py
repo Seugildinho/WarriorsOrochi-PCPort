@@ -18,6 +18,10 @@ A patch of an SLTI/SLTIU may instead give "wide": the C-level comparison constan
 For a LUI, "wide" is the whole 32-bit register value (a float the code builds without an ORI).
 Such an instruction takes no other patch.
 
+One change of operation is supported: SLLV -> DSLLV (same registers), for a bit number above 31 in
+a 64-bit set of flags. It has no immediate, so the whole statement becomes
+    if (OrochiGamePatches::wideHitMarks) { <64-bit shift> } else { <original> }
+
 An option may list its patches inline ("patches") or in a file next to game_patches.json
 ("patches_file", e.g. the European pal60_patches.json). Run after generation (workflow does).
 """
@@ -71,20 +75,30 @@ def load_options():
             patches += json.loads(region.config(option['patches_file']).read_text())['patches']
         for patch in patches:
             address, original, value = (int(patch[key], 0) for key in ('address', 'original', 'value'))
-            assert original >> 16 == value >> 16, f'0x{address:x}: only the immediate may change'
+            shift = is_wider_shift(original, value)
+            assert shift or original >> 16 == value >> 16, f'0x{address:x}: only the immediate may change'
             # ovl_01 shares its addresses with ovl_00 and lives in its own generated files.
             group = 'ovl_01' if patch.get('module') == 'ovl_01' else 'base'
-            entry = by_address.setdefault((group, address), dict(original=original, options=[], wide=[],
+            entry = by_address.setdefault((group, address), dict(original=original, options=[], wide=[], shift=[],
                                                                  module=patch.get('module', 'main')))
             assert entry['original'] == original, f'0x{address:x}: options disagree on the original word'
-            if 'wide' in patch:
+            if shift:
+                entry['shift'].append(name)
+            elif 'wide' in patch:
                 assert original >> 26 in (0x0A, 0x0B, 0x0F) and value == original, \
                     f'0x{address:x}: wide patches are for SLTI/SLTIU/LUI'
                 entry['wide'].append((name, int(patch['wide'])))
             else:
                 entry['options'].append((name, ((value & 0xFFFF) - (original & 0xFFFF)) & 0xFFFF))
             assert not (entry['wide'] and entry['options']), f'0x{address:x}: a wide patch takes no other patch'
+            assert not entry['shift'] or (len(entry['shift']) == 1 and not entry['wide'] and not entry['options']), \
+                f'0x{address:x}: a changed shift takes no other patch'
     return by_address
+
+
+def is_wider_shift(original, value):
+    """SLLV rd, rt, rs -> DSLLV rd, rt, rs."""
+    return original >> 26 == 0 and original & 0x7FF == 0x04 and value == original | 0x10
 
 
 def restore(line):
@@ -96,7 +110,7 @@ def ensure():
     by_address = load_options()
     elf = region.elf().read_bytes()
     generated = PORT / 'generated'
-    pattern = re.compile(r'^\s*// 0x([0-9a-f]+): 0x([0-9a-f]{8}) ')
+    pattern = re.compile(r'^\s*// 0x([0-9a-f]+): 0x([0-9a-f]{1,8}) ')
     files = {path: path.read_text(encoding='utf8') for path in sorted(generated.glob('*.cpp'))}
     wanted = {(g, f'{a:x}') for g, a in by_address}
     changed_files = 0
@@ -126,6 +140,19 @@ def ensure():
             if lines[j].strip().startswith('ctx->pc = '):
                 j += 1
             statement = lines[j]
+            if entry['shift']:
+                rs, rt, rd = (word >> 21) & 31, (word >> 16) & 31, (word >> 11) & 31
+                original = f'SET_GPR_S32(ctx, {rd}, (int32_t)SLL32(GPR_U32(ctx, {rt}), GPR_U32(ctx, {rs}) & 0x1F));'
+                assert statement.strip() == original, f'0x{address:x}: unexpected shift "{statement.strip()}"'
+                name = entry['shift'][0]
+                indent = statement[:len(statement) - len(statement.lstrip())]
+                lines[j] = (f'{indent}if (OrochiGamePatches::{name}) {{ SET_GPR_U64(ctx, {rd}, GPR_U64(ctx, {rt}) << '
+                            f'(GPR_U32(ctx, {rs}) & 0x3F)); }} else {{ {original} }} {MARK}{name}{SEPARATOR}{original}')
+                flags.add(name)
+                entry['found'] = entry.get('found', 0) + 1
+                touched = True
+                rewritten += 1
+                continue
             literal, wrap = literal_pattern(word)
             assert statement.count(literal) == 1, f'0x{address:x}: immediate not found in "{statement.strip()}"'
             # OROCHI_PATCH_MASK_BUILD=1 (diagnostic builds only): every pal60 patch also asks

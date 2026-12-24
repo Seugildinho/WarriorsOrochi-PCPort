@@ -1208,8 +1208,9 @@ namespace
                 return "Remove linhas finas que aparecem em resolução acima da nativa: bordas de "
                        "sprites do HUD e emendas nos efeitos de tela cheia. Sem efeito em 1x.";
             case Row::Crowd:
-                return "Quantos soldados e oficiais o jogo desenha de corpo inteiro. No original, os mais "
-                       "distantes aparecem só com a barra de vida. Mais soldados pesam um pouco no desempenho.";
+                return "Quantos soldados e oficiais aparecem de corpo inteiro ao mesmo tempo. No original, "
+                       "passando do limite só se vê a barra de vida. O total depende da memória livre de cada "
+                       "fase, e mais soldados pesam no processador.";
             case Row::Audio:
                 return "Som do jogo pela emulação do SPU2 (sem reverb ainda). Desligado, o jogo fica mudo.";
             case Row::Volume:

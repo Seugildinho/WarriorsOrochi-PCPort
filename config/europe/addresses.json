@@ -91,6 +91,51 @@
    "value": "-0x7b2c",
    "usa": "-0x7b2c"
   },
+  "characters": {
+   "kind": "data",
+   "value": "0x44b370",
+   "usa": "0x44a270"
+  },
+  "soldierBodies": {
+   "kind": "data",
+   "value": "0x506f20",
+   "usa": "0x505e20"
+  },
+  "soldierBodyTake": {
+   "kind": "code",
+   "value": "0x1e0d00",
+   "usa": "0x1e08d0"
+  },
+  "sceneBodyReturn": {
+   "kind": "code",
+   "value": "0x203654",
+   "usa": "0x203214"
+  },
+  "stageBodiesCreate": {
+   "kind": "code",
+   "value": "0x1e0f00",
+   "usa": "0x1e0ad0"
+  },
+  "stageBodiesRelease": {
+   "kind": "code",
+   "value": "0x1e1fd0",
+   "usa": "0x1e1ba0"
+  },
+  "gameAlloc": {
+   "kind": "code",
+   "value": "0x1034a0",
+   "usa": "0x103490"
+  },
+  "gameFree": {
+   "kind": "code",
+   "value": "0x1031f0",
+   "usa": "0x1031e0"
+  },
+  "gameMemoryFree": {
+   "kind": "data",
+   "value": "0x3fc84c",
+   "usa": "0x3fb74c"
+  },
   "cdLayerSearchFile": {
    "kind": "code",
    "value": "0x128200",

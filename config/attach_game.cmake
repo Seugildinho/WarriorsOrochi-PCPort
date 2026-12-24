@@ -41,7 +41,7 @@ function(warriors_attach_generated_code)
         "${WARRIORS_ROOT}/src/audio_regression.cpp"
         "${WARRIORS_ROOT}/src/pacing_regression.cpp"
         "${WARRIORS_ROOT}/src/screen_rate.cpp"
-        "${WARRIORS_ROOT}/src/movie_regression.cpp"
+        "${WARRIORS_ROOT}/src/movie_regression.cpp" "${WARRIORS_ROOT}/src/crowd_regression.cpp"
         "${WARRIORS_ROOT}/src/orochi.rc")
     set_source_files_properties("${WARRIORS_ROOT}/src/game_settings.cpp" "${WARRIORS_ROOT}/src/orochi_settings.cpp"
         "${WARRIORS_ROOT}/src/setup_win32.cpp" "${WARRIORS_ROOT}/src/disc_image.cpp"
