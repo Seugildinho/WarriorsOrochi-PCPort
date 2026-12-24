@@ -20,7 +20,7 @@ Enter = Start, setas = direcional, X = confirmar, C = voltar, WASD = mover.
 A lista completa esta na aba Controles do Setup.
 Controles de jogo conectados ao Windows tambem funcionam.
 F10 alterna entre tela cheia e janela. Para fechar o jogo, use Alt+F4.
-F12 salva um screenshot (screenshot-data-hora.png) na pasta data.
+F12 salva um screenshot (screenshot-data-hora.png) na pasta data\capturas.
 
 CONTROLES DE JOGO (aba Controles do Setup)
 - Controle do jogador 1 / 2: Automatico (o 1o controle livre vai para o

@@ -50,15 +50,15 @@ namespace
 
     // raylib's own F12 screenshot reads its OpenGL frame, which PCSX2's
     // window covers (it came out magenta). This one saves what is on screen:
-    // screenshot-<date>-<time>.png in the working folder (data).
+    // screenshot-<date>-<time>.png in data/capturas.
     // saveScreenshot: salva a imagem que esta na tela como PNG.
     //   1. Copia a area interna da janela com PrintWindow (inclui o conteudo
     //      Direct3D, por isso PW_RENDERFULLCONTENT).
     //   2. Converte para PNG com GDI+.
-    //   3. Grava na pasta atual (que e "data"), com data e hora no nome.
-    // Exemplo: F12 em 18/11/2026 17:00:00 -> data\screenshot-20261118-170000.png
+    //   3. Grava em "capturas", dentro da pasta atual (que e "data"), com data e hora no nome.
+    // Exemplo: F12 em 18/11/2026 17:00:00 -> data\capturas\screenshot-20261118-170000.png
     // Retorna false se a janela estiver minimizada (tamanho 0) ou se falhar.
-    // name: PNG file to write; nullptr = screenshot-<date>-<time>.png in the working folder.
+    // name: PNG file to write; nullptr = capturas/screenshot-<date>-<time>.png in the working folder.
     bool saveScreenshot(HWND window, const wchar_t *fileName = nullptr)
     {
         RECT client{};
@@ -96,7 +96,9 @@ namespace
                 SYSTEMTIME now{};
                 GetLocalTime(&now);
                 wchar_t name[64];
-                swprintf(name, 64, L"screenshot-%04u%02u%02u-%02u%02u%02u.png", now.wYear, now.wMonth, now.wDay, now.wHour,
+                if (!fileName)
+                    CreateDirectoryW(L"capturas", nullptr);
+                swprintf(name, 64, L"capturas\\screenshot-%04u%02u%02u-%02u%02u%02u.png", now.wYear, now.wMonth, now.wDay, now.wHour,
                          now.wMinute, now.wSecond);
                 {
                     Gdiplus::Bitmap image(bitmap, nullptr);
@@ -112,7 +114,7 @@ namespace
     }
 
     // showInTitle: mostra uma mensagem curta no titulo da janela por 2,5 s
-    // (ex.: "screenshot salvo na pasta data") e depois o timer kTitleTimer
+    // (ex.: "screenshot salvo em data\\capturas") e depois o timer kTitleTimer
     // devolve o titulo original.
     void showInTitle(HWND window, const wchar_t *text)
     {
@@ -172,7 +174,7 @@ namespace
         if ((message == WM_KEYDOWN || message == WM_KEYUP) && w == VK_F12)
         {
             if (message == WM_KEYDOWN && (l & (1 << 30)) == 0)
-                showInTitle(window, saveScreenshot(window) ? L"Warriors Orochi | screenshot salvo na pasta data"
+                showInTitle(window, saveScreenshot(window) ? L"Warriors Orochi | screenshot salvo em data\\capturas"
                                                            : L"Warriors Orochi | o screenshot falhou");
             return 0; // raylib does not see F12
         }

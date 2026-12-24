@@ -4,6 +4,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import tempfile
 
 PORT = Path(__file__).resolve().parents[1]
 
@@ -45,8 +46,9 @@ def main():
     if bench.exists() and bench.stat().st_mtime >= max(
             (f.stat().st_mtime for f in [*generated.glob('*.cpp'), PORT/'src/vu1_translation_access.h']), default=0):
         try:
-            result = subprocess.run([str(bench), '--random', '60', str(PORT/'local/vu1'), str(generated/'images')],
-                capture_output=True, text=True, encoding='utf8', errors='replace',
+            with tempfile.TemporaryDirectory() as scratch:   # odd random packets are dumped to files there
+                result = subprocess.run([str(bench), '--random', '60', str(PORT/'local/vu1'), str(generated/'images')],
+                    cwd=scratch, capture_output=True, text=True, encoding='utf8', errors='replace',
                 timeout=90, creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
             results.append(dict(test='orochi_vu1_bench --random', exit_code=result.returncode,
                 stdout=result.stdout, stderr=result.stderr[-2000:]))

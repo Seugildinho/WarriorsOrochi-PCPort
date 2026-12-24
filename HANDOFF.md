@@ -38,7 +38,7 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   (6.314 funções, 12 linhas de patch) + build Release; regressões europeias `passed=true` (15 suítes, que executam o
   código original nos endereços europeus). `run_probe` 260 s com START/CROSS: logos Omega Force, vídeo de abertura,
   ovl_00 europeu conferido, acampamento de Shu e tutorial; nenhuma função ausente nem bloqueio. Capturas em
-  `relatorios/europa-*.png`. Ainda PAL a 59,94 Hz do runtime (jogo ~20% rápido) e imagem estreita com faixas
+  `relatorios/imagens/europa-*.png`. Ainda PAL a 59,94 Hz do runtime (jogo ~20% rápido) e imagem estreita com faixas
   laterais (modo PAL de 512 linhas) — ambos devem ser resolvidos pela variante 60 Hz/NTSC.
 - **60 Hz (opção `pal60`, ligada por padrão; `OROCHI_50HZ=1` desliga):** `tools/make_pal60.py` →
   `config/europe/pal60_patches.json` (381 patches de imediato: constantes, floats, fator 1,2→1,0, 35 blocos de
@@ -52,7 +52,7 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   `tools/png_stats.py`) achou em 17 testes o patch 0x2ae688: um número de recurso (16100 Europa / 16099 USA), não
   tempo; o LINKDATA europeu numera os arquivos de outro jeito. `make_pal60.py` agora mantém constantes inteiras que
   diferem até 5% (identificadores: 45) e o argumento 50/3 de 0x1ee518; os offsets XYOFFSET do GS continuam. 349
-  patches. Boot: cabeçalho igual à USA (`relatorios/europa60-acampamento.png`), ~60 VSyncs/s, regressões ok.
+  patches. Boot: cabeçalho igual à USA (`relatorios/imagens/europa60-acampamento.png`), ~60 VSyncs/s, regressões ok.
 - **Revisado (17/12):** `FUN_00162680` só troca a alocação de registradores (1.0 em `$f20`) e multiplica um limite
   por 1.1 quando o campo 0x148 vale 0x1C: mudança de jogabilidade da versão europeia, não de tempo; fica como está.
   Ovl_00: `FUN_00834e00` tem dois 50 → 60 (agora no pal60); as outras duas não têm constante de tempo.
@@ -87,12 +87,12 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
 - **Opção 50 Hz (17/12/2026):** Setup > Jogo > Frequência (`refresh=60/50` no ini; `OROCHI_50HZ=1` manda). Com 50 Hz
   na Europa: patch 0073 põe o VBlank do EE em 20 ms e as esperas de VBlank do IOP em 50 Hz; o PCSX2 recebe PAL/50 Hz
   e SMODE1 padrão com CMOD=3. Medido: 50 VSyncs/s; com o renderizador PCSX2 a imagem PAL ocupa a tela toda
-  (`relatorios/europa50-selecao-historia.png`). O renderizador próprio mostrava a tela PAL estreita (corrigido pelo patch 0074).
+  (`relatorios/imagens/europa50-selecao-historia.png`). O renderizador próprio mostrava a tela PAL estreita (corrigido pelo patch 0074).
   `run_probe.py --renderer pcsx2` agora captura a imagem do PCSX2 (o que o jogador vê).
 - **Batalha europeia a 60 Hz (17/12/2026):** com controle ao vivo (`run_probe --live-inputs` + `control_probe`):
   menu → História → Shu → acampamento → NEXT → Ueda → dificuldade → narração (TRIANGLE encerra) → preparação
   com o mapa 3D → FIGHT → cena de abertura (START) → batalha com HUD, minimapa e controle respondendo
-  (`relatorios/europa60-batalha-ueda.png`). Ritmo: ~51–58 VSyncs/s nos primeiros ~8 s, depois 60/s; nenhuma pausa
+  (`relatorios/imagens/europa60-batalha-ueda.png`). Ritmo: ~51–58 VSyncs/s nos primeiros ~8 s, depois 60/s; nenhuma pausa
   ≥100 ms (renderizador próprio, capturas ligadas, interior do castelo, poucos inimigos). Menus com repetição
   automática: apertos de 8 quadros andam uma posição (20 quadros andam duas).
 - **VU1 em thread própria:** já existe (patch 0028, VIF1 + microprogramas do VU1 numa thread, ligada por padrão; mais
@@ -328,6 +328,10 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   registradores e memória sorteados e compara tudo com o interpretador, inclusive o pacote enviado: 105.300 comparações, 0
   diferenças. Entra nas regressões se o alvo `orochi_vu1_bench` estiver compilado e em dia. `OROCHI_VU1_ONLY=0,1,5` gera só
   essas funções, para medir uma ideia em segundos.
+- **Arrumação da pasta (23/12):** `docs/PASTAS.md` diz o que é cada pasta; as notas de outubro foram para `docs/historico`. O F12
+  salva em `data/capturas` (antes, solto em `data`). A configuração, o `port.log`, o cache de shaders e as capturas de quem joga
+  saíram do repositório (`.gitignore`); quem clona começa com a configuração padrão. `generate_supplemental.py` só cria a cópia do ELF enquanto gera uma função: guardadas, as ~220 cópias
+  somavam 535 MB por região e eram regravadas a cada configuração. `image-decode-input.bin` só sai com `OROCHI_DIAG_DUMPS`.
 - **Capturas e gravações de teste** são apagadas depois de lidas (pedido do usuário em 23/12). As
   `logs/defeito-*` de 22 e 23/12 citadas acima também foram apagadas, com o OK dele: para repetir aquelas medições é preciso
   gravar de novo (F9 no atalho de medição).

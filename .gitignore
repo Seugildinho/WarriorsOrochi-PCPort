@@ -14,9 +14,10 @@ relatorios/
 *.pdb
 *.ilk
 __pycache__/
+.idea/
 
 # ---------------------------------------------------------------------------
-# Dados do jogo e saves gerados ao jogar: NUNCA vao para o repositorio.
+# Dados do jogo, saves e configuracao de quem joga: NUNCA vao para o repositorio.
 # Ficam so no disco de quem joga (pasta "Warriors Orochi\data").
 #   SLUS_216.62  -> executavel do PS2 extraido da ISO a cada abertura do jogo
 #                   (codigo da Koei Tecmo: nao pode ser distribuido)
@@ -25,6 +26,11 @@ __pycache__/
 #   mc0-backup/  -> copia do save anterior, feita antes de cada autosave
 # Exemplo: depois de jogar, "git status" nao deve listar nada disso.
 # ---------------------------------------------------------------------------
+Warriors Orochi/orochi-settings.ini
+Warriors Orochi/data/port.log
+Warriors Orochi/data/capturas/
+Warriors Orochi/data/screenshot*.png
+Warriors Orochi/data/shader-cache/
 Warriors Orochi/data/SLUS_216.62
 Warriors Orochi/data/SLES_548.75
 Warriors Orochi/data/iop-staging/

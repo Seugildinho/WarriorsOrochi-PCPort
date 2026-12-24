@@ -5,6 +5,16 @@ import region
 
 PORT=Path(__file__).resolve().parents[1]
 
+def recompile(config,folder,generation_elf,image):
+    """Run the recompiler on a private copy of the ELF, which lives only for that long:
+    kept, the copies of the ~220 functions took 535 MB per region."""
+    generation_elf.write_bytes(image)
+    try:
+        with (folder/'generate.log').open('w') as log:
+            subprocess.run([str(PORT/'build-tools/ps2xRecomp/Release/ps2_recomp.exe'),str(config)],stdout=log,stderr=subprocess.STDOUT,check=True)
+    finally:
+        generation_elf.unlink()
+
 def overlay_module(index):
     """Recompile a whole overlay that shares its load address with overlay 0.
 
@@ -21,7 +31,7 @@ def overlay_module(index):
         prepare(index)
     rows=list(csv.DictReader(region.config(f'overlay_{index:02}.ranges.csv').open(encoding='utf8')))
     temporary=bytearray(combined.read_bytes());struct.pack_into('<I',temporary,24,int(rows[0]['Start'],0))
-    generation_elf=folder/'entry-only.elf';generation_elf.write_bytes(temporary)
+    generation_elf=folder/'entry-only.elf'
     table=folder/'range.csv'
     with table.open('w',newline='') as out:
         writer=csv.DictWriter(out,fieldnames=['Name','Start','End','Size']);writer.writeheader()
@@ -42,8 +52,7 @@ patch_cache = true
     stamp=json.dumps(dict(sha256=spec['sha256'],ranges=hashlib.sha256(table.read_bytes()).hexdigest()),sort_keys=True)
     stamp_file=folder/'generation-stamp.json'
     if not (output/'register_functions.cpp').exists() or not stamp_file.exists() or stamp_file.read_text()!=stamp:
-        with (folder/'generate.log').open('w') as log:
-            subprocess.run([str(PORT/'build-tools/ps2xRecomp/Release/ps2_recomp.exe'),str(config)],stdout=log,stderr=subprocess.STDOUT,check=True)
+        recompile(config,folder,generation_elf,temporary)
         stamp_file.write_text(stamp)
     generated=PORT/'generated'
     # zzz_ keeps these after every other source: Unity batches of the existing
@@ -93,7 +102,7 @@ def ensure():
         # Change only the private generation copy's entry metadata; the runtime
         # always loads the untouched original ELF.
         temporary=bytearray(data);struct.pack_into('<I',temporary,24,start)
-        generation_elf=folder/'entry-only.elf';generation_elf.write_bytes(temporary)
+        generation_elf=folder/'entry-only.elf'
         name=item['name'];symbol=f'{name}_0x{start:x}'
         table=folder/'range.csv'
         with table.open('w',newline='') as out:
@@ -115,8 +124,7 @@ patch_cache = true
         stamp=json.dumps(dict(name=name,start=start,end=end,sha256=item['sha256']),sort_keys=True)
         stamp_file=folder/'generation-stamp.json'
         if not source.exists() or not (output/'register_functions.cpp').exists() or not stamp_file.exists() or stamp_file.read_text()!=stamp:
-            with (folder/'generate.log').open('w') as log:
-                subprocess.run([str(PORT/'build-tools/ps2xRecomp/Release/ps2_recomp.exe'),str(config)],stdout=log,stderr=subprocess.STDOUT,check=True)
+            recompile(config,folder,generation_elf,temporary)
             stamp_file.write_text(stamp)
         assert source.exists(),(folder/'generate.log').read_text()
         generated=PORT/'generated';generated.mkdir(exist_ok=True)

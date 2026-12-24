@@ -85,7 +85,7 @@ Depois disso, basta abrir **`WarriorsOrochi.exe`**. Para trocar a ISO ou as opç
 | `X` | Confirmar |
 | `C` | Voltar |
 | `F10` | Alternar tela cheia / janela |
-| `F12` | Salvar screenshot em `data\` |
+| `F12` | Salvar screenshot em `data\capturas\` |
 | `Alt` + `F4` | Fechar o jogo |
 
 A lista completa e a troca de teclas ficam na aba **Controles** do Setup.
@@ -171,7 +171,7 @@ Requisitos: Windows 10/11 x64 com AVX2, Visual Studio 2022 Build Tools com C++, 
 Abra uma [issue](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/issues) com:
 
 - o arquivo **`data\port.log`** (registro da última execução);
-- um screenshot tirado com **F12** no momento do problema (fica em `data\`);
+- um screenshot tirado com **F12** no momento do problema (fica em `data\capturas\`);
 - em que parte do jogo aconteceu.
 
 ### Limitações conhecidas

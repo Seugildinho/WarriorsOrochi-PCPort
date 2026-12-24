@@ -64,7 +64,7 @@ void traceImageDecode(uint8_t *ram,R5900Context *ctx,PS2Runtime *runtime) {
         for(unsigned i=0;i<8;i++) std::cout << " w" << i << "=0x" << std::hex << readWord(ram,asset+i*4);
         std::cout << std::dec << '\n';
         const auto dataAddress=readWord(ram,asset+8)&0x1fffffffu;
-        if(imageCount==1 && dataAddress<PS2_RAM_SIZE) {
+        if(imageCount==1 && dataAddress<PS2_RAM_SIZE && std::getenv("OROCHI_DIAG_DUMPS")) {
             const auto path=PS2Runtime::getIoPaths().elfDirectory / "image-decode-input.bin";
             std::ofstream out(path,std::ios::binary);
             out.write(reinterpret_cast<const char *>(ram+dataAddress),std::min(512u*1024u,PS2_RAM_SIZE-dataAddress));
