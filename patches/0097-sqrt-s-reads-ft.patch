@@ -1,0 +1,34 @@
+diff --git a/ps2xRecomp/src/lib/fpu_translator.cpp b/ps2xRecomp/src/lib/fpu_translator.cpp
+index 435db3a..53b5121 100644
+--- a/ps2xRecomp/src/lib/fpu_translator.cpp
++++ b/ps2xRecomp/src/lib/fpu_translator.cpp
+@@ -58,7 +58,8 @@ namespace ps2recomp
+                                    "ctx->f[{}] = FPU_DIV_S(ctx->f[{}], ctx->f[{}]); }}",
+                                    ft, fd, fs, ft);
+             case COP1_S_SQRT:
+-                return fmt::format("ctx->f[{}] = FPU_SQRT_S(ctx->f[{}]);", fd, fs);
++                // The EE encodes SQRT.S fd, ft: fs is always 0, unlike MIPS III.
++                return fmt::format("ctx->f[{}] = FPU_SQRT_S(ctx->f[{}]);", fd, ft);
+             case COP1_S_ABS:
+                 return fmt::format("ctx->f[{}] = FPU_ABS_S(ctx->f[{}]);", fd, fs);
+             case COP1_S_MOV:
+diff --git a/ps2xTest/src/ps2_float_semantics_tests.cpp b/ps2xTest/src/ps2_float_semantics_tests.cpp
+index 2866d2b..072ba3f 100644
+--- a/ps2xTest/src/ps2_float_semantics_tests.cpp
++++ b/ps2xTest/src/ps2_float_semantics_tests.cpp
+@@ -224,5 +224,15 @@ void register_ps2_float_semantics_tests()
+             t.IsTrue(rsqrt.find("ctx->f[2] = FPU_RSQRT_S(ctx->f[3], ctx->f[4])") != std::string::npos,
+                      "RSQRT.S should compute fs / sqrt(ft) but got: " + rsqrt);
+         });
++
++        tc.Run("SQRT.S takes its operand from ft", [](TestCase &t)
++        {
++            // The EE encodes SQRT.S fd, ft (fs is always 0), unlike MIPS III.
++            // 0x460101C4 is sqrt.s $f7, $f1: Warriors Orochi's distance to a sound.
++            CodeGenerator gen({}, {});
++            const std::string sqrt = gen.translateInstruction(makeCop1S(COP1_S_SQRT, 7, 0, 1));
++            t.IsTrue(sqrt.find("ctx->f[7] = FPU_SQRT_S(ctx->f[1])") != std::string::npos,
++                     "SQRT.S should read ft but got: " + sqrt);
++        });
+     });
+ }

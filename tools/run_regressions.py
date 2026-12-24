@@ -63,6 +63,11 @@ def main():
         capture_output=True, text=True, encoding='utf8', errors='replace', timeout=60,
         creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
     results.append(dict(test='stack_frames', exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr))
+    # 2026-12-23: sound sources played at full volume at any distance (patch 0097).
+    result = subprocess.run([sys.executable, str(PORT/'tools/check_sqrt.py')],
+        capture_output=True, text=True, encoding='utf8', errors='replace', timeout=60,
+        creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))
+    results.append(dict(test='check_sqrt', exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr))
     with runner.open('rb') as source:
         digest = hashlib.file_digest(source, 'sha256').hexdigest()
     report = dict(executable_sha256=digest, tests=results,

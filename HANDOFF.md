@@ -328,6 +328,15 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   registradores e memória sorteados e compara tudo com o interpretador, inclusive o pacote enviado: 105.300 comparações, 0
   diferenças. Entra nas regressões se o alvo `orochi_vu1_bench` estiver compilado e em dia. `OROCHI_VU1_ONLY=0,1,5` gera só
   essas funções, para medir uma ideia em segundos.
+- **Sons do cenário altos demais (23/12, patch 0097):** o jogador ouviu a cachoeira e as pedras de Hasedō muito altas. O EE codifica
+  `sqrt.s fd, ft`, e o recompilador lia `fs` (sempre f0): 9 das 50 raízes do executável saíam erradas. Em `FUN_00120dd0` (som 3D:
+  ganho E/D e distância) a distância dava menos de 1, então toda fonte tocava em volume cheio de qualquer ponto do mapa, combates
+  distantes também, e o direito era a raiz do esquerdo. Fonte a 2.264 de distância: ganho 0,419 = fórmula do jogo. Mesmo ponto de
+  Hasedō: 18 → 6 vozes; mesmo passeio: -6 dB, segundos no limitador 50 → 9 de 60. As outras cinco são quatérnios de restrição de
+  ossos (`0x2d7de0`, `0x2d8060`, `0x2d8320`, `0x2db380`) e o passo máximo de um rastro (`0x2d2420`): efeito visual não medido.
+  Só os 6 arquivos afetados de `generated/` foram trocados (gerando à parte e comparando). `tools/check_sqrt.py` entra nas
+  regressões. Os volumes medidos em 22-23/12 (limitador, 137 trechos cortados) são de antes desta correção.
+  Fontes de som: 0x70 bytes, posição, +0x20 perto, +0x24 longe, +0x28 queda, +0x34/+0x38 ganhos, +0x40/+0x44 alcance.
 - **Arrumação da pasta (23/12):** `docs/PASTAS.md` diz o que é cada pasta; as notas de outubro foram para `docs/historico`. O F12
   salva em `data/capturas` (antes, solto em `data`). A configuração, o `port.log`, o cache de shaders e as capturas de quem joga
   saíram do repositório (`.gitignore`); quem clona começa com a configuração padrão. `generate_supplemental.py` só cria a cópia do ELF enquanto gera uma função: guardadas, as ~220 cópias
