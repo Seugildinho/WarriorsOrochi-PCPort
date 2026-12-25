@@ -337,6 +337,9 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   testado extraído em outra pasta, até a batalha. O `reinstall` só reclama de programas abertos a partir desta pasta.
 - **O programa pronto não está publicado (25/12):** ele contém o código do jogo traduzido (NOTICES.md). A página do GitHub manda
   compilar com a própria ISO; publicar o zip é decisão do Seugildinho.
+- **Compilação do zero conferida (25/12):** num clone limpo, seguindo o README, o `make generate` usava o recompilador sem os patches
+  do port (só o `configure-native` os aplicava), e 334 arquivos saíam errados, entre eles o som 3D e as divisões do VU0.
+  `workflow.py` agora aplica os patches em toda configuração; o código gerado do zero ficou igual ao desta pasta.
 - **Falas mudas na batalha (24/12, patch 0098):** cerca de 1 em 15 falas saía sem som, ao acaso (a mesma fala 3467 falhou numa
   partida e tocou na outra). O driver da Koei liga a voz 0.20 (`0xf704` do IRX, comando 1 do servidor "KSNJ"), espera 200 µs com
   `GetSystemTimeLow` (thbase 43) e só então solta o semáforo; a tarefa que procura falas terminadas (`0xe5c8`) lê o ENVX e manda

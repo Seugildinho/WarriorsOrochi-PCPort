@@ -40,7 +40,9 @@ def apply_runtime_patches():
 
 def configure(native=False):
     check_pin()
-    if native:apply_runtime_patches()
+    # Before the tools too: the recompiler has fixes of its own (patches/), and without them
+    # the generated game is wrong (sounds at full volume from anywhere, bad 3D divisions).
+    apply_runtime_patches()
     if native:
         from generate_supplemental import ensure
         ensure()
