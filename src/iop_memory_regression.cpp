@@ -2,6 +2,7 @@
 #include "../vendor/PS2Recomp/ps2xIOP/src/emulator/core/iop_cpu.h"
 #include "../vendor/PS2Recomp/ps2xIOP/src/emulator/imports/iop_sysmem.h"
 #include "../vendor/PS2Recomp/ps2xIOP/src/emulator/imports/iop_heaplib.h"
+#include "../vendor/PS2Recomp/ps2xIOP/src/emulator/core/iop_kernel.h"
 #include "../vendor/PS2Recomp/ps2xIOP/tests/iop_compat_test_support.h"
 #include <chrono>
 #include <cstdio>
@@ -188,7 +189,32 @@ int runIopMemoryRegressionTests() {
         heapMemory.allocationContaining(reuse) && heapMemory.allocationContaining(keep);
     std::cout << "[IOP memory regression] heaplib DeleteHeap releases undeleted chunks; music buffer fits after 3 movies: "
         << (heapReleased && music!=0 && noDoubleFree?"PASS":"FAIL") << '\n';
-    return bursts && reused && fragmented && filled && guarded && released && alignment &&
+    // The sound driver's own wait: GetSystemTimeLow until 200 us went by, 1000 turns at
+    // most. Without it $v0 kept a leftover, the wait after keying a voice on ended at once,
+    // and the task that looks for ended voices silenced about 1 battle line in 15.
+    IopMemory clockMemory;
+    IopKernel kernel(clockMemory);
+    const auto scratch=clockMemory.allocate(16);
+    auto waited=[&](uint64_t start,uint32_t leftover) {
+        IopCpuState wait{};
+        uint64_t now=start;
+        auto timeLow=[&] { wait.gpr[2]=leftover; return kernel.dispatchThreadImport(43,wait,now) ? wait.gpr[2] : leftover; };
+        const uint32_t from=timeLow();
+        for(unsigned turn=0;turn<1000;++turn) {
+            now+=22;
+            clockMemory.write32(scratch,timeLow()-from);clockMemory.write32(scratch+4,0);
+            wait.gpr[4]=scratch;wait.gpr[5]=0;wait.gpr[6]=scratch+8;
+            if(!kernel.dispatchThreadImport(40,wait,now)) return uint64_t(0);
+            if(clockMemory.read32(scratch+8)>200) break;
+        }
+        return now-start;
+    };
+    const auto near200=[](uint64_t cycles) { return cycles>=7373 && cycles<7500; }; // 36.864 MHz
+    const bool clockLow=near200(waited(1000,0x8a788)) && near200(waited(0xfffff000ull,1)) &&
+        near200(waited(5889702742ull,0));
+    std::cout << "[IOP memory regression] GetSystemTimeLow times the sound driver's 200 us wait, also across the 32-bit wrap: "
+        << (clockLow?"PASS":"FAIL") << '\n';
+    return clockLow && bursts && reused && fragmented && filled && guarded && released && alignment &&
         oppositeEnds && fixedUnits && invalidRejected && lastReuse &&
         heapReleased && music!=0 && noDoubleFree?0:1;
 }

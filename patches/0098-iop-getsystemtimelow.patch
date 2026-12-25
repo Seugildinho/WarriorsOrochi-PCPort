@@ -1,0 +1,70 @@
+diff --git a/ps2xIOP/src/emulator/core/iop_kernel.cpp b/ps2xIOP/src/emulator/core/iop_kernel.cpp
+index aa4b367..42515b9 100644
+--- a/ps2xIOP/src/emulator/core/iop_kernel.cpp
++++ b/ps2xIOP/src/emulator/core/iop_kernel.cpp
+@@ -308,6 +308,11 @@ namespace ps2x::iop::detail
+         case 41:
+             setV0(0);
+             return true;
++        case 43: // GetSystemTimeLow
++            // The Koei sound driver waits with it: 200 us after keying a voice on, so
++            // that the task that looks for ended voices sees its envelope above 0.
++            setV0(static_cast<uint32_t>(currentCycle));
++            return true;
+         default:
+             return false;
+         }
+diff --git a/ps2xIOP/src/emulator/iop_emulator.cpp b/ps2xIOP/src/emulator/iop_emulator.cpp
+index d373b8f..faf60e0 100644
+--- a/ps2xIOP/src/emulator/iop_emulator.cpp
++++ b/ps2xIOP/src/emulator/iop_emulator.cpp
+@@ -23,6 +23,7 @@
+ #include <cctype>
+ #include <map>
+ #include <optional>
++#include <set>
+ #include <span>
+ #include <sstream>
+ #include <utility>
+@@ -394,12 +395,20 @@ namespace ps2x::iop::detail
+                 return ImportDisposition::JumpToGuest;
+             }
+ 
++            return ImportDisposition::Missing;
++        }
++
++        // One log line the first time a module calls a system function that is not
++        // implemented. It returns 0; left alone, $v0 kept whatever the caller had there.
++        void noticeMissing(const IopImportCall &call, CpuState &cpu)
++        {
++            cpu.gpr[2] = 0u;
++            if (!missingImports.insert(std::string(call.library()) + ':' + std::to_string(call.ordinal)).second)
++                return;
+             std::ostringstream out;
+-            out << "[IOP] unhandled import " << call.library() << ':' << call.ordinal
+-                << " version=0x" << std::hex << call.version << " pc=0x" << cpu.pc;
++            out << "[IOP] not implemented: " << call.library() << ':' << call.ordinal << " (called from 0x" << std::hex
++                << cpu.gpr[31] << "), returns 0";
+             log(LogLevel::Warning, out.str());
+-            setV0(0);
+-            return ImportDisposition::Missing;
+         }
+ 
+         bool step(CpuState &cpu)
+@@ -430,6 +439,8 @@ namespace ps2x::iop::detail
+             if (const auto import = imports.decode(cpu.pc))
+             {
+                 const ImportDisposition disposition = dispatchImport(*import, cpu);
++                if (disposition == ImportDisposition::Missing)
++                    noticeMissing(*import, cpu);
+                 ++totalInstructions;
+                 ++totalCycles;
+                 if (disposition == ImportDisposition::JumpToGuest)
+@@ -816,6 +827,7 @@ namespace ps2x::iop::detail
+         uint64_t totalCycles = 0;
+         uint64_t totalInstructions = 0;
+         uint64_t eeCycleCarry = 0;
++        std::set<std::string> missingImports;
+         CpuState *activeCpu = nullptr;
+         std::string lastError;
+         bool servicingDmaInterrupts = false;

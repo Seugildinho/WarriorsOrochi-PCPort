@@ -328,6 +328,14 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   registradores e memória sorteados e compara tudo com o interpretador, inclusive o pacote enviado: 105.300 comparações, 0
   diferenças. Entra nas regressões se o alvo `orochi_vu1_bench` estiver compilado e em dia. `OROCHI_VU1_ONLY=0,1,5` gera só
   essas funções, para medir uma ideia em segundos.
+- **Falas mudas na batalha (24/12, patch 0098):** cerca de 1 em 15 falas saía sem som, ao acaso (a mesma fala 3467 falhou numa
+  partida e tocou na outra). O driver da Koei liga a voz 0.20 (`0xf704` do IRX, comando 1 do servidor "KSNJ"), espera 200 µs com
+  `GetSystemTimeLow` (thbase 43) e só então solta o semáforo; a tarefa que procura falas terminadas (`0xe5c8`) lê o ENVX e manda
+  KOFF se for 0. O port não tinha a função 43 e deixava em $v0 o que sobrasse, então a espera acabava na hora. Medido pedindo falas
+  sem parar em Hasedō: 7 mudas em 118 antes, 0 em 190 depois. Função de sistema que faltar agora devolve 0 e sai uma vez no
+  port.log (`[IOP] not implemented`). Teste em `--test-iop-memory`.
+  Como a fala funciona: `0x23a960` mostra (tipo 1 = voz `@n`, arquivo n-1), `0x241430` lê o arquivo direto na RAM do IOP,
+  `0x241500` toca; objeto da mensagem em `0x4B4CD0` (texto +8, voz +0x110, tipo +0x14c), estado em `0x4B5150`.
 - **Sons do cenário altos demais (23/12, patch 0097):** o jogador ouviu a cachoeira e as pedras de Hasedō muito altas. O EE codifica
   `sqrt.s fd, ft`, e o recompilador lia `fs` (sempre f0): 9 das 50 raízes do executável saíam erradas. Em `FUN_00120dd0` (som 3D:
   ganho E/D e distância) a distância dava menos de 1, então toda fonte tocava em volume cheio de qualquer ponto do mapa, combates
