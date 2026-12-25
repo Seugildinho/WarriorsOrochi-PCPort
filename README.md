@@ -16,7 +16,10 @@ Não é emulação do jogo inteiro: o código do PS2 vira código C++ e é compi
 ![Direct3D 11](https://img.shields.io/badge/gr%C3%A1ficos-Direct3D%2011-5c2d91?style=flat-square)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-2ea44f?style=flat-square)](LICENSE)
 
-[**Baixar e jogar**](#-baixar-e-jogar) · [**Recursos**](#-recursos) · [**Controles**](#-controles) · [**Compilar**](#-compilar-a-partir-do-código) · [**Como funciona**](#-como-funciona) · [**Problemas**](#-reportar-problemas)
+[**Trailer**](https://youtu.be/VsZDSi4nk3A) · [**Baixar e jogar**](#-baixar-e-jogar) · [**Recursos**](#-recursos) · [**Controles**](#-controles) · [**Compilar**](#-compilar-a-partir-do-código) · [**Como funciona**](#-como-funciona) · [**Problemas**](#-reportar-problemas)
+
+<a href="https://youtu.be/VsZDSi4nk3A"><img src="assets/trailer.jpg" alt="Assistir ao trailer do port no YouTube" width="720"></a><br>
+**[▶ Assista ao trailer no YouTube](https://youtu.be/VsZDSi4nk3A)** (1min30)
 
 </div>
 
