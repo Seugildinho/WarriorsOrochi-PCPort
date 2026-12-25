@@ -1,7 +1,7 @@
 # Créditos e licenças
 
 - Responsável pelo projeto e pelos testes: **Seugildinho**.
-- Desenvolvimento e documentação assistidos por IA: **Codex (OpenAI)**.
+- Desenvolvimento e documentação feitos com IA: **Codex (OpenAI)** no início e **Claude (Anthropic)** desde então.
 - Base de recompilação e infraestrutura: [PS2Recomp](https://github.com/ran-j/PS2Recomp),
   commit `eb8688b2fd191129f103a39543002c005b33409c`, sob GPL-3.0.
 - Os patches modificam PS2Recomp e conservam essa licença.

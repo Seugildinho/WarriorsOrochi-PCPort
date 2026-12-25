@@ -24,6 +24,7 @@ def run(args,name):
     with (LOGS/f'{name}.log').open('w',encoding='utf8') as log:
         result=subprocess.run([str(x) for x in args],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
     if result.returncode:
+        sys.stdout.reconfigure(errors='replace') # the log may hold characters this console lacks
         print((LOGS/f'{name}.log').read_text(encoding='utf8',errors='replace')[-10000:])
         raise SystemExit(result.returncode)
     print('Completed:',name,flush=True)

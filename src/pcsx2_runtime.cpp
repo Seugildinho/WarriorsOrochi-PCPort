@@ -207,7 +207,10 @@ bool installOrochiPcsx2Gs(PS2Runtime &runtime)
         if (upscale == 7)
             upscale = 6;
     }
-    const std::string resources = OrochiPcsx2Window::ExecutableDirectory() + "/pcsx2-resources";
+    // The player folder keeps them in "programa"; the build folder, beside the program.
+    std::string resources = OrochiPcsx2Window::ExecutableDirectory() + "/programa/pcsx2-resources";
+    if (std::error_code error; !std::filesystem::is_directory(resources, error))
+        resources = OrochiPcsx2Window::ExecutableDirectory() + "/pcsx2-resources";
     if (!OrochiPcsx2Gs::Start(resources.c_str(), window, width, height, upscale, widescreen))
         return false;
     runtime.gs().setRasterBackend(std::make_unique<NullRasterBackend>());

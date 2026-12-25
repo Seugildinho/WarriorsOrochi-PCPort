@@ -16,7 +16,7 @@ set "OROCHI_GPU_VERIFY="
 set "OROCHI_GPU_PROFILE="
 set "OROCHI_LIGHTWEIGHT_DIAGNOSTICS="
 set "OROCHI_DIAGNOSTICS="
-rem ISO, renderizador, resolucao, 16:9 e janela vem do Setup (orochi-settings.ini).
+rem ISO, renderizador, resolucao, 16:9 e janela vem do Setup (data\orochi-settings.ini).
 set "OROCHI_RENDERER="
 set "OROCHI_WIDESCREEN="
 set "OROCHI_PCSX2_SCALE="

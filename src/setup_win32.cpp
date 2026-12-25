@@ -11,6 +11,10 @@
 #include <cstdlib>
 #include <string>
 
+// Both programs find their libraries in the folder "programa" beside them, a private
+// assembly that tools/program_libraries.py fills (libraries and programa.manifest).
+#pragma comment(linker, "\"/manifestdependency:type='win32' name='programa' version='1.0.0.0' processorArchitecture='amd64'\"")
+
 bool orochiRunProgram(const wchar_t *name)
 {
     wchar_t self[MAX_PATH * 4];

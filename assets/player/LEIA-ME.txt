@@ -1,65 +1,75 @@
-WARRIORS OROCHI - PORT PARA PC
-
-REQUISITOS
-Windows 10 ou 11 de 64 bits, processador com AVX2 e placa de video com Direct3D 11.
-E preciso ter a sua propria ISO do jogo.
+﻿WARRIORS OROCHI - PORT PARA PC
+==============================
 
 COMO JOGAR
-1. Abra WarriorsOrochi-Setup.exe.
-2. Na aba Jogo, em "Selecionar outra ISO", escolha a sua ISO do Warriors Orochi europeu (SLES-54875).
-   A ISO nao vem junto e pode ficar em qualquer pasta. Na mesma aba, "Frequencia"
-   escolhe 60 Hz (padrao, no ritmo e na imagem da versao americana) ou 50 Hz (PAL original).
-3. Ajuste as opcoes nas abas (Jogo, Graficos, Audio, Controles, Trapacas)
-   e clique em "Salvar e jogar". Q/E ou Tab trocam de aba.
+----------
+1. Abra  WarriorsOrochi-Setup.exe
+2. Na aba Jogo, escolha a sua ISO do Warriors Orochi europeu (SLES-54875).
+   A ISO não vem junto e pode ficar em qualquer pasta. Uma ISO europeia
+   traduzida também serve.
+3. Clique em "Salvar e jogar".
 
-Depois disso, basta abrir WarriorsOrochi.exe. Para mudar a ISO ou as opcoes,
-abra o Setup de novo.
+Depois disso é só abrir  WarriorsOrochi.exe
+Para trocar a ISO ou as opções, abra o Setup de novo.
 
-CONTROLES NO TECLADO
-Enter = Start, setas = direcional, X = confirmar, C = voltar, WASD = mover.
-A lista completa esta na aba Controles do Setup.
-Controles de jogo conectados ao Windows tambem funcionam.
-F10 alterna entre tela cheia e janela. Para fechar o jogo, use Alt+F4.
-F12 salva um screenshot (screenshot-data-hora.png) na pasta data\capturas.
 
-CONTROLES DE JOGO (aba Controles do Setup)
-- Controle do jogador 1 / 2: Automatico (o 1o controle livre vai para o
-  jogador 1, o seguinte para o jogador 2), Nenhum, ou um controle especifico.
-  O controle escolhido e reconhecido pelo nome, mesmo se mudar de porta USB.
-- A lista abaixo das opcoes mostra os controles conectados e de qual jogador
-  e cada um. Aperte um botao no controle e ele acende na lista.
-- Teclado controla: jogador 1 (padrao), jogador 2 ou ninguem. Assim da para
-  jogar a dois com um controle e o teclado.
-- Botoes do jogador 1 / 2: escolha a acao, aperte Enter (ou clique) e depois
-  o botao do controle que vai fazer essa acao. Se o botao ja fizer outra
-  acao, as duas trocam. Delete volta uma acao ao padrao, R restaura todas.
-- Teclado e mouse: cada acao (botoes do PS2 e o analogico de movimento) aceita
-  ate 4 teclas ou botoes do mouse (inclusive a roda). Enter troca, Insert
-  adiciona mais uma, Delete volta a acao ao padrao, R restaura todas e M liga
-  ou desliga o mouse no jogo. Padrao do mouse: clique esquerdo = quadrado
-  (ataque normal), clique direito = triangulo (ataque carregado), botao do
-  meio = circulo (musou). F9, F10 e F12 continuam sendo atalhos do port.
-- O log data\port.log registra qual controle ficou com cada jogador, por
-  exemplo: "[Orochi:pad] jogador 1: controle 0 (Xbox Controller)".
+O QUE HÁ NESTA PASTA
+--------------------
+WarriorsOrochi.exe         o jogo
+WarriorsOrochi-Setup.exe   escolha da ISO, gráficos, áudio, controles, trapaças
+data\                      seus saves, capturas e configurações
+programa\                  arquivos de que o jogo precisa: não mexa
 
-SOLDADOS NA TELA
-No original, so os soldados mais proximos aparecem de corpo inteiro; os mais
-distantes mostram so a barra de vida. Em Graficos > "Soldados desenhados" da
-para desenhar mais (padrao: ate 100; o jogo original vai ate 51).
+Para levar o jogo para outro lugar, mova a pasta inteira. Use um lugar onde
+o Windows deixe gravar (não use "Arquivos de Programas").
 
-TRAPACAS
-Na aba Trapacas do Setup ha quatro trapacas, todas desligadas de inicio: invencivel, vida
-infinita, musou infinito e pontos de crescimento infinitos (99999 no
-acampamento). Com os pontos infinitos ligados, o save guarda 99999 pontos.
 
-ONDE FICAM OS SAVES
-Na pasta data\mc0. Antes de cada save automatico, o save anterior e copiado para
-data\mc0-backup. Se o cartao so tiver o save da versao americana, na primeira
-vez o jogo europeu faz uma copia dele com o nome europeu e continua dali (o
-save americano fica intacto). Mantenha esta pasta em um local com permissao de escrita
-(nao use "Arquivos de Programas").
+CONTROLES
+---------
+Teclado     Setas  direcional     WASD  mover
+            Enter  Start          X  confirmar     C  voltar
+Mouse       Esquerdo  ataque      Direito  ataque carregado     Meio  musou
+Controle    Os controles ligados ao Windows funcionam sozinhos.
 
-PROBLEMAS
-O registro da ultima execucao fica em data\port.log. Se o jogo fechar sozinho
-por um erro, ele grava em data\ os arquivos crash-data-hora (.txt, .dmp e
--ee.bin): mande-os junto com o port.log.
+F10     tela cheia ou janela
+F12     foto da tela, em data\capturas
+Alt+F4  fecha o jogo
+
+Todos os botões podem ser trocados na aba Controles do Setup, para dois
+jogadores: escolha a ação, aperte Enter e depois o botão novo. Delete volta
+uma ação ao padrão e R volta todas.
+
+
+OPÇÕES QUE VALEM A PENA CONHECER
+--------------------------------
+Jogo > Frequência               60 Hz (padrão) ou 50 Hz, como no PAL original.
+Jogo > Monitor na tela cheia    movimento mais regular em telas de 75, 100
+                                ou 144 Hz.
+Gráficos > Resolução            Automática acompanha a tela. Se o jogo ficar
+                                lento, escolha um valor menor.
+Gráficos > Soldados desenhados  até 100 de corpo inteiro (o original vai a 51).
+Trapaças                        invencível, vida infinita, musou infinito e
+                                pontos de crescimento. Vêm desligadas.
+
+
+SAVES
+-----
+Ficam em data\mc0. Antes de cada save automático, o anterior é copiado para
+data\mc0-backup. Para guardar seus saves, copie a pasta data.
+
+
+ALGO DEU ERRADO?
+----------------
+"ISO incompatível"    confira se é a versão europeia, SLES-54875.
+O jogo não abre       é preciso Windows 10 ou 11 de 64 bits, processador com
+                      AVX2 e placa de vídeo com Direct3D 11.
+Jogo lento            diminua a resolução na aba Gráficos.
+
+Para avisar de um problema, mande o arquivo data\port.log, uma foto tirada
+com F12 e diga em que parte do jogo aconteceu:
+https://github.com/Seugildinho/WarriorsOrochi-PCPort/issues
+Se o jogo fechar sozinho, mande também os arquivos crash-... da pasta data.
+
+
+Projeto de fã, sem fins lucrativos e sem vínculo com a Koei Tecmo ou a Sony.
+Licenças em programa\licencas.

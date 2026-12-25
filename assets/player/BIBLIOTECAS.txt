@@ -1,0 +1,26 @@
+﻿BIBLIOTECAS USADAS PELO PORT
+============================
+
+O port está sob a GPL-3.0 (arquivo LICENSE; créditos em NOTICES.md). O código está em
+https://github.com/Seugildinho/WarriorsOrochi-PCPort
+
+Dentro dos programas:
+  PS2Recomp      GPL-3.0      https://github.com/ran-j/PS2Recomp
+  PCSX2 (GS)     GPL-3.0      https://github.com/PCSX2/pcsx2
+  raylib, GLFW   zlib/libpng  https://github.com/raysan5/raylib
+  {fmt}          MIT          https://github.com/fmtlib/fmt
+
+Arquivos .dll da pasta programa:
+  avcodec, avutil, swscale, swresample   FFmpeg 7.1, LGPL-2.1 ou posterior, sem alterações
+                                         https://ffmpeg.org
+  jxl, jxl_cms, jxl_threads              libjxl, BSD de 3 cláusulas
+                                         https://github.com/libjxl/libjxl
+  brotlicommon, brotlidec, brotlienc     Brotli, MIT
+                                         https://github.com/google/brotli
+  libwebp, libwebpmux, libsharpyuv       libwebp, BSD de 3 cláusulas
+                                         https://chromium.googlesource.com/webm/libwebp
+  zlib1                                  zlib, licença zlib
+                                         https://zlib.net
+  msvcp140, vcruntime140 e parecidos     Visual C++, redistribuível da Microsoft
+
+As .dll do FFmpeg podem ser trocadas por outra compilação da mesma versão.

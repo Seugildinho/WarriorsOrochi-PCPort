@@ -10,6 +10,9 @@ PORT = Path(__file__).resolve().parents[1]
 
 def main():
     runner = PORT/'build-tools/ps2xRuntime/Release/WarriorsOrochi.exe'
+    # The programs load their libraries from "programa" beside them.
+    import make_helper, program_libraries
+    program_libraries.write(runner.parent, make_helper.runtime_folders())
     results = []
     for test in ('--test-dma', '--test-memory', '--test-audio', '--test-pacing', '--test-movie', '--test-crowd', '--test-vsync', '--test-gif', '--test-display', '--test-pad', '--test-overlay', '--test-switch', '--test-sif', '--test-iop-memory', '--test-iop-loader', '--test-syncv', '--test-mpeg-audio', '--test-mpeg-transport', '--test-gpu', '--test-gs-thread'):
         try:

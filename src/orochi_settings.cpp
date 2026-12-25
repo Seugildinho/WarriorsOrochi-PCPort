@@ -25,7 +25,22 @@ namespace
     const std::vector<OrochiWindowSize> kStandardSizes{{640, 480}, {960, 720}, {1280, 960}, {1440, 1080}};
     const std::vector<int> kScales{0, 1, 2, 3, 4, 5, 6, 8}; // 0 = automatico
 
-    std::filesystem::path settingsPath() { return orochiProgramFolder() / "orochi-settings.ini"; }
+    // data/orochi-settings.ini, com os saves. Antes ele ficava ao lado dos programas:
+    // o arquivo antigo e levado para la na primeira abertura.
+    std::filesystem::path settingsPath()
+    {
+        const auto folder = orochiProgramFolder();
+        const auto path = folder / "data" / "orochi-settings.ini", old = folder / "orochi-settings.ini";
+        std::error_code error;
+        std::filesystem::create_directories(path.parent_path(), error);
+        if (!std::filesystem::exists(path, error) && std::filesystem::exists(old, error))
+        {
+            std::filesystem::rename(old, path, error);
+            if (error)
+                return old;
+        }
+        return path;
+    }
 }
 
 const std::vector<OrochiWindowSize> &OrochiSettings::sizes() const

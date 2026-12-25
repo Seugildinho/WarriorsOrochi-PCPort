@@ -10,6 +10,7 @@ usage: python tools/make_helper.py <step>
   reinstall  after editing the code: update patches and build configuration, compile only
              what changed, replace the player folder's programs (keeps saves and settings)
   package    one zip with the program, the source and the logs, next to this folder
+  player-zip one zip with the player folder only (no saves, settings or disc files)
   run        open the Setup from the player folder
 """
 from pathlib import Path
@@ -21,8 +22,10 @@ PCSX2 = PORT / 'thirdparty/pcsx2'
 BUILD = PORT / 'build-tools'
 RELEASE = BUILD / 'ps2xRuntime/Release'
 PLAYER = PORT / 'Warriors Orochi'
+LIBRARIES = PLAYER / 'programa'
 ISO = None  # the active region's disc, set below from tools/region.py
 PACKAGE = PORT.parent / 'Warriors Orochi Port - pacote completo.zip'
+PLAYER_ZIP = PORT.parent / 'WarriorsOrochi-Port-Windows.zip'
 PS2RECOMP = ('https://github.com/ran-j/PS2Recomp.git', 'eb8688b2fd191129f103a39543002c005b33409c')
 PCSX2_PIN = ('https://github.com/PCSX2/pcsx2.git', 'fd9d310ccbb6b8b62c976da8886a3c8fd3a10ff3')
 PROGRAMS = ('WarriorsOrochi.exe', 'WarriorsOrochi-Setup.exe')
@@ -44,6 +47,7 @@ MAKE_HELP = """make targets:
   make all        deps, check, generate, install and test"""
 
 sys.path.insert(0, str(PORT / 'tools'))
+import program_libraries
 import region
 ISO = region.iso()
 
@@ -276,31 +280,25 @@ def build():
     say(f'built: {RELEASE.relative_to(PORT)}')
 
 
-def runtime_dlls():
-    # The Visual C++ runtime next to the programs, so another PC needs no installer.
+def runtime_folders():
+    # The Visual C++ runtime goes with the programs, so another PC needs no installer.
     vs = visual_studio()
     roots = glob.glob(os.path.join(vs, r'VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT')) if vs else []
     if not roots:
-        say('Visual C++ runtime DLLs not found; the player folder keeps the ones it has')
-        return []
-    root = Path(sorted(roots)[-1])
-    return [root / name for name in ('msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') if (root / name).exists()]
-
-
-def built_programs():
-    return [item for item in RELEASE.iterdir() if item.suffix.lower() in ('.exe', '.dll') and item.name != 'orochi_ipu_check.exe']
+        say('Visual C++ runtime DLLs not found; the programs will need the Visual C++ installer')
+    return [Path(root) for root in sorted(roots)[-1:]]
 
 
 def install_shader_cache_seed():
     """Extrai assets/shader-cache-seed.zip (2 MB; 41 MB extraido) para
-    "Warriors Orochi/shader-cache-seed". Na primeira abertura, o jogo copia
+    "Warriors Orochi/programa/shader-cache-seed". Na primeira abertura, o jogo copia
     esses shaders ja compilados para data/shader-cache (src/pcsx2_gs_bridge.cpp,
     seedShaderCacheWhenEmpty) e nao trava compilando shaders na primeira
     batalha. Sem o zip, nada acontece (os shaders so compilam na hora)."""
     seed_zip = PORT / 'assets/shader-cache-seed.zip'
     if not seed_zip.exists():
         return
-    target = PLAYER / 'shader-cache-seed'
+    target = LIBRARIES / 'shader-cache-seed'
     target.mkdir(exist_ok=True)
     with zipfile.ZipFile(seed_zip) as archive:
         for name in archive.namelist():
@@ -313,19 +311,28 @@ def install_shader_cache_seed():
 def install(build_first=True):
     if build_first:
         build()
-    PLAYER.mkdir(exist_ok=True)
-    copied = 0
-    for item in built_programs():
-        shutil.copy2(item, PLAYER / item.name); copied += 1
+    # At the top only what the player opens: the two programs and LEIA-ME.txt. Their
+    # libraries, resources and licenses go in "programa", saves and settings in "data".
+    libraries = program_libraries.write(RELEASE, runtime_folders())
+    LIBRARIES.mkdir(parents=True, exist_ok=True)
+    for name in PROGRAMS:
+        shutil.copy2(RELEASE / name, PLAYER / name)
+    for name in [*libraries, f'{LIBRARIES.name}.manifest']:
+        shutil.copy2(RELEASE / LIBRARIES.name / name, LIBRARIES / name)
     if (RELEASE / 'pcsx2-resources').exists():
-        shutil.copytree(RELEASE / 'pcsx2-resources', PLAYER / 'pcsx2-resources', dirs_exist_ok=True)
-    for dll in runtime_dlls():
-        shutil.copy2(dll, PLAYER / dll.name); copied += 1
-    shutil.copy2(PORT / 'assets/player/LEIA-ME.txt', PLAYER / 'LEIA-ME.txt')
+        shutil.copytree(RELEASE / 'pcsx2-resources', LIBRARIES / 'pcsx2-resources', dirs_exist_ok=True)
     install_shader_cache_seed()
+    (LIBRARIES / 'licencas').mkdir(exist_ok=True)
     for name in ('LICENSE', 'NOTICES.md'):
-        shutil.copy2(PORT / name, PLAYER / name)
-    say(f'player folder ready ({copied} programs and libraries): {PLAYER}')
+        shutil.copy2(PORT / name, LIBRARIES / 'licencas' / name)
+    # The settings used to be beside the programs; the programs move them too.
+    old, settings = PLAYER / 'orochi-settings.ini', PLAYER / 'data/orochi-settings.ini'
+    if old.exists() and not settings.exists():
+        settings.parent.mkdir(exist_ok=True)
+        old.replace(settings)
+    shutil.copy2(PORT / 'assets/player/BIBLIOTECAS.txt', LIBRARIES / 'licencas/BIBLIOTECAS.txt')
+    shutil.copy2(PORT / 'assets/player/LEIA-ME.txt', PLAYER / 'LEIA-ME.txt')
+    say(f'player folder ready (2 programs, {len(libraries)} libraries): {PLAYER}')
 
 
 # The player folder: what "make reinstall" keeps (settings, saves and screenshots in
@@ -346,8 +353,11 @@ def remove(path):
 
 
 def programs_running():
-    listing = output(['tasklist', '/fo', 'csv', '/nh'])
-    return sorted({name for name in PROGRAMS if f'"{name.lower()}"' in listing.lower()})
+    """The port's programs open right now from this folder (a copy elsewhere does not matter)."""
+    names = ','.join(Path(name).stem for name in PROGRAMS)
+    listing = output(['powershell', '-NoProfile', '-Command', f'(Get-Process {names} -ErrorAction SilentlyContinue).Path'])
+    paths = [Path(line.strip()) for line in listing.splitlines() if line.strip()]
+    return sorted({p.name for p in paths if p.is_relative_to(PORT)})
 
 
 def refresh_pcsx2_patches():
@@ -419,7 +429,7 @@ def package():
                 if f.lower() in ('orochi-settings.ini', 'port.log') or f.lower().endswith(('.iso', '.pdb')):
                     continue
                 p = Path(root) / f
-                add(p, f'{top}/programa/{p.relative_to(PLAYER).as_posix()}')
+                add(p, f'{top}/{PLAYER.name}/{p.relative_to(PLAYER).as_posix()}')
         # The source: never the game, its generated code, builds or dependencies.
         skip_dirs = {'build-tools', 'local', 'generated', 'vendor', 'thirdparty', 'logs', 'relatorios',
                      'Warriors Orochi', '__pycache__', '.git'}
@@ -443,6 +453,26 @@ def package():
         say(f'left out because they name this PC or its user: {", ".join(skipped)}')
 
 
+def player_zip():
+    """The player folder alone, as someone would download it: no saves, settings or files
+    read from the disc. The programs hold the game's own code, translated, so where this
+    zip may be shared is the project owner's decision (NOTICES.md)."""
+    names = [*PROGRAMS, 'LEIA-ME.txt']
+    files = [PLAYER / name for name in names] + sorted(p for p in LIBRARIES.rglob('*') if p.is_file())
+    if not all(p.exists() for p in files):
+        sys.exit('[make] no player folder yet: run "make install"')
+    markers = personal_markers()
+    named = [p.name for p in files if any(m in p.read_bytes().lower() for m in markers)]
+    if named:
+        sys.exit(f'[make] these name this PC or its user: {", ".join(named)}')
+    temporary = PLAYER_ZIP.with_name(PLAYER_ZIP.name + '.tmp')
+    with zipfile.ZipFile(temporary, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        for p in files:
+            z.write(p, f'{PLAYER.name}/{p.relative_to(PLAYER).as_posix()}')
+    os.replace(temporary, PLAYER_ZIP)
+    say(f'{PLAYER_ZIP}: {len(files)} files, {PLAYER_ZIP.stat().st_size >> 20} MB')
+
+
 def run_setup():
     setup = PLAYER / PROGRAMS[1]
     if not setup.exists():
@@ -452,7 +482,7 @@ def run_setup():
 
 if __name__ == '__main__':
     steps = {'help': lambda: print(MAKE_HELP), 'pathcheck': pathcheck, 'deps': deps, 'check': check, 'build': build, 'install': install,
-             'reinstall': reinstall, 'package': package, 'run': run_setup}
+             'reinstall': reinstall, 'package': package, 'player-zip': player_zip, 'run': run_setup}
     if len(sys.argv) != 2 or sys.argv[1] not in steps:
         sys.exit(__doc__)
     try:

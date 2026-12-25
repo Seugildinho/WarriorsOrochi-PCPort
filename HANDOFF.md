@@ -328,6 +328,15 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   registradores e memória sorteados e compara tudo com o interpretador, inclusive o pacote enviado: 105.300 comparações, 0
   diferenças. Entra nas regressões se o alvo `orochi_vu1_bench` estiver compilado e em dia. `OROCHI_VU1_ONLY=0,1,5` gera só
   essas funções, para medir uma ideia em segundos.
+- **Pasta do jogador arrumada (25/12):** no topo de `Warriors Orochi/` ficam só os dois programas, o LEIA-ME, `data` e `programa`.
+  `programa` é um assembly privado do Windows: os dois programas declaram a dependência (`src/setup_win32.cpp`) e
+  `tools/program_libraries.py` junta lá as bibliotecas que eles importam de fato e escreve `programa.manifest`. Sem essa pasta ao
+  lado o programa não abre, nem na pasta de compilação: `run_regressions.py` e `make_helper.py` a montam. De 31 bibliotecas
+  ficaram 18; faltava a `msvcp140_2.dll`, sem a qual um PC sem o Visual C++ não abriria o jogo. `orochi-settings.ini` foi para
+  `data`, e o antigo é movido na primeira abertura. `make_helper.py player-zip` gera `WarriorsOrochi-Port-Windows.zip`;
+  testado extraído em outra pasta, até a batalha. O `reinstall` só reclama de programas abertos a partir desta pasta.
+- **O programa pronto não está publicado (25/12):** ele contém o código do jogo traduzido (NOTICES.md). A página do GitHub manda
+  compilar com a própria ISO; publicar o zip é decisão do Seugildinho.
 - **Falas mudas na batalha (24/12, patch 0098):** cerca de 1 em 15 falas saía sem som, ao acaso (a mesma fala 3467 falhou numa
   partida e tocou na outra). O driver da Koei liga a voz 0.20 (`0xf704` do IRX, comando 1 do servidor "KSNJ"), espera 200 µs com
   `GetSystemTimeLow` (thbase 43) e só então solta o semáforo; a tarefa que procura falas terminadas (`0xe5c8`) lê o ENVX e manda

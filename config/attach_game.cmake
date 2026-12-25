@@ -62,6 +62,8 @@ function(warriors_attach_generated_code)
         set_target_properties(orochi_setup PROPERTIES OUTPUT_NAME "WarriorsOrochi-Setup"
             RUNTIME_OUTPUT_DIRECTORY "$<TARGET_FILE_DIR:ps2EntryRunner>")
         add_dependencies(ps2EntryRunner orochi_setup)
+        # Without its "programa" folder (tools/program_libraries.py) neither program starts:
+        # make_helper.py and run_regressions.py fill it in the build folder.
         target_link_libraries(ps2EntryRunner PRIVATE comdlg32)
     endif()
     # Unity batches are for generated code only: hand-written sources keep

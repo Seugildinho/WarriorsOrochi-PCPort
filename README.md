@@ -1,10 +1,3 @@
-<!--
-  Apresentação do projeto para o GitHub.
-  Antes de publicar, troque SEU-USUARIO/SEU-REPOSITORIO pelo endereço do repositório
-  e anexe à Release o zip com o nome WarriorsOrochi-Port-Windows.zip
-  (o conteúdo da pasta "Warriors Orochi", sem a pasta data).
--->
-
 <div align="center">
 
 <img src="assets/orochi-logo.png" alt="Warriors Orochi - Port para PC" width="220">
@@ -14,37 +7,48 @@
 **O clássico de PS2 rodando nativamente no Windows, por recompilação estática.**<br>
 Não é emulação do jogo inteiro: o código do PS2 vira código C++ e é compilado para x64.
 
-[![Baixar para Windows](https://img.shields.io/badge/BAIXAR%20PARA%20WINDOWS-WarriorsOrochi.exe-c0392b?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/releases/latest/download/WarriorsOrochi-Port-Windows.zip)
+[![Compilar com a sua ISO](https://img.shields.io/badge/JOGAR-compile%20com%20a%20sua%20ISO-c0392b?style=for-the-badge&logo=windows&logoColor=white)](#-como-jogar)
 
-[![Release](https://img.shields.io/github/v/release/SEU-USUARIO/SEU-REPOSITORIO?label=vers%C3%A3o&style=flat-square)](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/SEU-USUARIO/SEU-REPOSITORIO/total?style=flat-square&label=downloads)](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/releases)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078d6?style=flat-square&logo=windows)
 ![Direct3D 11](https://img.shields.io/badge/gr%C3%A1ficos-Direct3D%2011-5c2d91?style=flat-square)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-2ea44f?style=flat-square)](LICENSE)
 
-[**Baixar**](#-baixar-e-jogar) · [**Recursos**](#-recursos) · [**Controles**](#-controles) · [**Compilar**](#-compilar-a-partir-do-código) · [**Como funciona**](#-como-funciona) · [**Problemas**](#-reportar-problemas)
+[**Como jogar**](#-como-jogar) · [**Recursos**](#-recursos) · [**Controles**](#-controles) · [**Compilar**](#-compilar-a-partir-do-código) · [**Como funciona**](#-como-funciona) · [**Problemas**](#-reportar-problemas)
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **O jogo não vem junto.** Este projeto não contém a ISO, arquivos do disco nem código gerado a partir dele.
-> Para jogar, você precisa da **sua própria cópia** do *Warriors Orochi* europeu (**SLES-54875**).
+> **O jogo não vem junto.** Este repositório tem só o código do port: nada da ISO, dos arquivos do disco ou do código gerado a partir deles.
+> O programa pronto também não é distribuído, porque contém o código do jogo traduzido. Você o cria no seu PC com a **sua própria cópia** do *Warriors Orochi* europeu (**SLES-54875**).
 > O port roda essa versão a **60 Hz** (no ritmo e na imagem da americana) ou, se preferir, a 50 Hz como o PAL original.
 > Traduções feitas sobre a versão europeia que mudam só textos também funcionam: escolha a ISO traduzida no Setup.
 > Quem tem a versão americana (SLUS-21662) pode compilar o port para ela: veja [Compilar](#-compilar-a-partir-do-código).
 
-## 🎮 Baixar e jogar
+## 🎮 Como jogar
 
-1. **[Baixe o port (zip)](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/releases/latest/download/WarriorsOrochi-Port-Windows.zip)** e extraia numa pasta com permissão de escrita (não use *Arquivos de Programas*).
+1. **[Compile o port](#-compilar-a-partir-do-código)** com a sua ISO. São quatro comandos, e o último monta a pasta `Warriors Orochi`:
+
+   ```text
+   Warriors Orochi\
+     WarriorsOrochi.exe          o jogo
+     WarriorsOrochi-Setup.exe    escolha da ISO e das opções
+     LEIA-ME.txt
+     data\                       seus saves, capturas e configurações
+     programa\                   arquivos de que o jogo precisa
+   ```
+
 2. Abra **`WarriorsOrochi-Setup.exe`**.
-3. Na aba **Jogo**, escolha a sua ISO em *Selecionar outra ISO*.
+3. Na aba **Jogo**, escolha a sua ISO em *Selecionar outra ISO*. A pasta pode ir para qualquer lugar com permissão de escrita (não use *Arquivos de Programas*).
 4. Na mesma aba, *Frequência* escolhe 60 Hz (padrão) ou 50 Hz, e *Monitor na tela cheia* põe um monitor
    de 75, 100 ou 144 Hz na taxa do jogo enquanto ele cobre a tela (movimento mais regular).
 5. Ajuste as abas **Gráficos**, **Áudio**, **Controles** e **Trapaças** como quiser e clique em **Salvar e jogar**. Em *Gráficos*, a resolução *Automática* acompanha a tela (1080p usa 5x; se a placa de vídeo não aguentar, escolha menos).
 
 Depois disso, basta abrir **`WarriorsOrochi.exe`**. Para trocar a ISO ou as opções, abra o Setup de novo.
+
+> [!TIP]
+> Quer jogar em português? A **[tradução PT-BR](https://github.com/Seugildinho/warriors-orochi-ptbr)** para a versão europeia funciona aqui: aplique na sua ISO e escolha a ISO traduzida no Setup.
 
 ### Requisitos
 
@@ -63,17 +67,11 @@ Depois disso, basta abrir **`WarriorsOrochi.exe`**. Para trocar a ISO ou as opç
 | 🖥️ **Gráficos em alta resolução** | Renderizador baseado no GS do PCSX2 (Direct3D 11), com upscale, **16:9** e correção das linhas e emendas que aparecem ao aumentar a resolução. |
 | ⚔️ **Batalhas cheias a 60 fps** | Na batalha mais lotada que testamos, o jogo se manteve a 60 fps com upscale 8x. |
 | 👥 **Mais soldados na tela** | O original mostra no máximo uns 46 soldados e oficiais de corpo inteiro ao mesmo tempo; aqui o padrão chega a 94, a 60 fps nas batalhas testadas. Em *Gráficos → Soldados desenhados*. |
-| 🔊 **Áudio** | Música e efeitos com volume ajustável no Setup. |
+| 🔊 **Áudio** | Música, vozes e efeitos com o volume por distância do jogo original e volume geral ajustável no Setup. |
 | 💾 **Saves seguros** | Memory card em `data\mc0`, com cópia automática do save anterior em `data\mc0-backup`. |
 | 🕹️ **Controles** | Teclado e controles de jogo conectados ao Windows. O controle só age quando a janela do jogo está em foco. |
 | 🧪 **Trapaças opcionais** | Invencível, vida infinita, musou infinito e pontos de crescimento infinitos. Todas vêm desligadas. |
 | ⚙️ **Setup com abas** | Jogo · Gráficos · Áudio · Controles · Trapaças. |
-
-<!-- Screenshots: aperte F12 no jogo, coloque as imagens numa pasta docs/ e descomente.
-<div align="center">
-  <img src="docs/screenshot-1.png" width="45%"> <img src="docs/screenshot-2.png" width="45%">
-</div>
--->
 
 ## ⌨️ Controles
 
@@ -92,7 +90,7 @@ A lista completa e a troca de teclas ficam na aba **Controles** do Setup.
 
 ## 🛠️ Compilar a partir do código
 
-Coloque o projeto num **caminho curto** (por exemplo `C:\WO`): a compilação cria arquivos muito fundos e o Windows não aceita caminhos com mais de 260 caracteres. Deixe a ISO ao lado da pasta, com o nome exato `Warriors Orochi (Europe).iso` (ou dentro de uma pasta `Warriors Orochi (Europe)` ao lado).
+Baixe o código (*Code → Download ZIP*, ou `git clone`) para um **caminho curto** (por exemplo `C:\WO`): a compilação cria arquivos muito fundos e o Windows não aceita caminhos com mais de 260 caracteres. Deixe a ISO ao lado da pasta, com o nome exato `Warriors Orochi (Europe).iso` (ou dentro de uma pasta `Warriors Orochi (Europe)` ao lado).
 
 Para compilar para a versão americana, defina `OROCHI_REGION=usa` antes dos comandos (`$env:OROCHI_REGION='usa'` no PowerShell) e use a ISO `Warriors Orochi (USA).iso`. Cada compilação serve a uma versão só; ao trocar, rode `make generate` de novo.
 
@@ -109,7 +107,7 @@ make test       # testes de regressão
 |---|---|
 | `make reinstall` | Depois de alterar o código: recompila só o que mudou e troca os programas na pasta do jogo (saves e configurações ficam). |
 | `make run` | Abre o Setup. |
-| `make package` | Gera um zip com programa, código e logs. |
+| `make package` | Gera um zip com programa, código e logs, para você guardar. |
 | `make help` | Lista todos os comandos. |
 
 <details>
@@ -168,7 +166,7 @@ Requisitos: Windows 10/11 x64 com AVX2, Visual Studio 2022 Build Tools com C++, 
 
 ## 🐞 Reportar problemas
 
-Abra uma [issue](https://github.com/SEU-USUARIO/SEU-REPOSITORIO/issues) com:
+Abra uma [issue](https://github.com/Seugildinho/WarriorsOrochi-PCPort/issues) com:
 
 - o arquivo **`data\port.log`** (registro da última execução);
 - um screenshot tirado com **F12** no momento do problema (fica em `data\capturas\`);

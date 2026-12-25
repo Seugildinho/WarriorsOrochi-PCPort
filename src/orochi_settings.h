@@ -1,7 +1,7 @@
 #pragma once
 // The settings shared by the two programs: WarriorsOrochi-Setup.exe writes
 // them and WarriorsOrochi.exe starts the game with them. They live in
-// orochi-settings.ini, next to both executables.
+// data/orochi-settings.ini.
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -154,7 +154,7 @@ struct OrochiSettings
 };
 
 // Lista de multiplicadores de resolucao oferecidos no Setup.
-// Ler / gravar orochi-settings.ini (ao lado dos executaveis).
+// Ler / gravar data/orochi-settings.ini.
 const std::vector<int> &orochiScales();
 OrochiSettings orochiLoadSettings();
 void orochiSaveSettings(const OrochiSettings &settings);
