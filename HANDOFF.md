@@ -335,6 +335,10 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   ficaram 18; faltava a `msvcp140_2.dll`, sem a qual um PC sem o Visual C++ não abriria o jogo. `orochi-settings.ini` foi para
   `data`, e o antigo é movido na primeira abertura. `make_helper.py player-zip` gera `WarriorsOrochi-Port-Windows.zip`;
   testado extraído em outra pasta, até a batalha. O `reinstall` só reclama de programas abertos a partir desta pasta.
+- **VU1/VU0 sem capturas (25/12):** num clone sem `local/vu1`, o programa do VU0 (`2668d7d5b2dd6f5d`) e a entrada 0x60 de três
+  programas do VU1 rodavam no interpretador (lento, avisado no port.log). O VU0 está inteiro no executável; o 0x60 é o código logo
+  depois da tabela de saltos. `generate_vu1.py` tira os dois de lá: 105 funções com ou sem as capturas, e todas as 119 entradas
+  desta pasta têm equivalente na limpa.
 - **Programa pronto publicado (25/12), decisão do Seugildinho** ("publicar pronto"), sabendo que ele contém o código do jogo
   traduzido. A Release leva o zip do `player-zip`; README e NOTICES dizem o que ele contém. O formulário aceita do Claude só
   arquivos até 10 MB: o zip é ele quem arrasta.

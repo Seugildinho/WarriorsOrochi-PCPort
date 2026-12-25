@@ -1395,14 +1395,21 @@ def main():
               f'{flagless}/{fmacs} FMACs without flags')
         return used
 
+    in_executable = executable_programs(region.elf().read_bytes())
     vu0_images = []
     for program in spec['programs']:
         code_hash = int(program['code_hash'], 16)
         vu0 = program.get('unit', 'vu1') == 'vu0'
         image = PORT / 'local/vu1' / f"{'vu0code' if vu0 else 'vu1code'}-{program['code_hash']}.bin"
         if not image.exists():
-            print(f'skip {program["code_hash"]}: capture {image} first (OROCHI_VU1_CAPTURE=1)')
-            continue
+            # Never captured on this PC. The VU0 program is in the executable as it runs; the
+            # VU1 captures have leftovers of other programs, and those are translated below.
+            data = next((bytes(d[:0x1000]) for _, d, size in in_executable
+                         if vu0 and size <= 0x1000 and fnv(d[:0x1000]) == code_hash), None)
+            if data is None:
+                continue
+            image = images_dir / image.name
+            image.write_bytes(data)
         data = image.read_bytes()
         assert len(data) == (0x1000 if vu0 else 0x4000) and fnv(data) == code_hash, f'{image} does not match its hash'
         if vu0:
@@ -1412,8 +1419,9 @@ def main():
             translate(data, code_hash, program['code_hash'], header, decode, int(entry_text, 16), vu0, False)
 
     # The executable's programs. Entry points: the start, the other places of a jump table at
-    # the start (a B every 16 bytes) and the pair after each end (where MSCNT goes on).
-    for offset, data, size in executable_programs(region.elf().read_bytes()):
+    # the start (a B every 16 bytes) with the code right after it, which has no B of its own,
+    # and the pair after each end (where MSCNT goes on).
+    for offset, data, size in in_executable:
         if any(data[:size] == image[:size] for image in vu0_images):
             continue
         code_hash = fnv(data)
@@ -1427,6 +1435,8 @@ def main():
             for pc in range(0x10, min(size, 0x100), 0x10):
                 lower, upper = decode[pc]['lower'], decode[pc]['upper']
                 if upper & 0x07FFFFFF != UPPER_NOP or not (lower == LOWER_NOP or (lower >> 25) & 0x7F == 0x20):
+                    if lower or upper:
+                        entries.append(pc)
                     break
                 entries.append(pc)
         done = set()
