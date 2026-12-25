@@ -7,28 +7,31 @@
 **O clássico de PS2 rodando nativamente no Windows, por recompilação estática.**<br>
 Não é emulação do jogo inteiro: o código do PS2 vira código C++ e é compilado para x64.
 
-[![Compilar com a sua ISO](https://img.shields.io/badge/JOGAR-compile%20com%20a%20sua%20ISO-c0392b?style=for-the-badge&logo=windows&logoColor=white)](#-como-jogar)
+[![Baixar para Windows](https://img.shields.io/badge/BAIXAR-para%20Windows-c0392b?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Seugildinho/WarriorsOrochi-PCPort/releases/latest/download/WarriorsOrochi-Port-Windows.zip)
+
+[![Versão](https://img.shields.io/github/v/release/Seugildinho/WarriorsOrochi-PCPort?label=vers%C3%A3o&style=flat-square)](https://github.com/Seugildinho/WarriorsOrochi-PCPort/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Seugildinho/WarriorsOrochi-PCPort/total?style=flat-square&label=downloads)](https://github.com/Seugildinho/WarriorsOrochi-PCPort/releases)
 
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%2F11%20x64-0078d6?style=flat-square&logo=windows)
 ![Direct3D 11](https://img.shields.io/badge/gr%C3%A1ficos-Direct3D%2011-5c2d91?style=flat-square)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-2ea44f?style=flat-square)](LICENSE)
 
-[**Como jogar**](#-como-jogar) · [**Recursos**](#-recursos) · [**Controles**](#-controles) · [**Compilar**](#-compilar-a-partir-do-código) · [**Como funciona**](#-como-funciona) · [**Problemas**](#-reportar-problemas)
+[**Baixar e jogar**](#-baixar-e-jogar) · [**Recursos**](#-recursos) · [**Controles**](#-controles) · [**Compilar**](#-compilar-a-partir-do-código) · [**Como funciona**](#-como-funciona) · [**Problemas**](#-reportar-problemas)
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **O jogo não vem junto.** Este repositório tem só o código do port: nada da ISO, dos arquivos do disco ou do código gerado a partir deles.
-> O programa pronto também não é distribuído, porque contém o código do jogo traduzido. Você o cria no seu PC com a **sua própria cópia** do *Warriors Orochi* europeu (**SLES-54875**).
+> **Você precisa da sua própria ISO** do *Warriors Orochi* europeu (**SLES-54875**). O port não abre sem ela: imagens, sons, vídeos e textos são lidos do seu disco e não vêm no download.
+> O programa pronto contém o código do jogo traduzido para PC. Neste repositório fica só o código do port.
 > O port roda essa versão a **60 Hz** (no ritmo e na imagem da americana) ou, se preferir, a 50 Hz como o PAL original.
 > Traduções feitas sobre a versão europeia que mudam só textos também funcionam: escolha a ISO traduzida no Setup.
 > Quem tem a versão americana (SLUS-21662) pode compilar o port para ela: veja [Compilar](#-compilar-a-partir-do-código).
 
-## 🎮 Como jogar
+## 🎮 Baixar e jogar
 
-1. **[Compile o port](#-compilar-a-partir-do-código)** com a sua ISO. São quatro comandos, e o último monta a pasta `Warriors Orochi`:
+1. **[Baixe o port](https://github.com/Seugildinho/WarriorsOrochi-PCPort/releases/latest/download/WarriorsOrochi-Port-Windows.zip)** e extraia o zip. Se preferir, [compile](#-compilar-a-partir-do-código) o seu. A pasta fica assim:
 
    ```text
    Warriors Orochi\
@@ -184,6 +187,6 @@ O código do port está sob **[GPL-3.0](LICENSE)** (veja também `NOTICES.md`).
 - **[PS2Recomp](https://github.com/ran-j/PS2Recomp)** — recompilador estático de PS2 (GPL-3.0).
 - **[PCSX2](https://github.com/PCSX2/pcsx2)** — renderizador GS (GPL-3.0).
 
-*Warriors Orochi* é marca registrada da Koei Tecmo. Este é um projeto de fãs, sem fins lucrativos e sem vínculo com a Koei Tecmo ou a Sony. Nenhum arquivo do jogo é distribuído aqui.
+*Warriors Orochi* é marca registrada da Koei Tecmo. Este é um projeto de fãs, sem fins lucrativos e sem vínculo com a Koei Tecmo ou a Sony. Nenhum arquivo do disco é distribuído aqui.
 
 <div align="center"><sub>Feito com 🗡️ por fãs de Musou.</sub></div>

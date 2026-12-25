@@ -45,7 +45,7 @@ OPÇÕES QUE VALEM A PENA CONHECER
 Jogo > Frequência               60 Hz (padrão) ou 50 Hz, como no PAL original.
 Jogo > Monitor na tela cheia    movimento mais regular em telas de 75, 100
                                 ou 144 Hz.
-Gráficos > Resolução            Automática acompanha a tela. Se o jogo ficar
+Gráficos > Resolução interna    Automática acompanha a tela. Se o jogo ficar
                                 lento, escolha um valor menor.
 Gráficos > Soldados desenhados  até 100 de corpo inteiro (o original vai a 51).
 Trapaças                        invencível, vida infinita, musou infinito e
@@ -60,7 +60,8 @@ data\mc0-backup. Para guardar seus saves, copie a pasta data.
 
 ALGO DEU ERRADO?
 ----------------
-"ISO incompatível"    confira se é a versão europeia, SLES-54875.
+"Esta ISO não é compatível"
+                      confira se é a versão europeia, SLES-54875.
 O jogo não abre       é preciso Windows 10 ou 11 de 64 bits, processador com
                       AVX2 e placa de vídeo com Direct3D 11.
 Jogo lento            diminua a resolução na aba Gráficos.

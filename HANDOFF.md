@@ -335,8 +335,9 @@ rodando a **60 Hz por padrão, com opção de 50 Hz (PAL original)**. A USA cont
   ficaram 18; faltava a `msvcp140_2.dll`, sem a qual um PC sem o Visual C++ não abriria o jogo. `orochi-settings.ini` foi para
   `data`, e o antigo é movido na primeira abertura. `make_helper.py player-zip` gera `WarriorsOrochi-Port-Windows.zip`;
   testado extraído em outra pasta, até a batalha. O `reinstall` só reclama de programas abertos a partir desta pasta.
-- **O programa pronto não está publicado (25/12):** ele contém o código do jogo traduzido (NOTICES.md). A página do GitHub manda
-  compilar com a própria ISO; publicar o zip é decisão do Seugildinho.
+- **Programa pronto publicado (25/12), decisão do Seugildinho** ("publicar pronto"), sabendo que ele contém o código do jogo
+  traduzido. A Release leva o zip do `player-zip`; README e NOTICES dizem o que ele contém. O formulário aceita do Claude só
+  arquivos até 10 MB: o zip é ele quem arrasta.
 - **Compilação do zero conferida (25/12):** num clone limpo, seguindo o README, o `make generate` usava o recompilador sem os patches
   do port (só o `configure-native` os aplicava), e 334 arquivos saíam errados, entre eles o som 3D e as divisões do VU0.
   `workflow.py` agora aplica os patches em toda configuração; o código gerado do zero ficou igual ao desta pasta.
